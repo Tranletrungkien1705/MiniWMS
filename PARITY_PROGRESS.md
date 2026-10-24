@@ -4,7 +4,7 @@ Nguồn mẫu số: `D:\idocNet\2020.3.Skycic.Inventory\Dev\V10\idn.Skycic.Inven
 
 **Mẫu số (N)**: 521
 
-**Tiến độ hiện tại**: 68/521 (13.05%)
+**Tiến độ hiện tại**: 69/521 (13.24%)
 
 Trạng thái: `Chưa làm` · `Đã làm` (có commit, review PASS) · `Đã có` (đã port từ trước, có bằng chứng) · `Bỏ` (scaffold/không nghiệp vụ, ghi lý do) · `Cần xem tay`.
 
@@ -283,7 +283,7 @@ Trạng thái: `Chưa làm` · `Đã làm` (có commit, review PASS) · `Đã c�
 | 271 | ModalCommonController/ExportTemplateLo1 | Chưa làm | - |
 | 272 | ModalCommonController/ExportTemplateQR | Chưa làm | - |
 | 273 | Mst_AreaController/Index | Chưa làm | - |
-| 274 | Mst_AreaController/Export | Chưa làm | - |
+| 274 | Mst_AreaController/Export | Đã làm | d14226b |
 | 275 | Mst_AreaController/Create | Chưa làm | - |
 | 276 | Mst_AreaController/Detail | Chưa làm | - |
 | 277 | Mst_AreaController/Update | Chưa làm | - |
