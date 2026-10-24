@@ -4,7 +4,7 @@ Nguồn mẫu số: `D:\idocNet\2020.3.Skycic.Inventory\Dev\V10\idn.Skycic.Inven
 
 **Mẫu số (N)**: 521
 
-**Tiến độ hiện tại**: 69/521 (13.24%)
+**Tiến độ hiện tại**: 70/521 (13.44%)
 
 Trạng thái: `Chưa làm` · `Đã làm` (có commit, review PASS) · `Đã có` (đã port từ trước, có bằng chứng) · `Bỏ` (scaffold/không nghiệp vụ, ghi lý do) · `Cần xem tay`.
 
@@ -360,7 +360,7 @@ Trạng thái: `Chưa làm` · `Đã làm` (có commit, review PASS) · `Đã c�
 | 348 | Mst_InvInTypeController/Import | Chưa làm | - |
 | 349 | Mst_InvInTypeController/Export | Chưa làm | - |
 | 350 | Mst_InvInTypeController/ExportTemplate | Chưa làm | - |
-| 351 | Mst_InvOutTypeController/Index | Chưa làm | - |
+| 351 | Mst_InvOutTypeController/Index | Đã làm | 438a5c7 |
 | 352 | Mst_InvOutTypeController/Create | Chưa làm | - |
 | 353 | Mst_InvOutTypeController/Update | Chưa làm | - |
 | 354 | Mst_InvOutTypeController/Edit | Chưa làm | - |
