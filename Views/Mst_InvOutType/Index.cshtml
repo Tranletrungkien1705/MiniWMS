@@ -1,0 +1,102 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstInvOutType>
+@{
+    ViewData["Title"] = "Danh mục Loại xuất kho";
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Quản lý Loại xuất kho <span class="badge bg-info text-dark">port 1:1 BindDataMst_InvOutType.cshtml — Mst_InvOutType</span></h1>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2" id="ioutFormTitle">Thêm / Sửa loại xuất kho</h6>
+                <form id="ioutForm" asp-action="Create" asp-controller="Mst_InvOutType" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Mã loại xuất kho *</label>
+                        <input id="ioutCode" name="InvOutType" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Tên loại xuất kho *</label>
+                        <input id="ioutName" name="InvOutTypeName" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="d-flex gap-3 mb-3">
+                        <div class="form-check">
+                            <input id="ioutActive" class="form-check-input" type="checkbox" name="FlagActive" value="true" checked />
+                            <input type="hidden" name="FlagActive" value="false" />
+                            <label class="form-check-label small" for="ioutActive">Hoạt động</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="ioutStat" class="form-check-input" type="checkbox" name="FlagStatistic" value="true" checked />
+                            <input type="hidden" name="FlagStatistic" value="false" />
+                            <label class="form-check-label small" for="ioutStat">FlagStatistic</label>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary flex-fill">Lưu</button>
+                        <button type="button" id="ioutResetBtn" class="btn btn-sm btn-outline-secondary">Mới</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" asp-action="Index" asp-controller="Mst_InvOutType" class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <input type="text" name="Q" class="form-control form-control-sm" value="@f.Q" placeholder="Tìm mã / tên loại xuất kho..." />
+                    </div>
+                    <div class="col-md-3">
+                        <select name="FlagActive" class="form-select form-select-sm">
+                            <option value="">-- Trạng thái --</option>
+                            <option value="true" selected="@(f.FlagActive == true)">Active</option>
+                            <option value="false" selected="@(f.FlagActive == false)">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lọc</button>
+                    </div>
+                </form>
+                @await Html.PartialAsync("BindDataMst_InvOutType", Model)
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('ioutForm');
+    const title = document.getElementById('ioutFormTitle');
+    const codeEl = document.getElementById('ioutCode');
+    const nameEl = document.getElementById('ioutName');
+    const actEl = document.getElementById('ioutActive');
+    const statEl = document.getElementById('ioutStat');
+    const createAction = '@Url.Action("Create", "Mst_InvOutType")';
+    const editAction = '@Url.Action("Edit", "Mst_InvOutType")';
+
+    document.querySelectorAll('.js-edit-iout').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = editAction;
+            title.textContent = 'Sửa loại xuất kho: ' + btn.dataset.code;
+            codeEl.value = btn.dataset.code || '';
+            codeEl.readOnly = true;
+            nameEl.value = btn.dataset.name || '';
+            actEl.checked = btn.dataset.active === 'true';
+            statEl.checked = btn.dataset.stat === 'true';
+        });
+    });
+
+    document.getElementById('ioutResetBtn').addEventListener('click', function () {
+        form.action = createAction;
+        title.textContent = 'Thêm / Sửa loại xuất kho';
+        codeEl.value = '';
+        codeEl.readOnly = false;
+        nameEl.value = '';
+        actEl.checked = true;
+        statEl.checked = true;
+    });
+})();
+</script>
+}

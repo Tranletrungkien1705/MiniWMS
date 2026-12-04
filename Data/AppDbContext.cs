@@ -28,6 +28,13 @@ public class AppDbContext : DbContext
     public DbSet<InvCusReturnSerial> InvCusReturnSerials => Set<InvCusReturnSerial>();
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+    // Turbo-B Wave 1
+    public DbSet<MstColumnConfigGroup> MstColumnConfigGroups => Set<MstColumnConfigGroup>();
+    public DbSet<MstInventoryLevelType> MstInventoryLevelTypes => Set<MstInventoryLevelType>();
+    public DbSet<MstInventoryType> MstInventoryTypes => Set<MstInventoryType>();
+    public DbSet<MstInvInType> MstInvInTypes => Set<MstInvInType>();
+    public DbSet<MstInvOutType> MstInvOutTypes => Set<MstInvOutType>();
+    public DbSet<MstInventory> MstInventories => Set<MstInventory>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -202,6 +209,7 @@ public class AppDbContext : DbContext
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
+        TurboBModelBuilder.Configure(b, _orgId);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

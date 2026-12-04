@@ -1,0 +1,106 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstColumnConfigGroup>
+@{
+    ViewData["Title"] = "Cấu hình hiển thị số thập phân";
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Quản lý nhóm cấu hình số thập phân <span class="badge bg-info text-dark">port 1:1 BindDataMst_ColumnConfigGroup.cshtml — Mst_ColumnConfigGroup</span></h1>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2" id="ccgFormTitle">Thêm / Cập nhật nhóm cấu hình</h6>
+                <form id="ccgForm" asp-action="Create" asp-controller="Mst_ColumnConfigGroup" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Mã nhóm *</label>
+                        <input id="ccgCode" name="ColumnConfigGrpCode" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Tên nhóm *</label>
+                        <input id="ccgName" name="ColumnGrpName" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Số chữ số phần thập phân *</label>
+                        <input id="ccgFormat" name="ColumnGrpFormat" type="number" min="0" class="form-control form-control-sm" value="2" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Mô tả</label>
+                        <textarea id="ccgDesc" name="ColumnGrpDesc" class="form-control form-control-sm" rows="2"></textarea>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input id="ccgActive" class="form-check-input" type="checkbox" name="FlagActive" value="true" checked />
+                        <input type="hidden" name="FlagActive" value="false" />
+                        <label class="form-check-label small" for="ccgActive">Hoạt động (Active)</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary flex-fill">Lưu</button>
+                        <button type="button" id="ccgResetBtn" class="btn btn-sm btn-outline-secondary">Mới</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" asp-action="Index" asp-controller="Mst_ColumnConfigGroup" class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <input type="text" name="Q" class="form-control form-control-sm" value="@f.Q" placeholder="Tìm mã / tên / mô tả..." />
+                    </div>
+                    <div class="col-md-3">
+                        <select name="FlagActive" class="form-select form-select-sm">
+                            <option value="">-- Trạng thái --</option>
+                            <option value="true" selected="@(f.FlagActive == true)">Active</option>
+                            <option value="false" selected="@(f.FlagActive == false)">InActive</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lọc</button>
+                    </div>
+                </form>
+                @await Html.PartialAsync("BindDataMst_ColumnConfigGroup", Model)
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('ccgForm');
+    const title = document.getElementById('ccgFormTitle');
+    const codeEl = document.getElementById('ccgCode');
+    const nameEl = document.getElementById('ccgName');
+    const fmtEl = document.getElementById('ccgFormat');
+    const descEl = document.getElementById('ccgDesc');
+    const actEl = document.getElementById('ccgActive');
+    const createAction = '@Url.Action("Create", "Mst_ColumnConfigGroup")';
+    const editAction = '@Url.Action("Edit", "Mst_ColumnConfigGroup")';
+
+    document.querySelectorAll('.js-edit-ccg').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = editAction;
+            title.textContent = 'Cập nhật nhóm cấu hình: ' + btn.dataset.code;
+            codeEl.value = btn.dataset.code || '';
+            codeEl.readOnly = true;
+            nameEl.value = btn.dataset.name || '';
+            fmtEl.value = btn.dataset.format || '0';
+            descEl.value = btn.dataset.desc || '';
+            actEl.checked = btn.dataset.active === 'true';
+        });
+    });
+
+    document.getElementById('ccgResetBtn').addEventListener('click', function () {
+        form.action = createAction;
+        title.textContent = 'Thêm / Cập nhật nhóm cấu hình';
+        codeEl.value = '';
+        codeEl.readOnly = false;
+        nameEl.value = '';
+        fmtEl.value = '2';
+        descEl.value = '';
+        actEl.checked = true;
+    });
+})();
+</script>
+}

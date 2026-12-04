@@ -1,0 +1,39 @@
+@model List<MiniWMS.Services.WgSummaryPivotRow>
+@{
+    ViewData["Title"] = "Báo cáo xuất kho theo tháng";
+    var f = ViewBag.Filter as MiniWMS.Services.WgSummaryPivotFilter ?? new MiniWMS.Services.WgSummaryPivotFilter();
+    var invCodes = (ViewBag.InvCodes as string) ?? "";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Báo cáo xuất kho theo tháng <span class="badge bg-info text-dark">port 1:1 BindData_WG_Rpt_Summary_Out_Pivot.cshtml — Rpt_Summary_In_Out_Pivot</span></h1>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="WG_Rpt_Summary_Out_Pivot" asp-controller="DashboardRpt" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Từ ngày</label>
+                <input type="date" name="fromDate" class="form-control form-control-sm" value="@f.FromDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Đến ngày</label>
+                <input type="date" name="toDate" class="form-control form-control-sm" value="@f.ToDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Kho (csv mã kho)</label>
+                <input type="text" name="invCodes" class="form-control form-control-sm" value="@invCodes" placeholder="KHO-HN,KHO-HCM" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Sản phẩm</label>
+                <input type="text" name="q" class="form-control form-control-sm" value="@f.Q" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Lọc</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="card">
+    <div class="card-body">
+        @await Html.PartialAsync("BindData_WG_Rpt_Summary_Out_Pivot", Model)
+    </div>
+</div>

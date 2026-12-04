@@ -1,0 +1,68 @@
+@model MiniWMS.Services.RptInvOutDtlResult
+@{
+    ViewData["Title"] = "Báo cáo tổng hợp xuất chi tiết";
+    var f = ViewBag.Filter as MiniWMS.Services.RptInvOutDtlFilter ?? new MiniWMS.Services.RptInvOutDtlFilter();
+    var groups = ViewBag.ProductGroups as List<string> ?? [];
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Báo cáo tổng hợp xuất chi tiết <span class="badge bg-info text-dark">port 1:1 BindData_Rpt_InvF_InventoryOutDtl.cshtml — Rpt_InvF_InventoryOutDtl</span></h1>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Rpt_InvF_InventoryOutDtl" asp-controller="Report" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày xuất từ</label>
+                <input type="date" name="ApprDTimeUTCFrom" class="form-control form-control-sm" value="@f.ApprDTimeUTCFrom?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày xuất đến</label>
+                <input type="date" name="ApprDTimeUTCTo" class="form-control form-control-sm" value="@f.ApprDTimeUTCTo?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số phiếu xuất</label>
+                <input type="text" name="IF_InvOutNo" class="form-control form-control-sm" value="@f.IF_InvOutNo" placeholder="PX..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Hàng hóa</label>
+                <input type="text" name="ProductMix" class="form-control form-control-sm" value="@f.ProductMix" placeholder="Mã / tên..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Nhóm hàng</label>
+                <select name="ProductGrpCode" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var g in groups)
+                    {
+                        <option value="@g" selected="@(string.Equals(f.ProductGrpCode, g, StringComparison.OrdinalIgnoreCase))">@g</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">RefType</label>
+                <select name="RefType" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="ORDERSO" selected="@(f.RefType == "ORDERSO")">ORDERSO</option>
+                    <option value="RO" selected="@(f.RefType == "RO")">RO</option>
+                    <option value="ROPARTOS" selected="@(f.RefType == "ROPARTOS")">ROPARTOS</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">RefNo</label>
+                <input type="text" name="RefNo" class="form-control form-control-sm" value="@f.RefNo" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">CN (BusinessGroup)</label>
+                <input type="text" name="BusinessGroupCode" class="form-control form-control-sm" value="@f.BusinessGroupCode" placeholder="CN-MB..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @await Html.PartialAsync("BindData_Rpt_InvF_InventoryOutDtl", Model)
+    </div>
+</div>
