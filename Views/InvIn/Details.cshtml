@@ -81,9 +81,10 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Số lô / Ghi chú</label>
+                <label class="form-label small fw-semibold mb-1">Số lô / Serial / Ghi chú</label>
                 <div class="input-group input-group-sm">
                     <input name="lotNo" class="form-control" placeholder="Số lô" />
+                    <input name="serialNo" class="form-control" placeholder="Serial" />
                     <input name="remark" class="form-control" placeholder="Ghi chú" />
                 </div>
             </div>
@@ -128,9 +129,11 @@ else
         @foreach (var l in Model.Lines)
         {
             <tr>
-                <td class="text-center">
+                <td class="text-center text-nowrap">
                     @if (isPending)
                     {
+                        <button type="button" class="btn btn-link text-primary p-0 me-1" title="Sửa dòng"
+                            onclick="openEditInLine(@l.Id, @l.Quantity, @l.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), @l.VatRate.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(l.ActualLocation ?? "")', '@(l.UnitCode ?? "")', '@(l.LotNo ?? "")', '@(l.SerialNo ?? "")', '@((l.Remark ?? "").Replace("'", "\\'"))')"><i class="bi bi-pencil-square"></i></button>
                         <form asp-action="DeleteLine" method="post" class="d-inline">@Html.AntiForgeryToken()
                             <input type="hidden" name="docId" value="@Model.Id" /><input type="hidden" name="lineId" value="@l.Id" />
                             <button class="btn btn-link text-danger p-0" title="Xóa dòng"><i class="bi bi-trash"></i></button>
@@ -187,8 +190,45 @@ else
     }
 </div></div>
 
+@if (isPending)
+{
+    <div id="editInLineBox" class="card mt-3 border-primary" style="display:none"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0 text-primary">Sửa dòng hàng nhập kho</h6>
+            <button type="button" class="btn-close btn-sm" onclick="document.getElementById('editInLineBox').style.display='none'"></button>
+        </div>
+        <form asp-action="UpdateLine" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="docId" value="@Model.Id" />
+            <input type="hidden" name="lineId" id="eInLineId" />
+            <input type="hidden" name="unitPriceDesc" value="0" />
+            <div class="col-md-1"><label class="form-label small mb-1">SL</label><input type="number" min="1" name="quantity" id="eInQty" class="form-control form-control-sm text-end" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Đơn giá</label><input type="number" step="1" min="0" name="unitPrice" id="eInPrice" class="form-control form-control-sm text-end" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">VAT%</label><input type="number" step="1" min="0" name="vatRate" id="eInVat" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Vị trí</label><input name="actualLocation" id="eInLoc" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">ĐVT</label><input name="unitCode" id="eInUnit" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Lô</label><input name="lotNo" id="eInLot" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Serial</label><input name="serialNo" id="eInSerial" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Ghi chú</label><input name="remark" id="eInRem" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">Lưu</button></div>
+        </form>
+    </div></div>
+}
+
 @section Scripts {
 <script>
+    function openEditInLine(id, qty, price, vat, loc, unit, lot, serial, rem) {
+        document.getElementById('eInLineId').value = id;
+        document.getElementById('eInQty').value = qty;
+        document.getElementById('eInPrice').value = price;
+        document.getElementById('eInVat').value = vat;
+        document.getElementById('eInLoc').value = loc;
+        document.getElementById('eInUnit').value = unit;
+        document.getElementById('eInLot').value = lot;
+        document.getElementById('eInSerial').value = serial;
+        document.getElementById('eInRem').value = rem;
+        document.getElementById('editInLineBox').style.display = 'block';
+    }
     function onPickProdIn(sel) {
         var opt = sel.options[sel.selectedIndex];
         if (!opt) return;

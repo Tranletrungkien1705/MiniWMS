@@ -63,9 +63,17 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
         if (string.IsNullOrWhiteSpace(r.Name)) return BadRequest(new { error = "Cần tên hàng." });
         var id = await svc.CreateProductAsync(new Product
         {
-            Name = r.Name.Trim(), Code = r.Code ?? "", Uom = string.IsNullOrWhiteSpace(r.Uom) ? "cái" : r.Uom!,
-            Category = r.Category, Barcode = r.Barcode, CostPrice = r.CostPrice, SalePrice = r.SalePrice,
-            MinStock = r.MinStock, MaxStock = r.MaxStock
+            Name = r.Name.Trim(), Code = r.Code ?? "", ProductCodeUser = r.ProductCodeUser ?? r.Code,
+            Uom = string.IsNullOrWhiteSpace(r.Uom) ? "cái" : r.Uom!,
+            Category = r.Category ?? r.ProductGrpCode, ProductGrpCode = r.ProductGrpCode ?? r.Category,
+            BrandCode = r.BrandCode, BrandName = r.BrandName, ProductType = string.IsNullOrWhiteSpace(r.ProductType) ? "PRODUCT" : r.ProductType!,
+            ProductNameEn = r.ProductNameEn, Barcode = r.Barcode, CostPrice = r.CostPrice, SalePrice = r.SalePrice,
+            VatRateCode = r.VatRateCode, VatRate = r.VatRate,
+            MinStock = r.MinStock, QtyEffSt = r.QtyEffSt, MaxStock = r.MaxStock,
+            FlagBuy = r.FlagBuy ?? true, FlagSell = r.FlagSell ?? true, FlagActive = r.FlagActive ?? true,
+            FlagLot = r.FlagLot, FlagSerial = r.FlagSerial, FlagFg = r.FlagFg,
+            ProductStd = r.ProductStd, ProductExpiry = r.ProductExpiry, ProductQuyCach = r.ProductQuyCach,
+            ProductOrigin = r.ProductOrigin, Gtin = r.Gtin, SsccType = r.SsccType, Remark = r.Remark
         });
         return Ok(new { id });
     }
@@ -135,7 +143,15 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
     // ── Mappers ──
     private static object ToProductDto(Product p) => new
     {
-        p.Id, p.Code, p.Name, p.Uom, p.Category, p.Barcode, p.CostPrice, p.SalePrice, p.MinStock, p.MaxStock
+        p.Id, p.Code, p.ProductCodeUser, p.ProductLevelSys, p.ProductType, p.Name, p.ProductNameEn,
+        p.Uom, p.Category, p.ProductGrpCode, p.BrandCode, p.BrandName, p.Barcode, p.Gtin, p.SsccType,
+        p.CostPrice, p.SalePrice, p.VatRateCode, p.VatRate, p.ValConvert,
+        p.MinStock, p.QtyEffSt, p.MaxStock,
+        p.FlagBuy, p.FlagSell, p.FlagLot, p.FlagSerial, p.FlagFg, p.FlagActive,
+        p.ProductStd, p.ProductExpiry, p.ProductQuyCach, p.ProductOrigin, p.ProductMnfUrl,
+        p.ProductIntro, p.ProductUserGuide, p.ProductDrawing, p.Remark,
+        p.CustomField1, p.CustomField2, p.CustomField3, p.CustomField4, p.CustomField5,
+        p.CreatedAt, p.CreatedBy, p.UpdatedAt, p.UpdatedBy
     };
     private static DocDto ToDocDto(StockDoc d) => new(
         d.Id, d.Code, (int)d.Type, Ui.DocTypeBadge(d.Type).text, Ui.DocTypeBadge(d.Type).css,
@@ -164,9 +180,18 @@ public record DocDetailDto(DocDto Doc, List<DocLineDto> Lines);
 public class WarehouseReq { public string Name { get; set; } = ""; public string? Code { get; set; } public string? Address { get; set; } public string? Keeper { get; set; } }
 public class ProductReq
 {
-    public string Name { get; set; } = ""; public string? Code { get; set; } public string? Uom { get; set; }
-    public string? Category { get; set; } public string? Barcode { get; set; }
-    public decimal CostPrice { get; set; } public decimal SalePrice { get; set; } public int MinStock { get; set; } public int MaxStock { get; set; }
+    public string Name { get; set; } = ""; public string? Code { get; set; } public string? ProductCodeUser { get; set; }
+    public string? Uom { get; set; } public string? Category { get; set; } public string? ProductGrpCode { get; set; }
+    public string? BrandCode { get; set; } public string? BrandName { get; set; } public string? ProductType { get; set; }
+    public string? ProductNameEn { get; set; } public string? Barcode { get; set; }
+    public decimal CostPrice { get; set; } public decimal SalePrice { get; set; }
+    public string? VatRateCode { get; set; } public decimal VatRate { get; set; }
+    public int MinStock { get; set; } public int QtyEffSt { get; set; } public int MaxStock { get; set; }
+    public bool? FlagBuy { get; set; } public bool? FlagSell { get; set; } public bool? FlagActive { get; set; }
+    public bool FlagLot { get; set; } public bool FlagSerial { get; set; } public bool FlagFg { get; set; }
+    public string? ProductStd { get; set; } public string? ProductExpiry { get; set; } public string? ProductQuyCach { get; set; }
+    public string? ProductOrigin { get; set; } public string? Gtin { get; set; } public string? SsccType { get; set; }
+    public string? Remark { get; set; }
 }
 public class DocLineReq { public int ProductId { get; set; } public int Quantity { get; set; } public decimal UnitPrice { get; set; } public string? LotNo { get; set; } }
 public class DocReq

@@ -26,6 +26,7 @@ public interface IInvOperationsService
     Task<StockDoc?> GetInvInAsync(int id);
     Task<StockDoc> SaveInvInAsync(StockDoc input, List<StockDocLine>? lines, string actor);
     Task<BizOpResult> AddInvInLineAsync(int docId, StockDocLine line, string actor);
+    Task<BizOpResult> UpdateInvInLineAsync(int docId, int lineId, StockDocLine line, string actor);
     Task<BizOpResult> DeleteInvInLineAsync(int docId, int lineId, string actor);
     Task<BizOpResult> UpdateInvInInvoiceAsync(int docId, string? invoiceNo, DateTime? invoiceDate, string? invoiceSign, string? businessGroupCode, string actor);
     Task<BizOpResult> ApproveInvInAsync(int docId, string actor);
@@ -36,7 +37,9 @@ public interface IInvOperationsService
     Task<StockDoc?> GetInvOutAsync(int id);
     Task<StockDoc> SaveInvOutAsync(StockDoc input, List<StockDocLine>? lines, string actor);
     Task<BizOpResult> AddInvOutLineAsync(int docId, StockDocLine line, string actor);
+    Task<BizOpResult> UpdateInvOutLineAsync(int docId, int lineId, StockDocLine line, string actor);
     Task<BizOpResult> DeleteInvOutLineAsync(int docId, int lineId, string actor);
+    Task<BizOpResult> UpdateInvOutInvoiceAsync(int docId, string? invoiceNo, DateTime? invoiceDate, string? invoiceSign, string? businessGroupCode, string actor);
     Task<BizOpResult> ApproveInvOutAsync(int docId, string actor);
     Task<BizOpResult> CancelInvOutAsync(int docId, string actor);
 
@@ -45,6 +48,7 @@ public interface IInvOperationsService
     Task<InvReturnSup?> GetReturnSupAsync(int id);
     Task<InvReturnSup> SaveReturnSupAsync(InvReturnSup input, List<InvReturnSupLine>? lines, string actor);
     Task<BizOpResult> AddReturnSupLineAsync(int returnSupId, InvReturnSupLine line, string actor);
+    Task<BizOpResult> UpdateReturnSupLineAsync(int returnSupId, int lineId, InvReturnSupLine line, string actor);
     Task<BizOpResult> DeleteReturnSupLineAsync(int returnSupId, int lineId, string actor);
     Task<BizOpResult> ApproveReturnSupAsync(int id, string actor);
     Task<BizOpResult> CancelReturnSupAsync(int id, string actor);
@@ -63,7 +67,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
 
     private static readonly HashSet<string> ValidInvOutRefTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "ORDERDL", "ORDERSO", "ORDERSR", "RO", "INVOUT", "ADJUST", "SHIPORDER", "ROPARTOS", "RETURNSUP"
+        "ORDERDL", "ORDERSO", "ORDERSR", "RO", "INVOUT", "ADJUST", "SHIPORDER", "ROPARTOS"
     };
 
     // ═══════════════════════════════════════════════════════════
@@ -102,7 +106,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
     {
         var now = DateTime.Now;
         StockDoc doc;
-        if (input.Id > 0)
+        var isNew = input.Id <= 0;
+        if (!isNew)
         {
             doc = await db.Docs.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == input.Id && d.Type == DocType.In)
                 ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidIF_InvInNo", "Không tìm thấy phiếu nhập kho.");
@@ -115,7 +120,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         {
             var nextNum = await db.Docs.CountAsync() + 1;
             var code = string.IsNullOrWhiteSpace(input.Code) ? $"PN{now:yyMMdd}-{nextNum:D3}" : input.Code.Trim();
-            if (await db.Docs.AnyAsync(d => EF.Functions.Like(d.Code, code)))
+            var codeUpper = code.ToUpper();
+            if (await db.Docs.AnyAsync(d => d.Code.ToUpper() == codeUpper))
                 throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidIF_InvInNo",
                     $"Số phiếu nhập '{code}' đã tồn tại.");
             doc = new StockDoc
@@ -128,7 +134,6 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 Date = input.Date == default ? now : input.Date,
                 CodeGuid = string.IsNullOrWhiteSpace(input.CodeGuid) ? Guid.NewGuid().ToString("D") : input.CodeGuid
             };
-            db.Docs.Add(doc);
         }
 
         // Guard Biz/Form.cs:170335 — Mst_InvInType_CheckDB
@@ -145,10 +150,19 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         if (string.IsNullOrWhiteSpace(input.CustomerCode))
             throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidCustomerCode", "Chưa chọn Mã nhà cung cấp (CustomerCode).");
 
-        // Guard Biz/Form.cs:170512 — InvF_InventoryIn_SaveX_InvalidRefType
+        // Guard Biz/Form.cs:170484-170517 — RefNo => bắt buộc RefNoSys & RefType hợp lệ
+        if (!string.IsNullOrWhiteSpace(input.RefNo))
+        {
+            if (string.IsNullOrWhiteSpace(input.RefNoSys))
+                throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidRefNoSys",
+                    "Khi có Số tham chiếu (RefNo) bắt buộc phải có RefNoSys.");
+            if (string.IsNullOrWhiteSpace(input.RefType))
+                throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidRefType",
+                    "Khi có Số tham chiếu (RefNo) bắt buộc phải chọn RefType.");
+        }
         if (!string.IsNullOrWhiteSpace(input.RefType) && !ValidInvInRefTypes.Contains(input.RefType.Trim()))
             throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidRefType",
-                $"RefType '{input.RefType}' không hợp lệ (cho phép: PRINTERORDER, ADJUST).");
+                $"RefType '{input.RefType}' không hợp lệ (cho phép: PRINTERORDER, ADJUST, PURCHASE, AUDITIN).");
 
         doc.ToWarehouseId = wh.Id;
         doc.InvType = input.InvType.Trim();
@@ -199,6 +213,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         }
 
         RecalcInvInTotals(doc);
+        if (isNew) db.Docs.Add(doc);
         await db.SaveChangesAsync();
         return doc;
     }
@@ -221,6 +236,38 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         doc.UpdatedAt = DateTime.Now; doc.UpdatedBy = actor;
         await db.SaveChangesAsync();
         return new(true, $"Đã thêm {prod.Code} (SL {built.Quantity}).");
+    }
+
+    public async Task<BizOpResult> UpdateInvInLineAsync(int docId, int lineId, StockDocLine line, string actor)
+    {
+        var doc = await db.Docs.Include(d => d.Lines).Include(d => d.ToWarehouse)
+            .FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.In);
+        if (doc == null) return new(false, "Không tìm thấy phiếu nhập kho.", "ErridnInventory.InvF_InventoryIn_SaveX_InvalidIF_InvInNo");
+        if (doc.Status != DocStatus.Draft) return new(false, "Chỉ sửa dòng khi phiếu đang Nháp (PENDING).", "ErridnInventory.InvF_InventoryIn_SaveX_InvalidStatus");
+        var target = doc.Lines.FirstOrDefault(l => l.Id == lineId);
+        if (target == null) return new(false, "Không tìm thấy dòng hàng.", "ErridnInventory.InvF_InventoryIn_SaveX_InvFInventoryInDtlTblNotFound");
+        if (line.Quantity <= 0 || line.UnitPrice < 0 || line.UnitPriceDesc < 0 || line.VatRate < 0)
+            return new(false, "Số lượng phải > 0, đơn giá và VAT không được âm.", "ErridnInventory.InvF_InventoryIn_SaveX_InvalidValues");
+
+        var now = DateTime.Now;
+        var prod = await db.Products.FirstOrDefaultAsync(p => p.Id == target.ProductId);
+        var built = BuildInvInLine(new StockDocLine
+        {
+            ProductId = target.ProductId, Quantity = line.Quantity, UnitPrice = line.UnitPrice, UnitPriceDesc = line.UnitPriceDesc,
+            VatRate = line.VatRate, ActualLocation = line.ActualLocation ?? target.ActualLocation,
+            UnitCode = line.UnitCode ?? target.UnitCode, LotNo = line.LotNo, SerialNo = line.SerialNo,
+            FlagLot = line.FlagLot, FlagSerial = line.FlagSerial, Remark = line.Remark, QtyReturn = target.QtyReturn, CodeGuid = target.CodeGuid
+        }, prod, doc.ToWarehouse?.Code, actor, now);
+        target.Quantity = built.Quantity; target.UnitPrice = built.UnitPrice; target.UnitPriceDesc = built.UnitPriceDesc;
+        target.VatRate = built.VatRate; target.ValBeforeVat = built.ValBeforeVat; target.ValDesc = built.ValDesc;
+        target.ValVat = built.ValVat; target.ValAfterDesc = built.ValAfterDesc; target.ValAfterVat = built.ValAfterVat;
+        target.ActualLocation = built.ActualLocation; target.UnitCode = built.UnitCode;
+        target.LotNo = built.LotNo; target.SerialNo = built.SerialNo; target.FlagLot = built.FlagLot; target.FlagSerial = built.FlagSerial;
+        target.Remark = built.Remark; target.LogLuAt = now; target.LogLuBy = actor;
+        RecalcInvInTotals(doc);
+        doc.UpdatedAt = now; doc.UpdatedBy = actor;
+        await db.SaveChangesAsync();
+        return new(true, "Đã cập nhật dòng hàng nhập kho.");
     }
 
     public async Task<BizOpResult> DeleteInvInLineAsync(int docId, int lineId, string actor)
@@ -280,10 +327,12 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
 
     // Công thức chuẩn nguồn Views/InvF_InventoryIn/Template_Scripts.cshtml:1032-1034:
     // ValInvIn = UPIn * Qty; ValVAT = UPIn * Qty * (VAT / 100); ValInAfterDesc = ValInvIn + ValVAT.
+    // Cho phép UPIn = 0 tường minh (Biz/Form.cs:171140) — không ghi đè 0 bằng CostPrice.
     private static StockDocLine BuildInvInLine(StockDocLine raw, Product? prod, string? whCode, string actor, DateTime now)
     {
-        var unitPrice = raw.UnitPrice > 0 ? raw.UnitPrice : (prod?.CostPrice ?? 0m);
+        var unitPrice = raw.UnitPrice;
         var valBefore = raw.Quantity * unitPrice;
+        var valDesc = raw.Quantity * raw.UnitPriceDesc;
         var valVat = Math.Round(valBefore * (raw.VatRate / 100m), 2);
         var valAfterVat = valBefore + valVat;
         return new StockDocLine
@@ -294,7 +343,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
             UnitPriceDesc = raw.UnitPriceDesc,
             VatRate = raw.VatRate,
             ValBeforeVat = valBefore,
-            ValDesc = raw.Quantity * raw.UnitPriceDesc,
+            ValDesc = valDesc,
             ValVat = valVat,
             ValAfterDesc = valAfterVat,
             ValAfterVat = valAfterVat,
@@ -317,7 +366,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
     private static void RecalcInvInTotals(StockDoc doc)
     {
         doc.TotalValBeforeVat = doc.Lines.Sum(l => l.ValBeforeVat);
-        doc.TotalValDesc = 0m; // InvF_InventoryIn.cs:27 — Mrs Đông: không dùng giảm giá nhập, mặc định = 0
+        doc.TotalValDesc = doc.Lines.Sum(l => l.ValDesc);
         doc.TotalValVat = doc.Lines.Sum(l => l.ValVat);
         doc.TotalValAfterDesc = doc.Lines.Sum(l => l.ValAfterDesc);
         doc.TotalValAfterVat = doc.TotalValAfterDesc;
@@ -359,7 +408,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
     {
         var now = DateTime.Now;
         StockDoc doc;
-        if (input.Id > 0)
+        var isNew = input.Id <= 0;
+        if (!isNew)
         {
             doc = await db.Docs.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == input.Id && d.Type == DocType.Out)
                 ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", "Không tìm thấy phiếu xuất kho.");
@@ -372,7 +422,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         {
             var nextNum = await db.Docs.CountAsync() + 1;
             var code = string.IsNullOrWhiteSpace(input.Code) ? $"PX{now:yyMMdd}-{nextNum:D3}" : input.Code.Trim();
-            if (await db.Docs.AnyAsync(d => EF.Functions.Like(d.Code, code)))
+            var codeUpper = code.ToUpper();
+            if (await db.Docs.AnyAsync(d => d.Code.ToUpper() == codeUpper))
                 throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo",
                     $"Số phiếu xuất '{code}' đã tồn tại.");
             doc = new StockDoc
@@ -385,7 +436,6 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 Date = input.Date == default ? now : input.Date,
                 CodeGuid = string.IsNullOrWhiteSpace(input.CodeGuid) ? Guid.NewGuid().ToString("D") : input.CodeGuid
             };
-            db.Docs.Add(doc);
         }
 
         // Guard Biz/Form.cs:54598 — Mst_InvOutType_CheckDB
@@ -402,7 +452,16 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         if (string.IsNullOrWhiteSpace(input.CustomerCode))
             throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvalidCustomerCode", "Chưa chọn Mã khách hàng (CustomerCode).");
 
-        // Guard Biz/Form.cs:54709-54747 — RefType validation
+        // Guard Biz/Form.cs:54692-54747 — RefNo => bắt buộc RefNoSys & RefType hợp lệ
+        if (!string.IsNullOrWhiteSpace(input.RefNo))
+        {
+            if (string.IsNullOrWhiteSpace(input.RefNoSys))
+                throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvalidRefNoSys",
+                    "Khi có Số tham chiếu (RefNo) bắt buộc phải có RefNoSys.");
+            if (string.IsNullOrWhiteSpace(input.RefType))
+                throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvalidRefType",
+                    "Khi có Số tham chiếu (RefNo) bắt buộc phải chọn RefType.");
+        }
         if (!string.IsNullOrWhiteSpace(input.RefType) && !ValidInvOutRefTypes.Contains(input.RefType.Trim()))
             throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvalidRefType",
                 $"RefType '{input.RefType}' không hợp lệ (cho phép: ORDERDL, ORDERSO, ORDERSR, RO, INVOUT, ADJUST, SHIPORDER, ROPARTOS).");
@@ -465,6 +524,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         }
 
         RecalcInvOutTotals(doc);
+        if (isNew) db.Docs.Add(doc);
         await db.SaveChangesAsync();
         return doc;
     }
@@ -494,6 +554,43 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         return new(true, $"Đã thêm {prod.Code} (SL {built.Quantity}, tồn hiện tại {qtyInv}).");
     }
 
+    public async Task<BizOpResult> UpdateInvOutLineAsync(int docId, int lineId, StockDocLine line, string actor)
+    {
+        var doc = await db.Docs.Include(d => d.Lines).Include(d => d.FromWarehouse)
+            .FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.Out);
+        if (doc == null) return new(false, "Không tìm thấy phiếu xuất kho.", "ErridnInventory.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo");
+        if (doc.Status != DocStatus.Draft) return new(false, "Chỉ sửa dòng khi phiếu đang Nháp (PENDING).", "ErridnInventory.InvF_InventoryOut_SaveX_InvalidStatus");
+        var target = doc.Lines.FirstOrDefault(l => l.Id == lineId);
+        if (target == null) return new(false, "Không tìm thấy dòng hàng.", "ErridnInventory.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound");
+        if (line.Quantity <= 0 || line.UnitPrice < 0 || line.UnitPriceDesc < 0 || line.VatRate < 0 || line.UpInv < 0)
+            return new(false, "Số lượng phải > 0, đơn giá / giảm giá / VAT không được âm.", "ErridnInventory.InvF_InventoryOut_SaveX_InvalidValues");
+
+        var now = DateTime.Now;
+        var prod = await db.Products.FirstOrDefaultAsync(p => p.Id == target.ProductId);
+        var stockMap = doc.FromWarehouseId.HasValue
+            ? await StockMapByWarehouseAsync(doc.FromWarehouseId.Value)
+            : new Dictionary<int, int>();
+        stockMap.TryGetValue(target.ProductId, out var qtyInv);
+        var built = BuildInvOutLine(new StockDocLine
+        {
+            ProductId = target.ProductId, Quantity = line.Quantity, UnitPrice = line.UnitPrice, UnitPriceDesc = line.UnitPriceDesc,
+            UpInv = line.UpInv, VatRate = line.VatRate, ActualLocation = line.ActualLocation ?? target.ActualLocation,
+            UnitCode = line.UnitCode ?? target.UnitCode, LotNo = line.LotNo, SerialNo = line.SerialNo,
+            FlagLot = line.FlagLot, FlagSerial = line.FlagSerial, Remark = line.Remark, CodeGuid = target.CodeGuid
+        }, prod, qtyInv, doc.FromWarehouse?.Code, actor, now);
+        target.Quantity = built.Quantity; target.UnitPrice = built.UnitPrice; target.UnitPriceDesc = built.UnitPriceDesc;
+        target.UpInv = built.UpInv; target.QtyInv = built.QtyInv; target.VatRate = built.VatRate;
+        target.ValBeforeVat = built.ValBeforeVat; target.ValDesc = built.ValDesc; target.ValAfterDesc = built.ValAfterDesc;
+        target.ValVat = built.ValVat; target.ValAfterVat = built.ValAfterVat;
+        target.ActualLocation = built.ActualLocation; target.UnitCode = built.UnitCode;
+        target.LotNo = built.LotNo; target.SerialNo = built.SerialNo; target.FlagLot = built.FlagLot; target.FlagSerial = built.FlagSerial;
+        target.Remark = built.Remark; target.LogLuAt = now; target.LogLuBy = actor;
+        RecalcInvOutTotals(doc);
+        doc.UpdatedAt = now; doc.UpdatedBy = actor;
+        await db.SaveChangesAsync();
+        return new(true, "Đã cập nhật dòng hàng xuất kho.");
+    }
+
     public async Task<BizOpResult> DeleteInvOutLineAsync(int docId, int lineId, string actor)
     {
         var doc = await db.Docs.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.Out);
@@ -507,6 +604,24 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         doc.UpdatedAt = DateTime.Now; doc.UpdatedBy = actor;
         await db.SaveChangesAsync();
         return new(true, "Đã xóa dòng hàng hóa.");
+    }
+
+    // Guard Biz/Form.cs:68545-68790 (InvF_InventoryOut_UpdInvoiceInforX):
+    // Chỉ cho phép cập nhật thông tin hóa đơn xuất khi phiếu ở trạng thái APPROVE (Posted).
+    public async Task<BizOpResult> UpdateInvOutInvoiceAsync(int docId, string? invoiceNo, DateTime? invoiceDate, string? invoiceSign, string? businessGroupCode, string actor)
+    {
+        var doc = await db.Docs.FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.Out);
+        if (doc == null) return new(false, "Không tìm thấy phiếu xuất kho.", "ErridnInventory.InvF_InventoryOut_UpdInvoiceInfor");
+        if (doc.Status != DocStatus.Posted)
+            return new(false, $"Chỉ lưu thông tin HĐ xuất khi phiếu đã duyệt (APPROVE). Hiện tại: {doc.SkycicStatus}.", "ErridnInventory.InvF_InventoryOut_UpdInvoiceInfor");
+        doc.InvoiceNo = invoiceNo?.Trim();
+        doc.InvoiceDate = invoiceDate;
+        doc.InvoiceSign = invoiceSign?.Trim();
+        if (businessGroupCode != null) doc.BusinessGroupCode = businessGroupCode.Trim();
+        doc.UpdatedAt = DateTime.Now; doc.UpdatedBy = actor;
+        doc.LogLuAt = DateTime.Now; doc.LogLuBy = actor;
+        await db.SaveChangesAsync();
+        return new(true, "Đã lưu thông tin hóa đơn xuất (InvF_InventoryOut_UpdInvoiceInfor).");
     }
 
     public async Task<BizOpResult> ApproveInvOutAsync(int docId, string actor)
@@ -534,10 +649,11 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
     // Công thức chuẩn nguồn inventoryout.js:604-654 & InvF_InventoryOutCover.cs:18-52:
     // ValOut = Qty * UPOut; ValOutDesc = Qty * UPOutDesc; ValOutAfterDesc = ValOut - ValOutDesc;
     // ValVAT = ValOutAfterDesc * (VAT / 100); ValOutAfterVAT = ValOutAfterDesc + ValVAT.
+    // Cho phép UPOut = 0 tường minh (Biz/Form.cs:55631) — không ghi đè 0 bằng SalePrice.
     private static StockDocLine BuildInvOutLine(StockDocLine raw, Product? prod, int qtyInv, string? whCode, string actor, DateTime now)
     {
-        var upOut = raw.UnitPrice > 0 ? raw.UnitPrice : (prod?.SalePrice ?? 0m);
-        var upInv = raw.UpInv > 0 ? raw.UpInv : (prod?.CostPrice ?? 0m);
+        var upOut = raw.UnitPrice;
+        var upInv = raw.UpInv;
         var upDesc = raw.UnitPriceDesc >= 0 ? raw.UnitPriceDesc : 0m;
         var valOut = raw.Quantity * upOut;
         var valDesc = raw.Quantity * upDesc;
@@ -617,7 +733,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
     {
         var now = DateTime.Now;
         InvReturnSup doc;
-        if (input.Id > 0)
+        var isNew = input.Id <= 0;
+        if (!isNew)
         {
             doc = await db.InvReturnSups.Include(r => r.Lines).FirstOrDefaultAsync(r => r.Id == input.Id)
                 ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidIF_InvReturnSupNo", "Không tìm thấy phiếu xuất trả NCC.");
@@ -630,7 +747,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         {
             var nextNum = await db.InvReturnSups.CountAsync() + 1;
             var code = string.IsNullOrWhiteSpace(input.Code) ? $"RT{now:yyMMdd}-{nextNum:D3}" : input.Code.Trim();
-            if (await db.InvReturnSups.AnyAsync(r => EF.Functions.Like(r.Code, code)))
+            var codeUpper = code.ToUpper();
+            if (await db.InvReturnSups.AnyAsync(r => r.Code.ToUpper() == codeUpper))
                 throw new SkycicBizException("ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidIF_InvReturnSupNo",
                     $"Số phiếu trả NCC '{code}' đã tồn tại.");
             doc = new InvReturnSup
@@ -640,7 +758,6 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 CreatedAt = now,
                 CreatedBy = actor
             };
-            db.InvReturnSups.Add(doc);
         }
 
         // Guard Biz/Form.cs:126049 — Mst_Inventory_CheckDB
@@ -653,11 +770,12 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         if (string.IsNullOrWhiteSpace(input.CustomerCode))
             throw new SkycicBizException("ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidCustomerCode", "Chưa chọn Mã nhà cung cấp (CustomerCode).");
 
-        // Guard Biz/Form.cs:126087-126098 — IF_InvInNo phải tồn tại và ở trạng thái APPROVE
+        // Guard Biz/Form.cs:126087-126098 — IF_InvInNo phải tồn tại (exact match) và ở trạng thái APPROVE
         if (!string.IsNullOrWhiteSpace(input.InvInNo))
         {
             var invInCode = input.InvInNo.Trim();
-            var invIn = await db.Docs.FirstOrDefaultAsync(d => d.Type == DocType.In && EF.Functions.Like(d.Code, invInCode));
+            var invInUpper = invInCode.ToUpper();
+            var invIn = await db.Docs.FirstOrDefaultAsync(d => d.Type == DocType.In && d.Code.ToUpper() == invInUpper);
             if (invIn == null || invIn.Status != DocStatus.Posted)
                 throw new SkycicBizException("ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidValues",
                     $"Phiếu nhập gốc '{invInCode}' không tồn tại hoặc chưa ở trạng thái APPROVE.");
@@ -693,16 +811,19 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 if (raw.ProductId <= 0 || !prods.TryGetValue(raw.ProductId, out var p))
                     throw new SkycicBizException("ErridnInventory.InvF_InventoryReturnSup_SaveX_InventoryReturnSupDtlTblInvalid",
                         $"Hàng hóa ProductId={raw.ProductId} không hợp lệ.");
-                // Guard Biz/Form.cs:126550-126576: Qty <= 0 or UPIN < 0 or UPReturnSup < 0
-                if (raw.Qty <= 0 || raw.UpIn < 0 || raw.UpReturnSup < 0 || raw.UpInv < 0)
+                // Guard Biz/Form.cs:126550-126576: Qty <= 0 (và phải nguyên dương đồng bộ sổ tồn) hoặc UPIN / UPReturnSup / UPInv < 0
+                if (raw.Qty <= 0 || raw.Qty != Math.Truncate(raw.Qty) || raw.UpIn < 0 || raw.UpReturnSup < 0 || raw.UpInv < 0)
                     throw new SkycicBizException("ErridnInventory.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_InvalidValues",
-                        $"Dòng hàng {p.Code} có số lượng <= 0 hoặc đơn giá âm.");
+                        $"Dòng hàng {p.Code} có số lượng không phải số nguyên dương hoặc đơn giá âm.");
                 stockMap.TryGetValue(raw.ProductId, out var qtyOk);
                 doc.Lines.Add(BuildReturnSupLine(raw, p, qtyOk, wh.Code, actor, now));
             }
+            // Guard Biz/Form.cs:117813-117940: CheckQtyReturnOverQtyIn khi liên kết IF_InvInNo
+            await CheckQtyReturnOverQtyInAsync(doc.InvInNo, doc.Lines);
         }
 
         RecalcReturnSupTotals(doc);
+        if (isNew) db.InvReturnSups.Add(doc);
         await db.SaveChangesAsync();
         return doc;
     }
@@ -713,8 +834,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
             .FirstOrDefaultAsync(r => r.Id == returnSupId);
         if (doc == null) return new(false, "Không tìm thấy phiếu xuất trả NCC.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidIF_InvReturnSupNo");
         if (doc.Status != InvFormStatus.Pending) return new(false, "Chỉ thêm dòng khi phiếu đang PENDING.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidStatus");
-        if (line.ProductId <= 0 || line.Qty <= 0 || line.UpIn < 0 || line.UpReturnSup < 0)
-            return new(false, "Số lượng trả phải > 0, giá nhập và giá trả không được âm.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_InvalidValues");
+        if (line.ProductId <= 0 || line.Qty <= 0 || line.Qty != Math.Truncate(line.Qty) || line.UpIn < 0 || line.UpReturnSup < 0 || line.UpInv < 0)
+            return new(false, "Số lượng trả phải là số nguyên dương, giá vốn/nhập/trả không được âm.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_InvalidValues");
 
         var prod = await db.Products.FirstOrDefaultAsync(p => p.Id == line.ProductId);
         if (prod == null) return new(false, "Không tìm thấy hàng hóa.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InventoryReturnSupDtlTblInvalid");
@@ -723,11 +844,49 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         stockMap.TryGetValue(line.ProductId, out var qtyOk);
 
         var built = BuildReturnSupLine(line, prod, qtyOk, doc.Warehouse?.Code, actor, DateTime.Now);
+        try { await CheckQtyReturnOverQtyInAsync(doc.InvInNo, doc.Lines.Concat([built])); }
+        catch (SkycicBizException ex) { return new(false, ex.Message, ex.ErrCode); }
+
         doc.Lines.Add(built);
         RecalcReturnSupTotals(doc);
         doc.LogLuAt = DateTime.Now; doc.LogLuBy = actor;
         await db.SaveChangesAsync();
         return new(true, $"Đã thêm {prod.Code} (SL trả {built.Qty}, tồn hiện tại {qtyOk}).");
+    }
+
+    public async Task<BizOpResult> UpdateReturnSupLineAsync(int returnSupId, int lineId, InvReturnSupLine line, string actor)
+    {
+        var doc = await db.InvReturnSups.Include(r => r.Lines).Include(r => r.Warehouse)
+            .FirstOrDefaultAsync(r => r.Id == returnSupId);
+        if (doc == null) return new(false, "Không tìm thấy phiếu xuất trả NCC.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidIF_InvReturnSupNo");
+        if (doc.Status != InvFormStatus.Pending) return new(false, "Chỉ sửa dòng khi phiếu đang PENDING.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidStatus");
+        var target = doc.Lines.FirstOrDefault(l => l.Id == lineId);
+        if (target == null) return new(false, "Không tìm thấy dòng hàng.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InventoryReturnSupDtlTblNotFound");
+        if (line.Qty <= 0 || line.Qty != Math.Truncate(line.Qty) || line.UpIn < 0 || line.UpReturnSup < 0 || line.UpInv < 0)
+            return new(false, "Số lượng trả phải là số nguyên dương, đơn giá không được âm.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_InvalidValues");
+
+        var now = DateTime.Now;
+        var prod = await db.Products.FirstOrDefaultAsync(p => p.Id == target.ProductId);
+        var stockMap = await StockMapByWarehouseAsync(doc.WarehouseId);
+        stockMap.TryGetValue(target.ProductId, out var qtyOk);
+        var candidate = BuildReturnSupLine(new InvReturnSupLine
+        {
+            ProductId = target.ProductId, Qty = line.Qty, UpInv = line.UpInv, UpIn = line.UpIn, UpReturnSup = line.UpReturnSup,
+            ActualLocation = line.ActualLocation ?? target.ActualLocation, UnitCode = line.UnitCode ?? target.UnitCode,
+            LotNo = line.LotNo, SerialNo = line.SerialNo, FlagLot = line.FlagLot, FlagSerial = line.FlagSerial, Remark = line.Remark
+        }, prod, qtyOk, doc.Warehouse?.Code, actor, now);
+        try { await CheckQtyReturnOverQtyInAsync(doc.InvInNo, doc.Lines.Where(l => l.Id != lineId).Concat([candidate])); }
+        catch (SkycicBizException ex) { return new(false, ex.Message, ex.ErrCode); }
+
+        target.Qty = candidate.Qty; target.QtyTotalOk = candidate.QtyTotalOk;
+        target.UpInv = candidate.UpInv; target.UpIn = candidate.UpIn; target.UpReturnSup = candidate.UpReturnSup;
+        target.ValReturnSup = candidate.ValReturnSup; target.ActualLocation = candidate.ActualLocation; target.UnitCode = candidate.UnitCode;
+        target.LotNo = candidate.LotNo; target.SerialNo = candidate.SerialNo; target.FlagLot = candidate.FlagLot; target.FlagSerial = candidate.FlagSerial;
+        target.Remark = candidate.Remark; target.LogLuAt = now; target.LogLuBy = actor;
+        RecalcReturnSupTotals(doc);
+        doc.LogLuAt = now; doc.LogLuBy = actor;
+        await db.SaveChangesAsync();
+        return new(true, "Đã cập nhật dòng hàng trả NCC.");
     }
 
     public async Task<BizOpResult> DeleteReturnSupLineAsync(int returnSupId, int lineId, string actor)
@@ -753,14 +912,24 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         if (doc.Status != InvFormStatus.Pending) return new(false, "Phiếu không ở trạng thái PENDING.", "ErridnInventory.InvF_InventoryReturnSup_Appr");
         if (doc.Lines.Count == 0) return new(false, "Phiếu chưa có dòng hàng hóa trả NCC.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InventoryReturnSupDtlTblNotFound");
 
+        // Guard Biz/Form.cs:117813-117940 — kiểm tổng trả <= SL nhập còn lại trên phiếu nhập gốc IF_InvInNo
+        try { await CheckQtyReturnOverQtyInAsync(doc.InvInNo, doc.Lines); }
+        catch (SkycicBizException ex) { return new(false, ex.Message, ex.ErrCode); }
+
+        // Kiểm tồn kho gom nhóm theo ProductId tránh lọt xuất âm tồn khi có >=2 dòng trùng SP
         var stockMap = await StockMapByWarehouseAsync(doc.WarehouseId);
-        foreach (var l in doc.Lines)
+        foreach (var grp in doc.Lines.GroupBy(l => l.ProductId))
         {
-            stockMap.TryGetValue(l.ProductId, out var have);
-            var reqQty = Math.Max(1, (int)Math.Round(l.Qty));
-            if (reqQty > have)
-                return new(false, $"Không đủ tồn để trả NCC: {l.Product?.Name ?? l.ProductId.ToString()} cần {reqQty}, còn {have}.",
+            if (grp.Any(l => l.Qty <= 0 || l.Qty != Math.Truncate(l.Qty)))
+                return new(false, "Số lượng trả NCC phải là số nguyên dương.", "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_InvalidValues");
+            stockMap.TryGetValue(grp.Key, out var have);
+            var totalReq = grp.Sum(l => (int)l.Qty);
+            if (totalReq > have)
+            {
+                var pName = grp.First().Product?.Name ?? grp.Key.ToString();
+                return new(false, $"Không đủ tồn để trả NCC: {pName} cần {totalReq}, còn {have}.",
                     "ErridnInventory.InvF_InventoryReturnSup_Appr");
+            }
         }
 
         // Sinh phiếu xuất kho StockDoc (Out) liên kết để giảm tồn thật trong BalancesAsync
@@ -778,7 +947,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
             ApprovedBy = actor,
             Date = DateTime.Now
         };
-        var outLines = doc.Lines.Select(l => (l.ProductId, Math.Max(1, (int)Math.Round(l.Qty)), l.UpReturnSup, l.LotNo)).ToList();
+        var outLines = doc.Lines.Select(l => (l.ProductId, (int)l.Qty, l.UpReturnSup, l.LotNo)).ToList();
         var outId = await wms.CreateDocAsync(outDoc, outLines);
         var (posted, postMsg) = await wms.PostDocAsync(outId);
         if (!posted) return new(false, $"Không ghi sổ được xuất trả NCC: {postMsg}", "ErridnInventory.InvF_InventoryReturnSup_Appr");
@@ -798,23 +967,56 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
             l.LogLuBy = actor;
         }
 
-        // Side-effect 1:1: cập nhật QtyReturn trên phiếu nhập gốc nếu có liên kết IF_InvInNo
+        // Side-effect 1:1: cập nhật QtyReturn trên phiếu nhập gốc (exact match) nếu có liên kết IF_InvInNo
         if (!string.IsNullOrWhiteSpace(doc.InvInNo))
         {
+            var invInUpper = doc.InvInNo.Trim().ToUpper();
             var invIn = await db.Docs.Include(d => d.Lines)
-                .FirstOrDefaultAsync(d => d.Type == DocType.In && EF.Functions.Like(d.Code, doc.InvInNo.Trim()));
+                .FirstOrDefaultAsync(d => d.Type == DocType.In && d.Code.ToUpper() == invInUpper);
             if (invIn != null)
             {
-                foreach (var rl in doc.Lines)
+                foreach (var grp in doc.Lines.GroupBy(l => l.ProductId))
                 {
-                    var match = invIn.Lines.FirstOrDefault(il => il.ProductId == rl.ProductId);
-                    if (match != null) match.QtyReturn += rl.Qty;
+                    var rem = grp.Sum(l => l.Qty);
+                    foreach (var il in invIn.Lines.Where(x => x.ProductId == grp.Key))
+                    {
+                        var avail = Math.Max(0m, il.Quantity - il.QtyReturn);
+                        var take = Math.Min(avail, rem);
+                        il.QtyReturn += take;
+                        rem -= take;
+                        if (rem <= 0) break;
+                    }
                 }
             }
         }
 
         await db.SaveChangesAsync();
         return new(true, $"Đã duyệt phiếu trả NCC {doc.Code} và ghi sổ phiếu xuất {doc.PostedDocCode}.");
+    }
+
+    // Guard Biz/Form.cs:117813-117940 (myCheck_InvF_InventoryReturnSupDtl_CheckQtyReturnOverQtyIn)
+    private async Task CheckQtyReturnOverQtyInAsync(string? invInNo, IEnumerable<InvReturnSupLine> lines)
+    {
+        if (string.IsNullOrWhiteSpace(invInNo)) return;
+        var invInUpper = invInNo.Trim().ToUpper();
+        var invIn = await db.Docs.Include(d => d.Lines).ThenInclude(l => l.Product)
+            .FirstOrDefaultAsync(d => d.Type == DocType.In && d.Code.ToUpper() == invInUpper && d.Status == DocStatus.Posted);
+        if (invIn == null)
+            throw new SkycicBizException("ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidValues",
+                $"Phiếu nhập gốc '{invInNo}' không tồn tại hoặc chưa APPROVE.");
+
+        foreach (var grp in lines.GroupBy(l => l.ProductId))
+        {
+            var reqQty = grp.Sum(l => l.Qty);
+            var inLines = invIn.Lines.Where(il => il.ProductId == grp.Key).ToList();
+            var availQty = inLines.Sum(il => (decimal)il.Quantity - il.QtyReturn);
+            if (reqQty > availQty)
+            {
+                var pCode = inLines.FirstOrDefault()?.Product?.Code ?? grp.Key.ToString();
+                throw new SkycicBizException("ErridnInventory.myCheck_InvF_InventoryReturnSupDtl_CheckQtyReturnOverQtyIn",
+                    $"Hàng hóa {pCode} trả NCC ({reqQty}) vượt quá SL nhập còn lại trên {invIn.Code} ({availQty}).");
+            }
+        }
     }
 
     public async Task<BizOpResult> CancelReturnSupAsync(int id, string actor)
@@ -838,12 +1040,12 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
     }
 
     // Công thức chuẩn nguồn Scripts/mine/InvFInventoryReturnSup.js:152:
-    // ValReturnSup = Qty * UPReturnSup
+    // ValReturnSup = Qty * UPReturnSup. Cho phép đơn giá = 0 tường minh (Biz/Form.cs:126550).
     private static InvReturnSupLine BuildReturnSupLine(InvReturnSupLine raw, Product? prod, int qtyOk, string? whCode, string actor, DateTime now)
     {
-        var upInv = raw.UpInv > 0 ? raw.UpInv : (prod?.CostPrice ?? 0m);
-        var upIn = raw.UpIn > 0 ? raw.UpIn : upInv;
-        var upRet = raw.UpReturnSup > 0 ? raw.UpReturnSup : upIn;
+        var upInv = raw.UpInv;
+        var upIn = raw.UpIn;
+        var upRet = raw.UpReturnSup;
         var valRet = Math.Round(raw.Qty * upRet, 2);
         return new InvReturnSupLine
         {

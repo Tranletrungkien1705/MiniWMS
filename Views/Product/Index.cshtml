@@ -1,22 +1,196 @@
-@model List<Product>
-@{ ViewData["Title"] = "Mặt hàng"; }
-<div class="row g-3">
-    <div class="col-lg-4"><div class="card"><div class="card-body">
-        <h6 class="fw-bold mb-3">Thêm mặt hàng</h6>
-        <form asp-action="Create" method="post">@Html.AntiForgeryToken()
-            <div class="mb-2"><input name="name" class="form-control" placeholder="Tên hàng *" required /></div>
-            <div class="mb-2"><input name="code" class="form-control" placeholder="Mã (tự sinh)" /></div>
-            <div class="row g-2 mb-3">
-                <div class="col-6"><input name="uom" class="form-control" placeholder="ĐVT" value="cái" /></div>
-                <div class="col-6"><input name="minStock" type="number" class="form-control" placeholder="Định mức" value="0" /></div>
-            </div>
-            <button class="btn btn-primary w-100"><i class="bi bi-plus-lg me-1"></i>Tạo mặt hàng</button>
-        </form>
-    </div></div></div>
-    <div class="col-lg-8"><div class="card"><div class="card-body">
-        <table class="table table-hover align-middle"><thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th class="text-end">Định mức</th></tr></thead><tbody>
-        @foreach (var p in Model) { <tr><td class="fw-semibold">@p.Code</td><td>@p.Name</td><td>@p.Uom</td><td class="text-end text-muted">@(p.MinStock > 0 ? p.MinStock.ToString() : "—")</td></tr> }
-        @if (Model.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-4">Chưa có mặt hàng.</td></tr> }
-        </tbody></table>
-    </div></div></div>
+@model PagedResult<Product>
+@{
+    ViewData["Title"] = "Danh sách hàng hóa kho";
+    var f = ViewBag.Filter as ProductFilter ?? new ProductFilter();
+    var groups = ViewBag.Groups as List<string?> ?? [];
+    var brands = ViewBag.Brands as List<string?> ?? [];
+    var typeParts = (f.ProductType ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var chkPrd = typeParts.Any(x => x.Equals("PRODUCT", StringComparison.OrdinalIgnoreCase));
+    var chkSvc = typeParts.Any(x => x.Equals("SERVICE", StringComparison.OrdinalIgnoreCase));
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách &amp; bộ lọc hàng hóa kho (port 1:1 BindDataMst_Product.cshtml — Mst_Product)</h1>
+        <div class="small text-muted">Hiển thị <b>@Model.Items.Count</b> / tổng <b>@Model.TotalCount</b> hàng hóa · Trang @Model.Page/@Model.PageCount</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="toggleExtraPrdCols()"><i class="bi bi-layout-three-columns me-1"></i>Hiện/Ẩn cột mở rộng (33 cột)</button>
+        <a href="/Product/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Tạo hàng hóa</a>
+    </div>
 </div>
+
+<!-- Bộ lọc Mst_Product/Index.cshtml:75-204 -->
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end" id="frmPrdFilter">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Hàng hóa (Mã / Tên / Barcode / GTIN)</label>
+            <input name="Q" value="@f.Q" class="form-control form-control-sm" placeholder="Nhập mã, tên, barcode..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Nhóm hàng</label>
+            <select name="ProductGrpCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả nhóm --</option>
+                @foreach (var g in groups) { <option value="@g" selected="@(string.Equals(f.ProductGrpCode, g, StringComparison.OrdinalIgnoreCase))">@g</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Nhãn hiệu</label>
+            <select name="BrandCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả Brand --</option>
+                @foreach (var b in brands) { <option value="@b" selected="@(string.Equals(f.BrandCode, b, StringComparison.OrdinalIgnoreCase))">@b</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Trạng thái (FlagActive)</label>
+            <select name="FlagActive" class="form-select form-select-sm">
+                <option value="" selected="@(!f.FlagActive.HasValue)">Tất cả</option>
+                <option value="true" selected="@(f.FlagActive == true)">Đang kinh doanh</option>
+                <option value="false" selected="@(f.FlagActive == false)">Ngừng kinh doanh</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Loại hàng</label>
+            <div class="d-flex gap-3 pt-1 small">
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" id="ckbPrdType" @(chkPrd ? "checked" : "") onchange="syncPrdTypeFilter()" />Sản phẩm</label>
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" id="ckbSvcType" @(chkSvc ? "checked" : "") onchange="syncPrdTypeFilter()" />Dịch vụ</label>
+                <input type="hidden" name="ProductType" id="hPrdType" value="@f.ProductType" />
+            </div>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i></button>
+        </div>
+    </form>
+</div></div>
+
+<!-- Toolbar thao tác hàng loạt BindDataMst_Product.cshtml:43-72 -->
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="submitPrdBatch('SetActive', true)"><i class="bi bi-check-circle me-1"></i>Kinh doanh hàng hóa</button>
+            <button type="button" class="btn btn-outline-warning btn-sm" onclick="submitPrdBatch('SetActive', false)"><i class="bi bi-slash-circle me-1"></i>Ngừng kinh doanh</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="submitPrdBatch('Delete', null)"><i class="bi bi-trash me-1"></i>Xóa hàng hóa</button>
+        </div>
+        <input type="text" id="prdQuickSearch" class="form-control form-control-sm" style="width:240px" placeholder="Lọc nhanh trên bảng..." oninput="quickFilterPrdTable(this.value)" />
+    </div>
+
+    <form id="frmPrdBatch" method="post">@Html.AntiForgeryToken()<input type="hidden" name="active" id="hPrdActive" /></form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 small" id="tblMstProduct">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center"><input type="checkbox" onclick="checkAllPrd(this)" /></th>
+                    <th class="text-center">STT</th>
+                    <th>Mã hàng</th>
+                    <th>Tên hàng</th>
+                    <th>Loại hàng</th>
+                    <th>Nhóm hàng</th>
+                    <th>Nhãn hiệu</th>
+                    <th>Đơn vị</th>
+                    <th class="text-center">Được mua</th>
+                    <th class="text-center">Được bán</th>
+                    <th class="text-end">Giá mua</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="prd-extra d-none">Mã vạch</th>
+                    <th class="prd-extra d-none">Mã hàng gốc</th>
+                    <th class="prd-extra d-none">Tên tiếng Anh</th>
+                    <th class="prd-extra d-none">Mã nhãn hiệu</th>
+                    <th class="prd-extra d-none">Mã nhóm hàng</th>
+                    <th class="prd-extra d-none text-center">QL Serial</th>
+                    <th class="prd-extra d-none text-center">QL LOT</th>
+                    <th class="prd-extra d-none">VAT (%)</th>
+                    <th class="prd-extra d-none">Tiêu chuẩn</th>
+                    <th class="prd-extra d-none">Hạn sử dụng</th>
+                    <th class="prd-extra d-none">Xuất xứ</th>
+                    <th class="prd-extra d-none">Quy cách</th>
+                    <th class="prd-extra d-none text-end">Tồn min</th>
+                    <th class="prd-extra d-none text-end">Tồn tối ưu</th>
+                    <th class="prd-extra d-none text-end">Tồn max</th>
+                    <th class="text-end">Sửa</th>
+                </tr>
+            </thead>
+            <tbody>
+            @{ var stt = (Model.Page - 1) * Model.PageSize + 1; }
+            @foreach (var p in Model.Items)
+            {
+                <tr class="prd-row">
+                    <td class="text-center"><input type="checkbox" class="prd-ckb" value="@p.Id" /></td>
+                    <td class="text-center text-muted">@(stt++)</td>
+                    <td class="fw-semibold"><a href="/Product/Update/@p.Id">@(p.ProductCodeUser ?? p.Code)</a></td>
+                    <td>@p.Name</td>
+                    <td><span class="badge bg-light text-dark border">@p.ProductType</span></td>
+                    <td>@(p.ProductGrpCode ?? p.Category ?? "—")</td>
+                    <td>@(p.BrandName ?? p.BrandCode ?? "—")</td>
+                    <td>@p.Uom</td>
+                    <td class="text-center"><span class="badge bg-@(p.FlagBuy ? "success" : "secondary")">@(p.FlagBuy ? "Có" : "Không")</span></td>
+                    <td class="text-center"><span class="badge bg-@(p.FlagSell ? "success" : "secondary")">@(p.FlagSell ? "Có" : "Không")</span></td>
+                    <td class="text-end">@p.CostPrice.ToString("N0")</td>
+                    <td class="text-end fw-semibold">@p.SalePrice.ToString("N0")</td>
+                    <td class="text-center"><span class="badge bg-@(p.FlagActive ? "success" : "dark")">@(p.FlagActive ? "Đang kinh doanh" : "Ngừng kinh doanh")</span></td>
+                    <td class="prd-extra d-none">@p.Barcode</td>
+                    <td class="prd-extra d-none">@p.ProductCodeRoot</td>
+                    <td class="prd-extra d-none">@p.ProductNameEn</td>
+                    <td class="prd-extra d-none">@p.BrandCode</td>
+                    <td class="prd-extra d-none">@(p.ProductGrpCode ?? p.Category)</td>
+                    <td class="prd-extra d-none text-center">@(p.FlagSerial ? "Có" : "Không")</td>
+                    <td class="prd-extra d-none text-center">@(p.FlagLot ? "Có" : "Không")</td>
+                    <td class="prd-extra d-none">@p.VatRate.ToString("0.##")%</td>
+                    <td class="prd-extra d-none">@p.ProductStd</td>
+                    <td class="prd-extra d-none">@p.ProductExpiry</td>
+                    <td class="prd-extra d-none">@p.ProductOrigin</td>
+                    <td class="prd-extra d-none">@p.ProductQuyCach</td>
+                    <td class="prd-extra d-none text-end">@p.MinStock</td>
+                    <td class="prd-extra d-none text-end">@p.QtyEffSt</td>
+                    <td class="prd-extra d-none text-end">@p.MaxStock</td>
+                    <td class="text-end"><a href="/Product/Update/@p.Id" class="btn btn-outline-primary btn-sm py-0"><i class="bi bi-pencil"></i></a></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="14" class="text-center text-muted py-4">Không tìm thấy hàng hóa nào phù hợp bộ lọc.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div></div>
+
+@section Scripts {
+<script>
+    function syncPrdTypeFilter() {
+        var arr = [];
+        if (document.getElementById('ckbPrdType').checked) arr.push('PRODUCT');
+        if (document.getElementById('ckbSvcType').checked) arr.push('SERVICE');
+        document.getElementById('hPrdType').value = arr.join(',');
+    }
+    function checkAllPrd(master) {
+        var boxes = document.querySelectorAll('.prd-ckb');
+        for (var i = 0; i < boxes.length; i++) boxes[i].checked = master.checked;
+    }
+    function toggleExtraPrdCols() {
+        var els = document.querySelectorAll('.prd-extra');
+        for (var i = 0; i < els.length; i++) els[i].classList.toggle('d-none');
+    }
+    function quickFilterPrdTable(kw) {
+        var q = (kw || '').toLowerCase().trim();
+        var rows = document.querySelectorAll('#tblMstProduct tbody tr.prd-row');
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].style.display = !q || rows[i].textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+        }
+    }
+    function submitPrdBatch(action, activeVal) {
+        var checked = document.querySelectorAll('.prd-ckb:checked');
+        if (!checked.length) { alert('Vui lòng chọn ít nhất 1 hàng hóa.'); return; }
+        if (action === 'Delete' && !confirm('Xóa ' + checked.length + ' hàng hóa đã chọn?')) return;
+        var frm = document.getElementById('frmPrdBatch');
+        frm.action = '/Product/' + action;
+        document.getElementById('hPrdActive').value = activeVal === null ? '' : String(activeVal);
+        var olds = frm.querySelectorAll('input[name="ids"]');
+        for (var j = 0; j < olds.length; j++) olds[j].remove();
+        for (var i = 0; i < checked.length; i++) {
+            var inp = document.createElement('input');
+            inp.type = 'hidden'; inp.name = 'ids'; inp.value = checked[i].value;
+            frm.appendChild(inp);
+        }
+        frm.submit();
+    }
+</script>
+}

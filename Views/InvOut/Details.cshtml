@@ -35,6 +35,16 @@
     <form asp-action="Save" method="post">
         @Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@Model.Id" />
+        <input type="hidden" name="InvAudNo" value="@Model.InvAudNo" />
+        <input type="hidden" name="CustomerAddress" value="@Model.CustomerAddress" />
+        <input type="hidden" name="OrderNoSys" value="@Model.OrderNoSys" />
+        <input type="hidden" name="OrderNo" value="@Model.OrderNo" />
+        <input type="hidden" name="OrderType" value="@Model.OrderType" />
+        <input type="hidden" name="AreaCode" value="@Model.AreaCode" />
+        <input type="hidden" name="InvOutNoRoot" value="@Model.InvOutNoRoot" />
+        <input type="hidden" name="FlagCallInBrand" value="@(Model.FlagCallInBrand ? "true" : "false")" />
+        <input type="hidden" name="FlagNotify" value="@(Model.FlagNotify ? "true" : "false")" />
+        <input type="hidden" name="FlagSynced" value="@(Model.FlagSynced ? "true" : "false")" />
         <div class="row g-2">
             <div class="col-md-3">
                 <label class="form-label small fw-semibold mb-1">Số phiếu xuất (IF_InvOutNo)</label>
@@ -89,17 +99,23 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Số tham chiếu (RefNo)</label>
-                <input name="RefNo" value="@Model.RefNo" class="form-control form-control-sm" @ro />
+                <label class="form-label small fw-semibold mb-1">Số tham chiếu (RefNo / RefNoSys)</label>
+                <div class="input-group input-group-sm">
+                    <input name="RefNo" value="@Model.RefNo" class="form-control" placeholder="RefNo" @ro />
+                    <input name="RefNoSys" value="@Model.RefNoSys" class="form-control" placeholder="RefNoSys" @ro />
+                </div>
             </div>
 
             <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Số HĐ (InvoiceNo)</label>
-                <input name="InvoiceNo" value="@Model.InvoiceNo" class="form-control form-control-sm" @ro />
+                <label class="form-label small fw-semibold mb-1">Số HĐ / Ký hiệu</label>
+                <div class="input-group input-group-sm">
+                    <input id="outInvoiceNo" name="InvoiceNo" value="@Model.InvoiceNo" class="form-control" placeholder="Số HĐ" />
+                    <input id="outInvoiceSign" name="InvoiceSign" value="@Model.InvoiceSign" class="form-control" placeholder="Ký hiệu" />
+                </div>
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Ngày HĐ</label>
-                <input type="date" name="InvoiceDate" value="@(Model.InvoiceDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" @ro />
+                <input id="outInvoiceDate" type="date" name="InvoiceDate" value="@(Model.InvoiceDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Code XK (CF01)</label>
@@ -115,7 +131,7 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">CN (BusinessGroup)</label>
-                <input name="BusinessGroupCode" value="@Model.BusinessGroupCode" class="form-control form-control-sm" placeholder="CN-MB" @ro />
+                <input id="outBgCode" name="BusinessGroupCode" value="@Model.BusinessGroupCode" class="form-control form-control-sm" placeholder="CN-MB" />
             </div>
 
             <div class="col-md-3">
@@ -146,6 +162,20 @@
         <div class="col"><span class="text-muted d-block">Tổng VAT (TotalValVAT)</span><strong class="text-info">@Model.TotalValVat.ToString("N0") đ</strong></div>
         <div class="col"><span class="text-muted d-block">Thanh toán (TotalValOutAfterVAT)</span><strong class="text-success">@Model.TotalValAfterVat.ToString("N0") đ</strong></div>
     </div>
+
+    @if (Model.Status == DocStatus.Posted)
+    {
+        <form asp-action="UpdateInvoice" method="post" class="d-flex gap-2 align-items-center mt-2 pt-2 border-top flex-wrap">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="invoiceNo" id="hOutInvNo" />
+            <input type="hidden" name="invoiceDate" id="hOutInvDate" />
+            <input type="hidden" name="invoiceSign" id="hOutInvSign" />
+            <input type="hidden" name="businessGroupCode" id="hOutBgCode" />
+            <button type="submit" class="btn btn-warning btn-sm" onclick="syncOutInvoiceFields()"><i class="bi bi-receipt me-1"></i>Lưu HĐ xuất (InvF_InventoryOut_UpdInvoiceInfor)</button>
+            <span class="small text-muted">Phiếu đã APPROVE: sửa Số HĐ / Ký hiệu / Ngày HĐ / CN ở trên rồi bấm Lưu HĐ xuất.</span>
+        </form>
+    }
 </div></div>
 
 <!-- Phần bảng chi tiết Load_Table_InvF_InventoryOutDtl -->
@@ -207,9 +237,10 @@
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small fw-semibold mb-1">Lô / Ghi chú</label>
+                    <label class="form-label small fw-semibold mb-1">Lô / Serial / Ghi chú</label>
                     <div class="input-group input-group-sm">
                         <input name="lotNo" class="form-control" placeholder="Lô" />
+                        <input name="serialNo" class="form-control" placeholder="Serial" />
                         <input name="remark" class="form-control" placeholder="Ghi chú" />
                     </div>
                 </div>
@@ -247,9 +278,11 @@
             @foreach (var l in Model.Lines)
             {
                 <tr>
-                    <td class="text-center">
+                    <td class="text-center text-nowrap">
                         @if (isPending)
                         {
+                            <button type="button" class="btn btn-link text-primary p-0 me-1" title="Sửa dòng"
+                                onclick="openEditOutLine(@l.Id, @l.Quantity, @l.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), @l.UnitPriceDesc.ToString(System.Globalization.CultureInfo.InvariantCulture), @l.UpInv.ToString(System.Globalization.CultureInfo.InvariantCulture), @l.VatRate.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(l.ActualLocation ?? "")', '@(l.UnitCode ?? "")', '@(l.LotNo ?? "")', '@(l.SerialNo ?? "")', '@((l.Remark ?? "").Replace("'", "\\'"))')"><i class="bi bi-pencil-square"></i></button>
                             <form asp-action="DeleteLine" method="post" class="d-inline">@Html.AntiForgeryToken()
                                 <input type="hidden" name="docId" value="@Model.Id" /><input type="hidden" name="lineId" value="@l.Id" />
                                 <button class="btn btn-link text-danger p-0" title="Xóa dòng"><i class="bi bi-trash"></i></button>
@@ -270,6 +303,7 @@
                     <td class="text-end fw-bold text-success">@l.ValAfterVat.ToString("N0")</td>
                     <td>
                         @if (!string.IsNullOrEmpty(l.LotNo)) { <span class="badge bg-secondary me-1">LOT:@l.LotNo</span> }
+                        @if (!string.IsNullOrEmpty(l.SerialNo)) { <span class="badge bg-dark me-1">SN:@l.SerialNo</span> }
                         @l.Remark
                     </td>
                 </tr>
@@ -301,8 +335,54 @@
     </div></div>
 }
 
+@if (Model.Id > 0 && isPending)
+{
+    <div id="editOutLineBox" class="card mt-3 border-primary" style="display:none"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0 text-primary">Sửa dòng hàng xuất kho</h6>
+            <button type="button" class="btn-close btn-sm" onclick="document.getElementById('editOutLineBox').style.display='none'"></button>
+        </div>
+        <form asp-action="UpdateLine" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="docId" value="@Model.Id" />
+            <input type="hidden" name="lineId" id="eOutLineId" />
+            <input type="hidden" name="upInv" id="eOutUpInv" />
+            <div class="col-md-1"><label class="form-label small mb-1">SL</label><input type="number" min="1" name="quantity" id="eOutQty" class="form-control form-control-sm text-end" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Đơn giá</label><input type="number" step="1" min="0" name="unitPrice" id="eOutPrice" class="form-control form-control-sm text-end" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Giảm</label><input type="number" step="1" min="0" name="unitPriceDesc" id="eOutDesc" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">VAT%</label><input type="number" step="1" min="0" name="vatRate" id="eOutVat" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Vị trí</label><input name="actualLocation" id="eOutLoc" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">ĐVT</label><input name="unitCode" id="eOutUnit" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Lô</label><input name="lotNo" id="eOutLot" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Serial</label><input name="serialNo" id="eOutSerial" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Ghi chú</label><input name="remark" id="eOutRem" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">Lưu</button></div>
+        </form>
+    </div></div>
+}
+
 @section Scripts {
 <script>
+    function syncOutInvoiceFields() {
+        document.getElementById('hOutInvNo').value = document.getElementById('outInvoiceNo').value;
+        document.getElementById('hOutInvDate').value = document.getElementById('outInvoiceDate').value;
+        document.getElementById('hOutInvSign').value = document.getElementById('outInvoiceSign').value;
+        document.getElementById('hOutBgCode').value = document.getElementById('outBgCode').value;
+    }
+    function openEditOutLine(id, qty, price, desc, upInv, vat, loc, unit, lot, serial, rem) {
+        document.getElementById('eOutLineId').value = id;
+        document.getElementById('eOutQty').value = qty;
+        document.getElementById('eOutPrice').value = price;
+        document.getElementById('eOutDesc').value = desc;
+        document.getElementById('eOutUpInv').value = upInv;
+        document.getElementById('eOutVat').value = vat;
+        document.getElementById('eOutLoc').value = loc;
+        document.getElementById('eOutUnit').value = unit;
+        document.getElementById('eOutLot').value = lot;
+        document.getElementById('eOutSerial').value = serial;
+        document.getElementById('eOutRem').value = rem;
+        document.getElementById('editOutLineBox').style.display = 'block';
+    }
     function onPickProdOut(sel) {
         var opt = sel.options[sel.selectedIndex];
         if (!opt) return;

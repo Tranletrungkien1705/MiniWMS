@@ -106,6 +106,19 @@ public class InvInController(IInvOperationsService inv, IWmsService wms) : Contr
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateLine(int docId, int lineId, int quantity, decimal unitPrice, decimal unitPriceDesc, decimal vatRate,
+        string? actualLocation, string? unitCode, string? lotNo, string? serialNo, string? remark)
+    {
+        var r = await inv.UpdateInvInLineAsync(docId, lineId, new StockDocLine
+        {
+            Quantity = quantity, UnitPrice = unitPrice, UnitPriceDesc = unitPriceDesc, VatRate = vatRate,
+            ActualLocation = actualLocation, UnitCode = unitCode, LotNo = lotNo, SerialNo = serialNo, Remark = remark
+        }, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLine(int docId, int lineId)
     {
         var r = await inv.DeleteInvInLineAsync(docId, lineId, Actor());
@@ -202,6 +215,27 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms) : Cont
         }, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Details), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateLine(int docId, int lineId, int quantity, decimal unitPrice, decimal unitPriceDesc,
+        decimal upInv, decimal vatRate, string? actualLocation, string? unitCode, string? lotNo, string? serialNo, string? remark)
+    {
+        var r = await inv.UpdateInvOutLineAsync(docId, lineId, new StockDocLine
+        {
+            Quantity = quantity, UnitPrice = unitPrice, UnitPriceDesc = unitPriceDesc, UpInv = upInv,
+            VatRate = vatRate, ActualLocation = actualLocation, UnitCode = unitCode, LotNo = lotNo, SerialNo = serialNo, Remark = remark
+        }, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateInvoice(int id, string? invoiceNo, DateTime? invoiceDate, string? invoiceSign, string? businessGroupCode)
+    {
+        var r = await inv.UpdateInvOutInvoiceAsync(id, invoiceNo, invoiceDate, invoiceSign, businessGroupCode, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -306,6 +340,19 @@ public class InvReturnSupController(IInvOperationsService inv, IWmsService wms) 
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateLine(int returnSupId, int lineId, decimal qty, decimal upIn, decimal upReturnSup,
+        decimal upInv, string? actualLocation, string? unitCode, string? lotNo, string? serialNo, string? remark)
+    {
+        var r = await inv.UpdateReturnSupLineAsync(returnSupId, lineId, new InvReturnSupLine
+        {
+            Qty = qty, UpIn = upIn, UpReturnSup = upReturnSup, UpInv = upInv,
+            ActualLocation = actualLocation, UnitCode = unitCode, LotNo = lotNo, SerialNo = serialNo, Remark = remark
+        }, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = returnSupId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLine(int returnSupId, int lineId)
     {
         var r = await inv.DeleteReturnSupLineAsync(returnSupId, lineId, Actor());
@@ -337,7 +384,7 @@ public class InvReturnSupController(IInvOperationsService inv, IWmsService wms) 
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]
-public class InvOperationsApiController(IInvOperationsService inv) : ControllerBase
+public class InvOperationsApiController(IInvOperationsService inv, IWmsService wms) : ControllerBase
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "api";
 
@@ -360,7 +407,7 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
     {
         try
         {
-            var saved = await inv.SaveInvInAsync(ToInvInEntity(req, 0), ToInvInLines(req.Lines), Actor());
+            var saved = await inv.SaveInvInAsync(ToInvInEntity(req, 0), await ToInvInLinesAsync(req.Lines), Actor());
             var full = await inv.GetInvInAsync(saved.Id);
             return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvInDetail(full!) });
         }
@@ -372,11 +419,25 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
     {
         try
         {
-            var saved = await inv.SaveInvInAsync(ToInvInEntity(req, id), req.Lines != null ? ToInvInLines(req.Lines) : null, Actor());
+            var saved = await inv.SaveInvInAsync(ToInvInEntity(req, id), req.Lines != null ? await ToInvInLinesAsync(req.Lines) : null, Actor());
             var full = await inv.GetInvInAsync(saved.Id);
             return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvInDetail(full!) });
         }
         catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("inv-in/{id:int}/lines/{lineId:int}")]
+    public async Task<IActionResult> UpdateInvInLine(int id, int lineId, [FromBody] InvInLineReq req)
+    {
+        var r = await inv.UpdateInvInLineAsync(id, lineId, new StockDocLine
+        {
+            Quantity = req.Qty, UnitPrice = req.UpIn ?? 0m, UnitPriceDesc = req.UpInDesc, VatRate = req.Vat,
+            ActualLocation = req.InvCodeInActual, UnitCode = req.UnitCode, LotNo = req.LotNo, SerialNo = req.SerialNo,
+            FlagLot = req.FlagLot, FlagSerial = req.FlagSerial, Remark = req.Remark
+        }, Actor());
+        if (!r.Ok) return BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+        var full = await inv.GetInvInAsync(id);
+        return Ok(new { ok = true, msg = r.Msg, data = MapInvInDetail(full!) });
     }
 
     [HttpPut("inv-in/{id:int}/invoice")]
@@ -421,7 +482,7 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
     {
         try
         {
-            var saved = await inv.SaveInvOutAsync(ToInvOutEntity(req, 0), ToInvOutLines(req.Lines), Actor());
+            var saved = await inv.SaveInvOutAsync(ToInvOutEntity(req, 0), await ToInvOutLinesAsync(req.Lines), Actor());
             var full = await inv.GetInvOutAsync(saved.Id);
             return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvOutDetail(full!) });
         }
@@ -433,11 +494,34 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
     {
         try
         {
-            var saved = await inv.SaveInvOutAsync(ToInvOutEntity(req, id), req.Lines != null ? ToInvOutLines(req.Lines) : null, Actor());
+            var saved = await inv.SaveInvOutAsync(ToInvOutEntity(req, id), req.Lines != null ? await ToInvOutLinesAsync(req.Lines) : null, Actor());
             var full = await inv.GetInvOutAsync(saved.Id);
             return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvOutDetail(full!) });
         }
         catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("inv-out/{id:int}/lines/{lineId:int}")]
+    public async Task<IActionResult> UpdateInvOutLine(int id, int lineId, [FromBody] InvOutLineReq req)
+    {
+        var r = await inv.UpdateInvOutLineAsync(id, lineId, new StockDocLine
+        {
+            Quantity = req.Qty, UnitPrice = req.UpOut ?? 0m, UnitPriceDesc = req.UpOutDesc, UpInv = req.UpInv ?? 0m,
+            VatRate = req.Vat, ActualLocation = req.InvCodeOutActual, UnitCode = req.UnitCode, LotNo = req.LotNo,
+            SerialNo = req.SerialNo, FlagLot = req.FlagLot, FlagSerial = req.FlagSerial, Remark = req.Remark
+        }, Actor());
+        if (!r.Ok) return BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+        var full = await inv.GetInvOutAsync(id);
+        return Ok(new { ok = true, msg = r.Msg, data = MapInvOutDetail(full!) });
+    }
+
+    [HttpPut("inv-out/{id:int}/invoice")]
+    public async Task<IActionResult> UpdateInvOutInvoice(int id, [FromBody] InvInInvoiceReq req)
+    {
+        var r = await inv.UpdateInvOutInvoiceAsync(id, req.InvoiceNo, req.InvoiceDate, req.InvoiceSign, req.BusinessGroupCode, Actor());
+        if (!r.Ok) return BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+        var full = await inv.GetInvOutAsync(id);
+        return Ok(new { ok = true, msg = r.Msg, data = MapInvOutDetail(full!) });
     }
 
     [HttpPost("inv-out/{id:int}/approve")]
@@ -473,7 +557,7 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
     {
         try
         {
-            var saved = await inv.SaveReturnSupAsync(ToReturnSupEntity(req, 0), ToReturnSupLines(req.Lines), Actor());
+            var saved = await inv.SaveReturnSupAsync(ToReturnSupEntity(req, 0), await ToReturnSupLinesAsync(req.Lines), Actor());
             var full = await inv.GetReturnSupAsync(saved.Id);
             return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapReturnSupDetail(full!) });
         }
@@ -485,11 +569,25 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
     {
         try
         {
-            var saved = await inv.SaveReturnSupAsync(ToReturnSupEntity(req, id), req.Lines != null ? ToReturnSupLines(req.Lines) : null, Actor());
+            var saved = await inv.SaveReturnSupAsync(ToReturnSupEntity(req, id), req.Lines != null ? await ToReturnSupLinesAsync(req.Lines) : null, Actor());
             var full = await inv.GetReturnSupAsync(saved.Id);
             return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapReturnSupDetail(full!) });
         }
         catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("inv-return-sup/{id:int}/lines/{lineId:int}")]
+    public async Task<IActionResult> UpdateReturnSupLine(int id, int lineId, [FromBody] InvReturnSupLineReq req)
+    {
+        var r = await inv.UpdateReturnSupLineAsync(id, lineId, new InvReturnSupLine
+        {
+            Qty = req.Qty, UpInv = req.UpInv ?? 0m, UpIn = req.UpIn ?? 0m, UpReturnSup = req.UpReturnSup ?? 0m,
+            ActualLocation = req.InvCodeOutActual, UnitCode = req.UnitCode, LotNo = req.LotNo, SerialNo = req.SerialNo,
+            FlagLot = req.FlagLot, FlagSerial = req.FlagSerial, Remark = req.Remark
+        }, Actor());
+        if (!r.Ok) return BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+        var full = await inv.GetReturnSupAsync(id);
+        return Ok(new { ok = true, msg = r.Msg, data = MapReturnSupDetail(full!) });
     }
 
     [HttpPost("inv-return-sup/{id:int}/approve")]
@@ -618,13 +716,21 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
         InvCfCode01 = r.InvFCFInCode01, InvCfCode02 = r.InvFCFInCode02, InvCfCode03 = r.InvFCFInCode03, Note = r.Remark
     };
 
-    private static List<StockDocLine>? ToInvInLines(List<InvInLineReq>? lines) =>
-        lines?.Select(l => new StockDocLine
+    private async Task<List<StockDocLine>?> ToInvInLinesAsync(List<InvInLineReq>? lines)
+    {
+        if (lines == null) return null;
+        var prods = (await wms.ProductsAsync()).ToDictionary(p => p.Id);
+        return lines.Select(l =>
         {
-            ProductId = l.ProductId, Quantity = l.Qty, UnitPrice = l.UpIn, UnitPriceDesc = l.UpInDesc,
-            VatRate = l.Vat, ActualLocation = l.InvCodeInActual, UnitCode = l.UnitCode,
-            Remark = l.Remark, LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+            prods.TryGetValue(l.ProductId, out var p);
+            return new StockDocLine
+            {
+                ProductId = l.ProductId, Quantity = l.Qty, UnitPrice = l.UpIn ?? p?.CostPrice ?? 0m, UnitPriceDesc = l.UpInDesc,
+                VatRate = l.Vat, ActualLocation = l.InvCodeInActual, UnitCode = l.UnitCode,
+                Remark = l.Remark, LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+            };
         }).ToList();
+    }
 
     private static StockDoc ToInvOutEntity(InvOutSaveReq r, int id) => new()
     {
@@ -639,13 +745,21 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
         InvCfCode01 = r.InvFCFOutCode01, InvCfCode02 = r.InvFCFOutCode02, InvCfCode03 = r.InvFCFOutCode03, Note = r.Remark
     };
 
-    private static List<StockDocLine>? ToInvOutLines(List<InvOutLineReq>? lines) =>
-        lines?.Select(l => new StockDocLine
+    private async Task<List<StockDocLine>?> ToInvOutLinesAsync(List<InvOutLineReq>? lines)
+    {
+        if (lines == null) return null;
+        var prods = (await wms.ProductsAsync()).ToDictionary(p => p.Id);
+        return lines.Select(l =>
         {
-            ProductId = l.ProductId, Quantity = l.Qty, UnitPrice = l.UpOut, UnitPriceDesc = l.UpOutDesc,
-            UpInv = l.UpInv, VatRate = l.Vat, ActualLocation = l.InvCodeOutActual, UnitCode = l.UnitCode,
-            Remark = l.Remark, LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+            prods.TryGetValue(l.ProductId, out var p);
+            return new StockDocLine
+            {
+                ProductId = l.ProductId, Quantity = l.Qty, UnitPrice = l.UpOut ?? p?.SalePrice ?? 0m, UnitPriceDesc = l.UpOutDesc,
+                UpInv = l.UpInv ?? p?.CostPrice ?? 0m, VatRate = l.Vat, ActualLocation = l.InvCodeOutActual, UnitCode = l.UnitCode,
+                Remark = l.Remark, LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+            };
         }).ToList();
+    }
 
     private static InvReturnSup ToReturnSupEntity(InvReturnSupSaveReq r, int id) => new()
     {
@@ -655,13 +769,23 @@ public class InvOperationsApiController(IInvOperationsService inv) : ControllerB
         TotalValReturnSupDesc = r.TotalValReturnSupDesc, Remark = r.Remark
     };
 
-    private static List<InvReturnSupLine>? ToReturnSupLines(List<InvReturnSupLineReq>? lines) =>
-        lines?.Select(l => new InvReturnSupLine
+    private async Task<List<InvReturnSupLine>?> ToReturnSupLinesAsync(List<InvReturnSupLineReq>? lines)
+    {
+        if (lines == null) return null;
+        var prods = (await wms.ProductsAsync()).ToDictionary(p => p.Id);
+        return lines.Select(l =>
         {
-            ProductId = l.ProductId, Qty = l.Qty, UpInv = l.UpInv, UpIn = l.UpIn, UpReturnSup = l.UpReturnSup,
-            ActualLocation = l.InvCodeOutActual, UnitCode = l.UnitCode, Remark = l.Remark,
-            LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+            prods.TryGetValue(l.ProductId, out var p);
+            var upInv = l.UpInv ?? p?.CostPrice ?? 0m;
+            var upIn = l.UpIn ?? upInv;
+            return new InvReturnSupLine
+            {
+                ProductId = l.ProductId, Qty = l.Qty, UpInv = upInv, UpIn = upIn, UpReturnSup = l.UpReturnSup ?? upIn,
+                ActualLocation = l.InvCodeOutActual, UnitCode = l.UnitCode, Remark = l.Remark,
+                LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+            };
         }).ToList();
+    }
 }
 
 // ── API Request DTOs ──
@@ -697,7 +821,7 @@ public class InvInLineReq
 {
     public int ProductId { get; set; }
     public int Qty { get; set; }
-    public decimal UpIn { get; set; }
+    public decimal? UpIn { get; set; }
     public decimal UpInDesc { get; set; }
     public decimal Vat { get; set; }
     public string? InvCodeInActual { get; set; }
@@ -753,8 +877,8 @@ public class InvOutLineReq
 {
     public int ProductId { get; set; }
     public int Qty { get; set; }
-    public decimal UpInv { get; set; }
-    public decimal UpOut { get; set; }
+    public decimal? UpInv { get; set; }
+    public decimal? UpOut { get; set; }
     public decimal UpOutDesc { get; set; }
     public decimal Vat { get; set; }
     public string? InvCodeOutActual { get; set; }
@@ -782,9 +906,9 @@ public class InvReturnSupLineReq
 {
     public int ProductId { get; set; }
     public decimal Qty { get; set; }
-    public decimal UpInv { get; set; }
-    public decimal UpIn { get; set; }
-    public decimal UpReturnSup { get; set; }
+    public decimal? UpInv { get; set; }
+    public decimal? UpIn { get; set; }
+    public decimal? UpReturnSup { get; set; }
     public string? InvCodeOutActual { get; set; }
     public string? UnitCode { get; set; }
     public string? LotNo { get; set; }

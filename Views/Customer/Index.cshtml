@@ -1,0 +1,292 @@
+@model PagedResult<Customer>
+@{
+    ViewData["Title"] = "Danh sách khách hàng / NCC";
+    var f = ViewBag.Filter as CustomerFilter ?? new CustomerFilter();
+    var groups = ViewBag.Groups as List<string?> ?? [];
+    var sources = ViewBag.Sources as List<string?> ?? [];
+    var ed = ViewBag.EditModel as Customer ?? new Customer { CustomerType = "TOCHUC", FlagActive = true };
+    var showForm = ed.Id > 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách &amp; bộ lọc khách hàng / NCC (port 1:1 BindDataMst_Customer.cshtml — Mst_Customer)</h1>
+        <div class="small text-muted">Hiển thị <b>@Model.Items.Count</b> / tổng <b>@Model.TotalCount</b> đối tác · Trang @Model.Page/@Model.PageCount</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="toggleExtraCusCols()"><i class="bi bi-layout-three-columns me-1"></i>Hiện/Ẩn cột mở rộng (45 cột)</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="toggleCusForm()"><i class="bi bi-plus-circle me-1"></i>Thêm / Sửa khách hàng</button>
+    </div>
+</div>
+
+<!-- Form tạo/sửa Mst_Customer (đủ toàn bộ 45 cột nghiệp vụ, chống wipe) -->
+<div id="cusEditorCard" class="card mb-3 border-primary" style="display:@(showForm ? "block" : "none")"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold text-primary mb-0">@(ed.Id > 0 ? $"Cập nhật khách hàng {ed.CustomerCode}" : "Tạo mới khách hàng / NCC / Đối tác")</h6>
+        <button type="button" class="btn-close btn-sm" onclick="document.getElementById('cusEditorCard').style.display='none'"></button>
+    </div>
+    <form asp-action="Save" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@ed.Id" />
+        <input type="hidden" name="CustomerCodeSys" value="@ed.CustomerCodeSys" />
+        <input type="hidden" name="CodeGuid" value="@ed.CodeGuid" />
+        <div class="row g-2 small">
+            <div class="col-md-2"><label class="form-label mb-1 fw-semibold">Mã KH <span class="text-danger">*</span></label><input name="CustomerCode" value="@ed.CustomerCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label mb-1 fw-semibold">Tên khách hàng <span class="text-danger">*</span></label><input name="CustomerName" id="cName" value="@ed.CustomerName" class="form-control form-control-sm" onblur="autoFillInvoiceFields()" required /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Tên tiếng Anh</label><input name="CustomerNameEn" value="@ed.CustomerNameEn" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Loại KH</label>
+                <select name="CustomerType" class="form-select form-select-sm">
+                    <option value="TOCHUC" selected="@(ed.CustomerType == "TOCHUC")">TOCHUC — Tổ chức</option>
+                    <option value="CANHAN" selected="@(ed.CustomerType == "CANHAN")">CANHAN — Cá nhân</option>
+                </select></div>
+            <div class="col-md-1"><label class="form-label mb-1">Giới tính</label>
+                <select name="CustomerGender" class="form-select form-select-sm">
+                    <option value="">--</option>
+                    <option value="male" selected="@(ed.CustomerGender == "male")">Nam</option>
+                    <option value="female" selected="@(ed.CustomerGender == "female")">Nữ</option>
+                    <option value="other" selected="@(ed.CustomerGender == "other")">Khác</option>
+                </select></div>
+            <div class="col-md-2"><label class="form-label mb-1">Ngày sinh / Thành lập</label><input name="CustomerDateOfBirth" value="@ed.CustomerDateOfBirth" class="form-control form-control-sm" placeholder="yyyy-MM-dd" /></div>
+
+            <div class="col-md-2"><label class="form-label mb-1">Nhóm KH (Code/Tên)</label><div class="input-group input-group-sm"><input name="CustomerGrpCode" value="@ed.CustomerGrpCode" class="form-control" placeholder="Mã" /><input name="CustomerGrpName" value="@ed.CustomerGrpName" class="form-control" placeholder="Tên" /></div></div>
+            <div class="col-md-2"><label class="form-label mb-1">Nguồn khách (Code/Tên)</label><div class="input-group input-group-sm"><input name="CustomerSourceCode" value="@ed.CustomerSourceCode" class="form-control" placeholder="Mã" /><input name="CustomerSourceNameActual" value="@ed.CustomerSourceNameActual" class="form-control" placeholder="Tên" /></div></div>
+            <div class="col-md-2"><label class="form-label mb-1">ĐT di động</label><input name="CustomerMobilePhone" value="@ed.CustomerMobilePhone" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">ĐT cố định</label><input name="CustomerPhoneNo" value="@ed.CustomerPhoneNo" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Email chính</label><input name="CustomerEmail" value="@ed.CustomerEmail" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">MST / TaxCode</label><input name="Mst" value="@ed.Mst" class="form-control form-control-sm" /></div>
+
+            <div class="col-md-4"><label class="form-label mb-1">Địa chỉ</label><input name="CustomerAddress" id="cAddr" value="@ed.CustomerAddress" class="form-control form-control-sm" onblur="autoFillInvoiceFields()" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Tỉnh/Thành</label><input name="ProvinceName" value="@ed.ProvinceName" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Quận/Huyện</label><input name="DistrictName" value="@ed.DistrictName" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Phường/Xã</label><input name="WardName" value="@ed.WardName" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Khu vực</label><input name="AreaName" value="@ed.AreaName" class="form-control form-control-sm" /></div>
+
+            <div class="col-md-2"><label class="form-label mb-1">Người đại diện</label><input name="RepresentName" value="@ed.RepresentName" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Chức vụ</label><input name="RepresentPosition" value="@ed.RepresentPosition" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Loại / Số giấy tờ</label><div class="input-group input-group-sm"><input name="GovIdTypeName" value="@ed.GovIdTypeName" class="form-control" placeholder="CCCD" /><input name="GovIdCardNo" value="@ed.GovIdCardNo" class="form-control" placeholder="Số GT" /></div></div>
+            <div class="col-md-2"><label class="form-label mb-1">Ngân hàng / STK</label><div class="input-group input-group-sm"><input name="BankName" value="@ed.BankName" class="form-control" placeholder="NH" /><input name="BankAccountNo" value="@ed.BankAccountNo" class="form-control" placeholder="STK" /></div></div>
+            <div class="col-md-2"><label class="form-label mb-1">Người liên hệ / ĐT</label><div class="input-group input-group-sm"><input name="ContactName" id="cContact" value="@ed.ContactName" class="form-control" placeholder="Tên" onblur="autoFillInvoiceFields()" /><input name="ContactPhone" value="@ed.ContactPhone" class="form-control" placeholder="SĐT" /></div></div>
+            <div class="col-md-2"><label class="form-label mb-1">Email liên hệ</label><input name="ContactEmail" id="cEmail" value="@ed.ContactEmail" class="form-control form-control-sm" onblur="autoFillInvoiceFields()" /></div>
+
+            <div class="col-md-2"><label class="form-label mb-1">Fax / Facebook</label><div class="input-group input-group-sm"><input name="Fax" value="@ed.Fax" class="form-control" placeholder="Fax" /><input name="Facebook" value="@ed.Facebook" class="form-control" placeholder="FB" /></div></div>
+            <div class="col-md-2"><label class="form-label mb-1">Người mua (HĐ)</label><input name="InvoiceCustomerName" id="cInvCust" value="@ed.InvoiceCustomerName" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Tên tổ chức (HĐ)</label><input name="InvoiceOrgName" id="cInvOrg" value="@ed.InvoiceOrgName" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Địa chỉ nhận HĐ</label><input name="InvoiceCustomerAddress" id="cInvAddr" value="@ed.InvoiceCustomerAddress" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Email nhận HĐ</label><input name="InvoiceEmailSend" id="cInvEmail" value="@ed.InvoiceEmailSend" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label mb-1">Phụ trách / Ghi chú</label><div class="input-group input-group-sm"><input name="UserCodeOwner" value="@ed.UserCodeOwner" class="form-control" placeholder="Owner" /><input name="Remark" value="@ed.Remark" class="form-control" placeholder="Ghi chú" /></div></div>
+
+            <div class="col-12 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap gap-3">
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagDealer" value="true" checked="@ed.FlagDealer" />Đại lý</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagSupplier" value="true" checked="@ed.FlagSupplier" />Nhà cung cấp</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagShipper" value="true" checked="@ed.FlagShipper" />Đơn vị giao hàng</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagEndUser" value="true" checked="@ed.FlagEndUser" />Khách hàng cuối</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagBank" value="true" checked="@ed.FlagBank" />Ngân hàng</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagInsurrance" value="true" checked="@ed.FlagInsurrance" />Bảo hiểm</label>
+                    <label class="form-check-label text-success fw-semibold"><input type="checkbox" class="form-check-input me-1" name="FlagActive" value="true" checked="@ed.FlagActive" />Đang hoạt động</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu khách hàng</button>
+            </div>
+        </div>
+    </form>
+</div></div>
+
+<!-- Bộ lọc Mst_Customer/Index.cshtml:95-237 -->
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small fw-semibold mb-1">Khách hàng (Mã / Tên / Địa chỉ)</label><input name="Q" value="@f.Q" class="form-control form-control-sm" placeholder="Nhập mã, tên, địa chỉ..." /></div>
+        <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Nhóm khách hàng</label>
+            <select name="CustomerGrpCode" class="form-select form-select-sm"><option value="">-- Tất cả --</option>
+                @foreach (var g in groups) { <option value="@g" selected="@(string.Equals(f.CustomerGrpCode, g, StringComparison.OrdinalIgnoreCase))">@g</option> }
+            </select></div>
+        <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Loại khách hàng</label>
+            <select name="CustomerType" class="form-select form-select-sm"><option value="">-- Tất cả --</option>
+                <option value="TOCHUC" selected="@(f.CustomerType == "TOCHUC")">Tổ chức</option>
+                <option value="CANHAN" selected="@(f.CustomerType == "CANHAN")">Cá nhân</option>
+            </select></div>
+        <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Nguồn khách</label>
+            <select name="CustomerSourceCode" class="form-select form-select-sm"><option value="">-- Tất cả --</option>
+                @foreach (var s in sources) { <option value="@s" selected="@(string.Equals(f.CustomerSourceCode, s, StringComparison.OrdinalIgnoreCase))">@s</option> }
+            </select></div>
+        <div class="col-md-1"><label class="form-label small fw-semibold mb-1">MST</label><input name="Mst" value="@f.Mst" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><label class="form-label small fw-semibold mb-1">ĐT di động</label><input name="Mobile" value="@f.Mobile" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><label class="form-label small fw-semibold mb-1">Email</label><input name="Email" value="@f.Email" class="form-control form-control-sm" /></div>
+
+        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center pt-1 gap-2 small">
+            <div class="d-flex flex-wrap gap-3">
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagDealer" value="true" checked="@(f.FlagDealer == true)" />Đại lý</label>
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagSupplier" value="true" checked="@(f.FlagSupplier == true)" />Nhà cung cấp</label>
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagShipper" value="true" checked="@(f.FlagShipper == true)" />Đơn vị giao hàng</label>
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagEndUser" value="true" checked="@(f.FlagEndUser == true)" />Khách hàng cuối</label>
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagBank" value="true" checked="@(f.FlagBank == true)" />Ngân hàng</label>
+                <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagInsurrance" value="true" checked="@(f.FlagInsurrance == true)" />Bảo hiểm</label>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/Customer" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+            </div>
+        </div>
+    </form>
+</div></div>
+
+<!-- Lưới BindDataMst_Customer.cshtml:86-382 -->
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="submitCusBatch('SetActive', true)">Kích hoạt</button>
+            <button type="button" class="btn btn-outline-warning btn-sm" onclick="submitCusBatch('SetActive', false)">Ngừng HĐ</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="submitCusBatch('Delete', null)"><i class="bi bi-trash me-1"></i>Xóa khách hàng</button>
+        </div>
+        <input type="text" id="cusQuickSearch" class="form-control form-control-sm" style="width:240px" placeholder="Lọc nhanh trên bảng..." oninput="quickFilterCusTable(this.value)" />
+    </div>
+
+    <form id="frmCusBatch" method="post">@Html.AntiForgeryToken()<input type="hidden" name="active" id="hCusActive" /></form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 small" id="tblMstCustomer">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center"><input type="checkbox" onclick="checkAllCus(this)" /></th>
+                    <th class="text-center">STT</th>
+                    <th>Mã khách hàng</th>
+                    <th>Tên khách hàng</th>
+                    <th>Loại KH</th>
+                    <th>Nguồn khách</th>
+                    <th>Nhóm KH</th>
+                    <th>ĐT di động</th>
+                    <th>Email liên hệ</th>
+                    <th>Địa chỉ</th>
+                    <th>Vai trò</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="cus-extra d-none">Tỉnh/Thành</th>
+                    <th class="cus-extra d-none">Quận/Huyện</th>
+                    <th class="cus-extra d-none">Phường/Xã</th>
+                    <th class="cus-extra d-none">Khu vực</th>
+                    <th class="cus-extra d-none">Giới tính</th>
+                    <th class="cus-extra d-none">ĐT cố định</th>
+                    <th class="cus-extra d-none">Sở hữu</th>
+                    <th class="cus-extra d-none">Người đại diện</th>
+                    <th class="cus-extra d-none">Chức vụ</th>
+                    <th class="cus-extra d-none">Số giấy tờ</th>
+                    <th class="cus-extra d-none">Loại giấy tờ</th>
+                    <th class="cus-extra d-none">Số tài khoản</th>
+                    <th class="cus-extra d-none">Ngân hàng</th>
+                    <th class="cus-extra d-none">Người liên hệ</th>
+                    <th class="cus-extra d-none">ĐT liên hệ</th>
+                    <th class="cus-extra d-none">Fax</th>
+                    <th class="cus-extra d-none">Ngày sinh/TL</th>
+                    <th class="cus-extra d-none">Facebook</th>
+                    <th class="cus-extra d-none">Người mua (HĐ)</th>
+                    <th class="cus-extra d-none">Tên tổ chức (HĐ)</th>
+                    <th class="cus-extra d-none">MST</th>
+                    <th class="cus-extra d-none">Địa chỉ HĐ</th>
+                    <th class="cus-extra d-none">Email nhận HĐ</th>
+                    <th class="text-end">Sửa</th>
+                </tr>
+            </thead>
+            <tbody>
+            @{ var stt = (Model.Page - 1) * Model.PageSize + 1; }
+            @foreach (var c in Model.Items)
+            {
+                var genderText = (c.CustomerGender ?? "").ToLowerInvariant() switch { "male" => "Nam", "female" => "Nữ", "" => "—", _ => "Khác" };
+                <tr class="cus-row">
+                    <td class="text-center"><input type="checkbox" class="cus-ckb" value="@c.Id" /></td>
+                    <td class="text-center text-muted">@(stt++)</td>
+                    <td class="fw-semibold"><a href="/Customer?editId=@c.Id">@c.CustomerCode</a></td>
+                    <td>@c.CustomerName</td>
+                    <td>@(c.CustomerTypeName ?? c.CustomerType ?? "—")</td>
+                    <td>@(c.CustomerSourceNameActual ?? c.CustomerSourceCode ?? "—")</td>
+                    <td>@(c.CustomerGrpName ?? c.CustomerGrpCode ?? "—")</td>
+                    <td>@(c.CustomerMobilePhone ?? "—")</td>
+                    <td>@(c.ContactEmail ?? c.CustomerEmail ?? "—")</td>
+                    <td>@(c.CustomerAddress ?? "—")</td>
+                    <td class="text-nowrap">
+                        @if (c.FlagSupplier) { <span class="badge bg-info text-dark">NCC</span> }
+                        @if (c.FlagDealer) { <span class="badge bg-primary">Đại lý</span> }
+                        @if (c.FlagEndUser) { <span class="badge bg-secondary">KH cuối</span> }
+                        @if (c.FlagShipper) { <span class="badge bg-warning text-dark">Vận tải</span> }
+                        @if (c.FlagBank) { <span class="badge bg-dark">NH</span> }
+                        @if (c.FlagInsurrance) { <span class="badge bg-success">BH</span> }
+                    </td>
+                    <td class="text-center"><span class="badge bg-@(c.FlagActive ? "success" : "dark")">@(c.FlagActive ? "Đang hoạt động" : "Ngừng hoạt động")</span></td>
+                    <td class="cus-extra d-none">@c.ProvinceName</td>
+                    <td class="cus-extra d-none">@c.DistrictName</td>
+                    <td class="cus-extra d-none">@c.WardName</td>
+                    <td class="cus-extra d-none">@c.AreaName</td>
+                    <td class="cus-extra d-none">@genderText</td>
+                    <td class="cus-extra d-none">@c.CustomerPhoneNo</td>
+                    <td class="cus-extra d-none">@c.UserCodeOwner</td>
+                    <td class="cus-extra d-none">@c.RepresentName</td>
+                    <td class="cus-extra d-none">@c.RepresentPosition</td>
+                    <td class="cus-extra d-none">@c.GovIdCardNo</td>
+                    <td class="cus-extra d-none">@c.GovIdTypeName</td>
+                    <td class="cus-extra d-none">@c.BankAccountNo</td>
+                    <td class="cus-extra d-none">@c.BankName</td>
+                    <td class="cus-extra d-none">@c.ContactName</td>
+                    <td class="cus-extra d-none">@c.ContactPhone</td>
+                    <td class="cus-extra d-none">@c.Fax</td>
+                    <td class="cus-extra d-none">@c.CustomerDateOfBirth</td>
+                    <td class="cus-extra d-none">@c.Facebook</td>
+                    <td class="cus-extra d-none">@c.InvoiceCustomerName</td>
+                    <td class="cus-extra d-none">@c.InvoiceOrgName</td>
+                    <td class="cus-extra d-none">@c.Mst</td>
+                    <td class="cus-extra d-none">@c.InvoiceCustomerAddress</td>
+                    <td class="cus-extra d-none">@c.InvoiceEmailSend</td>
+                    <td class="text-end"><a href="/Customer?editId=@c.Id" class="btn btn-outline-primary btn-sm py-0"><i class="bi bi-pencil"></i></a></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="13" class="text-center text-muted py-4">Không tìm thấy khách hàng nào.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div></div>
+
+@section Scripts {
+<script>
+    function toggleCusForm() {
+        var el = document.getElementById('cusEditorCard');
+        if (el) el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+    }
+    function autoFillInvoiceFields() {
+        var cName = document.getElementById('cName').value;
+        var cAddr = document.getElementById('cAddr').value;
+        var cContact = document.getElementById('cContact').value;
+        var cEmail = document.getElementById('cEmail').value;
+        if (!document.getElementById('cInvOrg').value) document.getElementById('cInvOrg').value = cName;
+        if (!document.getElementById('cInvAddr').value) document.getElementById('cInvAddr').value = cAddr;
+        if (!document.getElementById('cInvCust').value) document.getElementById('cInvCust').value = cContact;
+        if (!document.getElementById('cInvEmail').value) document.getElementById('cInvEmail').value = cEmail;
+    }
+    function checkAllCus(master) {
+        var boxes = document.querySelectorAll('.cus-ckb');
+        for (var i = 0; i < boxes.length; i++) boxes[i].checked = master.checked;
+    }
+    function toggleExtraCusCols() {
+        var els = document.querySelectorAll('.cus-extra');
+        for (var i = 0; i < els.length; i++) els[i].classList.toggle('d-none');
+    }
+    function quickFilterCusTable(kw) {
+        var q = (kw || '').toLowerCase().trim();
+        var rows = document.querySelectorAll('#tblMstCustomer tbody tr.cus-row');
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].style.display = !q || rows[i].textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+        }
+    }
+    function submitCusBatch(action, activeVal) {
+        var checked = document.querySelectorAll('.cus-ckb:checked');
+        if (!checked.length) { alert('Vui lòng chọn ít nhất 1 khách hàng.'); return; }
+        if (action === 'Delete' && !confirm('Xóa ' + checked.length + ' khách hàng đã chọn?')) return;
+        var frm = document.getElementById('frmCusBatch');
+        frm.action = '/Customer/' + action;
+        document.getElementById('hCusActive').value = activeVal === null ? '' : String(activeVal);
+        var olds = frm.querySelectorAll('input[name="ids"]');
+        for (var j = 0; j < olds.length; j++) olds[j].remove();
+        for (var i = 0; i < checked.length; i++) {
+            var inp = document.createElement('input');
+            inp.type = 'hidden'; inp.name = 'ids'; inp.value = checked[i].value;
+            frm.appendChild(inp);
+        }
+        frm.submit();
+    }
+</script>
+}

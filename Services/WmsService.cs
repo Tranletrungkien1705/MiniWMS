@@ -144,14 +144,20 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
         if (doc.Status != DocStatus.Draft) return (false, "Phiếu không ở trạng thái Nháp.");
         if (doc.Lines.Count == 0) return (false, "Phiếu chưa có dòng hàng.");
 
-        // Kiểm tra tồn đủ khi Xuất/Chuyển
+        // Kiểm tra tồn đủ khi Xuất/Chuyển — gom nhóm theo ProductId tránh lọt xuất âm tồn khi có >=2 dòng cùng SP
         if (doc.Type is DocType.Out or DocType.Transfer && doc.FromWarehouseId is { } fromWh)
         {
             var bal = await BalancesAsync(fromWh);
-            foreach (var l in doc.Lines)
+            var balMap = bal.ToDictionary(x => x.ProductId, x => x.Qty);
+            foreach (var grp in doc.Lines.GroupBy(l => l.ProductId))
             {
-                var have = bal.FirstOrDefault(x => x.ProductId == l.ProductId)?.Qty ?? 0;
-                if (l.Quantity > have) return (false, $"Không đủ tồn: {l.Product.Name} cần {l.Quantity}, còn {have}.");
+                var totalReq = grp.Sum(l => l.Quantity);
+                balMap.TryGetValue(grp.Key, out var have);
+                if (totalReq > have)
+                {
+                    var pName = grp.First().Product?.Name ?? grp.Key.ToString();
+                    return (false, $"Không đủ tồn: {pName} cần {totalReq}, còn {have}.");
+                }
             }
         }
         doc.Status = DocStatus.Posted;

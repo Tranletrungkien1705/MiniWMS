@@ -15,6 +15,9 @@ public class AppDbContext : DbContext
     public DbSet<StockDocLine> DocLines => Set<StockDocLine>();
     public DbSet<InvReturnSup> InvReturnSups => Set<InvReturnSup>();
     public DbSet<InvReturnSupLine> InvReturnSupLines => Set<InvReturnSupLine>();
+    public DbSet<InvCusReturn> InvCusReturns => Set<InvCusReturn>();
+    public DbSet<InvCusReturnLine> InvCusReturnLines => Set<InvCusReturnLine>();
+    public DbSet<Customer> Customers => Set<Customer>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -24,7 +27,10 @@ public class AppDbContext : DbContext
         b.Entity<Product>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
-            e.Property(x => x.CostPrice).HasPrecision(18, 2); e.Property(x => x.SalePrice).HasPrecision(18, 2);
+            e.Property(x => x.CostPrice).HasPrecision(18, 2);
+            e.Property(x => x.SalePrice).HasPrecision(18, 2);
+            e.Property(x => x.ValConvert).HasPrecision(18, 4);
+            e.Property(x => x.VatRate).HasPrecision(18, 2);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<StockDoc>(e =>
@@ -78,6 +84,37 @@ public class AppDbContext : DbContext
             e.Property(x => x.ValReturnSup).HasPrecision(18, 2);
             e.HasOne(x => x.ReturnSup).WithMany(x => x.Lines).HasForeignKey(x => x.ReturnSupId);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvCusReturn>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
+            e.Ignore(x => x.TotalQty);
+            e.Property(x => x.TotalValCusReturn).HasPrecision(18, 2);
+            e.Property(x => x.TotalValCusReturnDesc).HasPrecision(18, 2);
+            e.Property(x => x.TotalValVat).HasPrecision(18, 2);
+            e.Property(x => x.TotalValCusReturnAfterDesc).HasPrecision(18, 2);
+            e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvCusReturnLine>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.Property(x => x.UpCusReturn).HasPrecision(18, 2);
+            e.Property(x => x.UpCusReturnDesc).HasPrecision(18, 2);
+            e.Property(x => x.VatRate).HasPrecision(18, 2);
+            e.Property(x => x.ValCusReturn).HasPrecision(18, 2);
+            e.Property(x => x.ValCusReturnDesc).HasPrecision(18, 2);
+            e.Property(x => x.ValVat).HasPrecision(18, 2);
+            e.Property(x => x.ValCusReturnAfterDesc).HasPrecision(18, 2);
+            e.HasOne(x => x.CusReturn).WithMany(x => x.Lines).HasForeignKey(x => x.CusReturnId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<Customer>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CustomerCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

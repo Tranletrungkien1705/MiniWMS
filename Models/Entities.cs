@@ -24,20 +24,74 @@ public class Warehouse : IOrgOwned
     public string? Keeper { get; set; }        // thủ kho
 }
 
-/// <summary>Mặt hàng/vật tư. Cột lấy theo danh mục vật tư kho (Skycic.Inventory): nhóm, barcode, giá vốn/bán, tồn min/max.</summary>
+/// <summary>
+/// Mặt hàng/vật tư — mở rộng port 1:1 <c>Mst_Product</c> (idn.Skycic.Inventory.Common/Models/ProductCentrer/Mst_Product.cs,
+/// ProductInformation_Update.cshtml &amp; BindDataMst_Product.cshtml).
+/// Giữ nguyên toàn bộ cột cũ để tương thích ngược WmsService / SPA / Wave 1.
+/// </summary>
 public class Product : IOrgOwned
 {
     public int Id { get; set; }
-    public Guid OrgId { get; set; }
-    public string Code { get; set; } = "";
-    public string Name { get; set; } = "";
-    public string Uom { get; set; } = "cái";
-    public string? Category { get; set; }      // nhóm hàng
-    public string? Barcode { get; set; }
-    public decimal CostPrice { get; set; }     // giá vốn (để định giá tồn)
-    public decimal SalePrice { get; set; }     // giá bán
-    public int MinStock { get; set; }          // tồn tối thiểu (cảnh báo)
-    public int MaxStock { get; set; }          // tồn tối đa
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string Code { get; set; } = "";                       // ProductCode: Mã hàng hóa hệ thống
+    public string Name { get; set; } = "";                       // ProductName: Tên hàng hóa (TV)
+    public string Uom { get; set; } = "cái";                     // UnitCode / mu_UnitName: Đơn vị tính
+    public string? Category { get; set; }                        // ProductGrpCode / mpg_ProductGrpName: Nhóm hàng
+    public string? Barcode { get; set; }                         // ProductBarCode: Mã vạch
+    public decimal CostPrice { get; set; }                       // UPBuy: Giá mua / Giá vốn
+    public decimal SalePrice { get; set; }                       // UPSell: Giá bán
+    public int MinStock { get; set; }                            // QtyMinSt: Tồn kho nhỏ nhất
+    public int MaxStock { get; set; }                            // QtyMaxSt: Tồn kho lớn nhất
+
+    // ── Cột nghiệp vụ port 1:1 từ Mst_Product (ProductInformation_Update & BindDataMst_Product) ──
+    public string? ProductCodeUser { get; set; }                 // ProductCodeUser: Mã hàng người dùng
+    public string? ProductLevelSys { get; set; }                 // ProductLevelSys: Cấp sản phẩm (ROOTPRD/BASEPRD/L2PRD)
+    public string ProductType { get; set; } = "PRODUCT";         // ProductType: Loại hàng (PRODUCT / SERVICE / COMBO)
+    public string? ProductGrpCode { get; set; }                  // ProductGrpCode: Mã nhóm hàng
+    public string? BrandCode { get; set; }                       // BrandCode: Mã nhãn hiệu
+    public string? BrandName { get; set; }                       // mb_BrandName: Tên nhãn hiệu
+    public string? ProductNameEn { get; set; }                   // ProductNameEN: Tên tiếng Anh
+    public string? ProductCodeNetwork { get; set; }              // ProductCodeNetwork: Mã hàng toàn mạng
+    public string? ProductCodeBase { get; set; }                 // ProductCodeBase: Mã hàng cơ sở
+    public string? ProductCodeRoot { get; set; }                 // ProductCodeRoot: Mã hàng gốc
+    public bool FlagSerial { get; set; }                         // FlagSerial: Cờ quản lý Serial
+    public bool FlagLot { get; set; }                            // FlagLot: Cờ quản lý LOT
+    public decimal ValConvert { get; set; } = 1m;                // ValConvert: Hệ số quy đổi ĐVT
+    public string? VatRateCode { get; set; }                     // VATRateCode: Mã thuế suất VAT (VAT0/VAT5/VAT8/VAT10/KCT)
+    public decimal VatRate { get; set; }                         // mvat_VATRate: Thuế suất VAT (%)
+    public bool FlagSell { get; set; } = true;                   // FlagSell: Cờ được bán
+    public bool FlagBuy { get; set; } = true;                    // FlagBuy: Cờ được mua
+    public bool FlagFg { get; set; }                             // FlagFG: Cờ thành phẩm (Finished Goods)
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái kinh doanh (true=Đang KD, false=Ngừng KD)
+    public int QtyEffSt { get; set; }                            // QtyEffSt: Tồn kho tối ưu
+    public string? ProductStd { get; set; }                      // ProductStd: Tiêu chuẩn kỹ thuật
+    public string? ProductExpiry { get; set; }                   // ProductExpiry: Hạn sử dụng
+    public string? ProductQuyCach { get; set; }                  // ProductQuyCach: Quy cách đóng gói
+    public string? ProductOrigin { get; set; }                   // ProductOrigin: Xuất xứ
+    public string? ProductMnfUrl { get; set; }                   // ProductMnfUrl: Link quy trình sản xuất
+    public string? ProductIntro { get; set; }                    // ProductIntro: Chi tiết giới thiệu sản phẩm
+    public string? ProductUserGuide { get; set; }                // ProductUserGuide: Hướng dẫn sử dụng
+    public string? ProductDrawing { get; set; }                  // ProductDrawing: Bản vẽ kỹ thuật
+    public string? Remark { get; set; }                          // Remark: Mô tả / ghi chú hàng hóa
+    public string? Gtin { get; set; }                            // GTIN: Mã GTIN
+    public string? SsccType { get; set; }                        // SSCCType: Loại mã SSCC
+    public string? ProductImagePathList { get; set; }            // ProductImagePathList: Danh sách ảnh hàng hóa (JSON/csv)
+    public string? ProductFilePathList { get; set; }             // ProductFilePathList: Danh sách file đính kèm (JSON/csv)
+    public string? ListOfPrdDynamicFieldValue { get; set; }      // ListOfPrdDynamicFieldValue: Giá trị thông tin bổ sung (JSON)
+    public string? ListAttribute { get; set; }                   // ListAttribute: Danh sách thuộc tính hàng hóa (JSON)
+    public string? CustomField1 { get; set; }                    // CustomField1: Trường mở rộng 1
+    public string? CustomField2 { get; set; }                    // CustomField2: Trường mở rộng 2
+    public string? CustomField3 { get; set; }                    // CustomField3: Trường mở rộng 3
+    public string? CustomField4 { get; set; }                    // CustomField4: Trường mở rộng 4
+    public string? CustomField5 { get; set; }                    // CustomField5: Trường mở rộng 5
+    public string? CodeGuid { get; set; }                        // CodeGuid: Định danh GUID
+    public DateTime? DTimeUsed { get; set; }                     // DTimeUsed: Thời điểm sử dụng gần nhất
+    public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Thời gian tạo
+    public string? CreatedBy { get; set; }                       // CreateBy: Người tạo
+    public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
+    public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời gian log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
 }
 
 /// <summary>
@@ -228,4 +282,157 @@ public class InvReturnSupLine : IOrgOwned
 
     public InvReturnSup ReturnSup { get; set; } = null!;
     public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Phiếu khách hàng trả lại hàng vào kho — port 1:1 <c>InvF_InventoryCusReturn</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryCusReturn.cs). Liên kết trực tiếp với phiếu xuất <c>InvF_InventoryOut</c> qua <see cref="RefNo"/>.
+/// </summary>
+public class InvCusReturn : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string Code { get; set; } = "";                       // IF_InvCusReturnNo: Số phiếu KH trả hàng
+    public string InvInType { get; set; } = "CUSTOMERRETURN";    // InvInType: Loại nhập kho (mặc định CUSTOMERRETURN)
+    public int WarehouseId { get; set; }                         // InvCodeIn: Kho nhập lại hàng trả
+    public string? CustomerCode { get; set; }                    // CustomerCode / mct_CustomerCode: Mã khách hàng
+    public string? CustomerCodeSys { get; set; }                 // mct_CustomerCodeSys: Mã hệ thống khách hàng
+    public string? CustomerName { get; set; }                    // mct_CustomerName: Tên khách hàng
+    public string? OrderNoSys { get; set; }                      // OrderNoSys: Số đơn hàng hệ thống sinh
+    public string? OrderNo { get; set; }                         // OrderNo: Số đơn hàng
+    public string? OrderType { get; set; }                       // OrderType: Loại đơn hàng
+    public string? InvoiceNo { get; set; }                       // InvoiceNo: Số hóa đơn
+    public string? RefNoSys { get; set; }                        // RefNoSys: Số tham chiếu hệ thống
+    public string? RefNo { get; set; }                           // RefNo: Số phiếu xuất gốc (IF_InvOutNo) / chứng từ tham chiếu
+    public string? RefType { get; set; }                         // RefType: Loại tham chiếu (STOCKOUT / ORDERDL / ORDERSO / ORDERSR / RO)
+    public decimal TotalValCusReturn { get; set; }               // TotalValCusReturn: Tổng tiền hàng trước VAT
+    public decimal TotalValCusReturnDesc { get; set; }           // TotalValCusReturnDesc: Tổng tiền giảm giá
+    public decimal TotalValVat { get; set; }                     // TotalValVAT: Tổng tiền thuế VAT
+    public decimal TotalValCusReturnAfterDesc { get; set; }      // TotalValCusReturnAfterDesc: Tổng thanh toán sau giảm sau VAT
+    public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Thời gian tạo
+    public string CreatedBy { get; set; } = "";                  // CreateBy / su_UserCode_Create: Người tạo
+    public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
+    public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
+    public DateTime? ApprovedAt { get; set; }                    // ApprDTimeUTC: Thời gian duyệt
+    public string? ApprovedBy { get; set; }                      // ApprBy: Người duyệt
+    public DateTime? CancelledAt { get; set; }                   // CancelDTimeUTC: Thời gian hủy
+    public string? CancelledBy { get; set; }                     // CancelBy: Người hủy
+    public InvFormStatus Status { get; set; } = InvFormStatus.Pending; // IF_InvCusReturnStatus: PENDING/APPROVE/CANCEL
+    public string? Remark { get; set; }                          // Remark: Nội dung KH trả hàng
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+    public string? PostedDocCode { get; set; }                   // Mã StockDoc (In) sinh khi duyệt để tăng tồn kho thật
+
+    public Warehouse? Warehouse { get; set; }
+    public List<InvCusReturnLine> Lines { get; set; } = [];
+
+    public decimal TotalQty => Lines.Sum(l => l.Qty);
+}
+
+/// <summary>
+/// Chi tiết hàng hóa khách hàng trả lại — port 1:1 <c>InvF_InventoryCusReturnDtl</c> &amp; <c>InvF_InventoryCusReturnCover</c>
+/// (Load_Table_InvF_InventoryCusReturnDtl.cshtml).
+/// </summary>
+public class InvCusReturnLine : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int CusReturnId { get; set; }                         // IF_InvCusReturnNo: Khóa phiếu KH trả hàng
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa trả lại
+    public string? ProductCodeRoot { get; set; }                 // ProductCodeRoot: Mã hàng hóa gốc
+    public string? ActualLocation { get; set; }                  // InvCodeInActual: Vị trí nhập thực tế
+    public decimal Qty { get; set; }                             // Qty: Số lượng KH trả (số nguyên dương đồng bộ sổ tồn)
+    public string? UnitCode { get; set; }                        // UnitCode / mu_UnitName: Đơn vị tính
+    public decimal UpCusReturn { get; set; }                     // UPCusReturn / ificrc_UPCusReturn: Giá nhập trước VAT
+    public decimal UpCusReturnDesc { get; set; }                 // UPCusReturnDesc / ificrc_UPCusReturnDesc: Giảm giá đơn vị
+    public string? VatRateCode { get; set; }                     // VATRateCode: Mã thuế suất (VAT0/VAT5/VAT8/VAT10)
+    public decimal VatRate { get; set; }                         // VAT: Thuế suất VAT (%)
+    public decimal ValCusReturn { get; set; }                    // ValCusReturn: Thành tiền trước thuế = Qty × (UPCusReturn − UPCusReturnDesc)
+    public decimal ValCusReturnDesc { get; set; }                // ValCusReturnDesc: Tổng tiền giảm giá dòng = Qty × UPCusReturnDesc
+    public decimal ValVat { get; set; }                          // ValVAT: Tiền thuế VAT = ValCusReturn × VAT / 100
+    public decimal ValCusReturnAfterDesc { get; set; }           // ValCusReturnAfterDesc: Thành tiền sau thuế = ValCusReturn + ValVAT
+    public string? StatusDtl { get; set; }                       // IF_InvCusReturnStatusDtl / Cover: Trạng thái dòng
+    public string? Remark { get; set; }                          // Remark: Ghi chú dòng
+    public bool FlagLot { get; set; }                            // mp_FlagLot: Cờ quản lý lô
+    public bool FlagSerial { get; set; }                         // mp_FlagSerial: Cờ quản lý serial
+    public string? LotNo { get; set; }                           // ProductLotNo: Số lô trả lại
+    public string? SerialNo { get; set; }                        // SerialNo: Số serial trả lại
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+
+    public InvCusReturn CusReturn { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Danh mục khách hàng / nhà cung cấp / đối tác — port 1:1 <c>Mst_Customer</c>
+/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_Customer.cs &amp; BindDataMst_Customer.cshtml).
+/// </summary>
+public class Customer : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string CustomerCodeSys { get; set; } = "";            // CustomerCodeSys: Mã hệ thống khách hàng
+    public string CustomerCode { get; set; } = "";               // CustomerCode: Mã khách hàng / NCC
+    public string CustomerName { get; set; } = "";               // CustomerName: Tên khách hàng / NCC
+    public string? CustomerNameEn { get; set; }                  // CustomerNameEN: Tên tiếng Anh
+    public string? CustomerType { get; set; }                    // CustomerType: Loại KH (CANHAN / TOCHUC)
+    public string? CustomerTypeName { get; set; }                // mct_CustomerTypeName: Tên loại KH
+    public string? CustomerGrpCode { get; set; }                 // CustomerGrpCode: Mã nhóm khách hàng
+    public string? CustomerGrpName { get; set; }                 // mcg_CustomerGrpName: Tên nhóm khách hàng
+    public string? CustomerSourceCode { get; set; }              // CustomerSourceCode: Mã nguồn khách
+    public string? CustomerSourceNameActual { get; set; }        // CustomerSourceNameActual / mcs_CustomerSourceName: Tên nguồn khách
+    public string? CustomerGender { get; set; }                  // CustomerGender: Giới tính (male/female/other)
+    public string? CustomerDateOfBirth { get; set; }             // CustomerDateOfBirth: Ngày sinh / Ngày thành lập
+    public string? CustomerPhoneNo { get; set; }                 // CustomerPhoneNo: Điện thoại cố định
+    public string? CustomerMobilePhone { get; set; }             // CustomerMobilePhone: Điện thoại di động
+    public string? CustomerEmail { get; set; }                   // CustomerEmail: Email chính
+    public string? CustomerAddress { get; set; }                 // CustomerAddress: Địa chỉ
+    public string? ProvinceCode { get; set; }                    // ProvinceCode: Mã Tỉnh/Thành
+    public string? ProvinceName { get; set; }                    // mp_ProvinceName: Tên Tỉnh/Thành
+    public string? DistrictCode { get; set; }                    // DistrictCode: Mã Quận/Huyện
+    public string? DistrictName { get; set; }                    // md_DistrictName: Tên Quận/Huyện
+    public string? WardCode { get; set; }                        // WardCode: Mã Phường/Xã
+    public string? WardName { get; set; }                        // mw_WardName: Tên Phường/Xã
+    public string? AreaCode { get; set; }                        // AreaCode: Mã khu vực
+    public string? AreaName { get; set; }                        // ma_AreaName: Tên khu vực
+    public string? GovIdType { get; set; }                       // GovIDType: Loại giấy tờ (CCCD/CMND/HC/GPKD)
+    public string? GovIdTypeName { get; set; }                   // mg_GovIDTypeName: Tên loại giấy tờ
+    public string? GovIdCardNo { get; set; }                     // GovIDCardNo: Số giấy tờ
+    public string? GovIdCardDate { get; set; }                   // GovIDCardDate: Ngày cấp giấy tờ
+    public string? GovIdCardPlace { get; set; }                  // GovIDCardPlace: Nơi cấp giấy tờ
+    public string? TaxCode { get; set; }                         // TaxCode: Mã thuế phụ
+    public string? Mst { get; set; }                             // MST: Mã số thuế
+    public string? BankCode { get; set; }                        // BankCode: Mã ngân hàng
+    public string? BankName { get; set; }                        // BankName: Tên ngân hàng
+    public string? BankAccountNo { get; set; }                   // BankAccountNo: Số tài khoản ngân hàng
+    public string? RepresentName { get; set; }                   // RepresentName: Người đại diện
+    public string? RepresentPosition { get; set; }               // RepresentPosition: Chức vụ người đại diện
+    public string? UserCodeOwner { get; set; }                   // UserCodeOwner: Người sở hữu / phụ trách
+    public string? ContactName { get; set; }                     // ContactName: Người liên hệ
+    public string? ContactPhone { get; set; }                    // ContactPhone: ĐT liên hệ
+    public string? ContactEmail { get; set; }                    // ContactEmail: Email liên hệ
+    public string? Fax { get; set; }                             // Fax: Số Fax
+    public string? Facebook { get; set; }                        // Facebook: Trang Facebook
+    public string? InvoiceCustomerName { get; set; }             // InvoiceCustomerName: Người mua hàng (HĐ)
+    public string? InvoiceOrgName { get; set; }                  // InvoiceOrgName: Tên tổ chức xuất HĐ
+    public string? InvoiceCustomerAddress { get; set; }          // InvoiceCustomerAddress: Địa chỉ nhận HĐ
+    public string? InvoiceEmailSend { get; set; }                // InvoiceEmailSend: Email nhận HĐ
+    public bool FlagDealer { get; set; }                         // FlagDealer: Vai trò Đại lý
+    public bool FlagSupplier { get; set; }                       // FlagSupplier: Vai trò Nhà cung cấp
+    public bool FlagShipper { get; set; }                        // FlagShipper: Vai trò Đơn vị giao hàng
+    public bool FlagEndUser { get; set; }                        // FlagEndUser: Vai trò Khách hàng cuối
+    public bool FlagBank { get; set; }                           // FlagBank: Vai trò Ngân hàng
+    public bool FlagInsurrance { get; set; }                     // FlagInsurrance: Vai trò Bảo hiểm
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Đang hoạt động / Ngừng hoạt động
+    public string? Remark { get; set; }                          // Remark: Ghi chú
+    public string? ListOfCustDynamicFieldValue { get; set; }     // ListOfCustDynamicFieldValue: Trường động (JSON)
+    public string? CodeGuid { get; set; }                        // CodeGuid: Định danh GUID
+    public DateTime? DTimeUsed { get; set; }                     // DTimeUsed: Thời điểm sử dụng gần nhất
+    public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Thời gian tạo
+    public string? CreatedBy { get; set; }                       // CreateBy: Người tạo
+    public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
+    public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời gian log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
 }

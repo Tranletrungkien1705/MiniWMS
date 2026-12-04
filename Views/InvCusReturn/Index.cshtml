@@ -1,0 +1,63 @@
+@model List<InvCusReturn>
+@{
+    ViewData["Title"] = "Danh sách phiếu khách hàng trả hàng";
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    string? q = ViewBag.Q;
+    InvFormStatus? status = ViewBag.Status;
+    int? warehouseId = ViewBag.WarehouseId;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">Danh sách phiếu khách hàng trả hàng (InvF_InventoryCusReturn)</h1>
+    <a href="/InvCusReturn/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu KH trả hàng</a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa</label><input name="q" value="@q" class="form-control form-control-sm" placeholder="Số phiếu, mã/tên KH, số PX gốc, số HĐ..." /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Kho nhập lại</label>
+            <select name="warehouseId" class="form-select form-select-sm"><option value="">-- Tất cả kho --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(warehouseId == w.Id)">@w.Code — @w.Name</option> }
+            </select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>
+                <option value="Pending" selected="@(status == InvFormStatus.Pending)">PENDING — Chờ duyệt</option>
+                <option value="Approve" selected="@(status == InvFormStatus.Approve)">APPROVE — Đã duyệt</option>
+                <option value="Cancel" selected="@(status == InvFormStatus.Cancel)">CANCEL — Đã hủy</option>
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>Số phiếu</th><th>Kho nhập</th><th>Khách hàng</th><th>Phiếu xuất gốc (RefNo)</th><th>Số HĐ</th>
+                <th class="text-end">Tổng SL</th><th class="text-end">Trước VAT</th><th class="text-end">Tiền VAT</th><th class="text-end">Thanh toán</th>
+                <th>Trạng thái</th><th>Phiếu tăng tồn</th><th class="text-end">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            var (st, css) = Ui.InvFormStatusBadge(r.Status);
+            <tr>
+                <td class="fw-bold"><a href="/InvCusReturn/Details/@r.Id">@r.Code</a></td>
+                <td>@r.Warehouse?.Code — @r.Warehouse?.Name</td>
+                <td><b>@r.CustomerCode</b> · @r.CustomerName</td>
+                <td>@if (!string.IsNullOrEmpty(r.RefNo)) { <code>@r.RefNo</code> <span class="text-muted">(@r.RefType)</span> } else { <span class="text-muted">—</span> }</td>
+                <td>@(r.InvoiceNo ?? "—")</td>
+                <td class="text-end">@r.TotalQty.ToString("0.##")</td>
+                <td class="text-end">@r.TotalValCusReturn.ToString("N0")</td>
+                <td class="text-end text-info">@r.TotalValVat.ToString("N0")</td>
+                <td class="text-end fw-bold text-success">@r.TotalValCusReturnAfterDesc.ToString("N0")</td>
+                <td><span class="badge bg-@css">@st</span></td>
+                <td><code>@(r.PostedDocCode ?? "—")</code></td>
+                <td class="text-end"><a href="/InvCusReturn/Details/@r.Id" class="btn btn-outline-primary btn-sm py-0">Chi tiết</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="12" class="text-center text-muted py-4">Chưa có phiếu khách hàng trả hàng nào.</td></tr> }
+        </tbody>
+    </table>
+</div></div>

@@ -70,8 +70,11 @@
                 <input name="CustomerName" value="@Model.CustomerName" class="form-control form-control-sm" @ro />
             </div>
             <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Số đơn hàng (OrderNo)</label>
-                <input name="OrderNo" value="@Model.OrderNo" class="form-control form-control-sm" @ro />
+                <label class="form-label small fw-semibold mb-1">Đơn hàng (OrderNo / Type)</label>
+                <div class="input-group input-group-sm">
+                    <input name="OrderNo" value="@Model.OrderNo" class="form-control" placeholder="OrderNo" @ro />
+                    <input name="OrderType" value="@Model.OrderType" class="form-control" placeholder="Loại ĐH" @ro />
+                </div>
             </div>
             <div class="col-md-3">
                 <label class="form-label small fw-semibold mb-1">Ghi chú (Remark)</label>
@@ -131,7 +134,7 @@
                 </div>
                 <div class="col-md-1">
                     <label class="form-label small fw-semibold mb-1">Số lượng</label>
-                    <input type="number" step="0.01" min="0.01" name="qty" id="rtQty" value="1" class="form-control form-control-sm text-end" oninput="calcRtPreview()" required />
+                    <input type="number" step="1" min="1" name="qty" id="rtQty" value="1" class="form-control form-control-sm text-end" oninput="calcRtPreview()" required />
                 </div>
                 <div class="col-md-1">
                     <label class="form-label small fw-semibold mb-1">Vị trí xuất</label>
@@ -147,9 +150,10 @@
                     <input type="number" step="1" min="0" name="upReturnSup" id="rtUpRet" value="0" class="form-control form-control-sm text-end" oninput="calcRtPreview()" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small fw-semibold mb-1">Lô / Ghi chú</label>
+                    <label class="form-label small fw-semibold mb-1">Lô / Serial / Ghi chú</label>
                     <div class="input-group input-group-sm">
                         <input name="lotNo" class="form-control" placeholder="Lô" />
+                        <input name="serialNo" class="form-control" placeholder="Serial" />
                         <input name="remark" class="form-control" placeholder="Ghi chú" />
                     </div>
                 </div>
@@ -186,9 +190,11 @@
             @foreach (var l in Model.Lines)
             {
                 <tr>
-                    <td class="text-center">
+                    <td class="text-center text-nowrap">
                         @if (isPending)
                         {
+                            <button type="button" class="btn btn-link text-primary p-0 me-1" title="Sửa dòng"
+                                onclick="openEditRtLine(@l.Id, @l.Qty.ToString(System.Globalization.CultureInfo.InvariantCulture), @l.UpIn.ToString(System.Globalization.CultureInfo.InvariantCulture), @l.UpReturnSup.ToString(System.Globalization.CultureInfo.InvariantCulture), @l.UpInv.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(l.ActualLocation ?? "")', '@(l.UnitCode ?? "")', '@(l.LotNo ?? "")', '@(l.SerialNo ?? "")', '@((l.Remark ?? "").Replace("'", "\\'"))')"><i class="bi bi-pencil-square"></i></button>
                             <form asp-action="DeleteLine" method="post" class="d-inline">@Html.AntiForgeryToken()
                                 <input type="hidden" name="returnSupId" value="@Model.Id" /><input type="hidden" name="lineId" value="@l.Id" />
                                 <button class="btn btn-link text-danger p-0" title="Xóa dòng"><i class="bi bi-trash"></i></button>
@@ -208,6 +214,7 @@
                     <td class="text-end fw-bold text-success">@l.ValReturnSup.ToString("N0")</td>
                     <td>
                         @if (!string.IsNullOrEmpty(l.LotNo)) { <span class="badge bg-secondary me-1">LOT:@l.LotNo</span> }
+                        @if (!string.IsNullOrEmpty(l.SerialNo)) { <span class="badge bg-dark me-1">SN:@l.SerialNo</span> }
                         @l.Remark
                     </td>
                 </tr>
@@ -237,8 +244,46 @@
     </div></div>
 }
 
+@if (Model.Id > 0 && isPending)
+{
+    <div id="editRtLineBox" class="card mt-3 border-primary" style="display:none"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0 text-primary">Sửa dòng hàng xuất trả NCC</h6>
+            <button type="button" class="btn-close btn-sm" onclick="document.getElementById('editRtLineBox').style.display='none'"></button>
+        </div>
+        <form asp-action="UpdateLine" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnSupId" value="@Model.Id" />
+            <input type="hidden" name="lineId" id="eRtLineId" />
+            <input type="hidden" name="upInv" id="eRtUpInv" />
+            <div class="col-md-1"><label class="form-label small mb-1">SL</label><input type="number" step="1" min="1" name="qty" id="eRtQty" class="form-control form-control-sm text-end" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Giá nhập</label><input type="number" step="1" min="0" name="upIn" id="eRtUpIn" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Giá trả</label><input type="number" step="1" min="0" name="upReturnSup" id="eRtUpRet" class="form-control form-control-sm text-end" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Vị trí</label><input name="actualLocation" id="eRtLoc" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">ĐVT</label><input name="unitCode" id="eRtUnit" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Lô</label><input name="lotNo" id="eRtLot" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Serial</label><input name="serialNo" id="eRtSerial" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Ghi chú</label><input name="remark" id="eRtRem" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">Lưu</button></div>
+        </form>
+    </div></div>
+}
+
 @section Scripts {
 <script>
+    function openEditRtLine(id, qty, upIn, upRet, upInv, loc, unit, lot, serial, rem) {
+        document.getElementById('eRtLineId').value = id;
+        document.getElementById('eRtQty').value = qty;
+        document.getElementById('eRtUpIn').value = upIn;
+        document.getElementById('eRtUpRet').value = upRet;
+        document.getElementById('eRtUpInv').value = upInv;
+        document.getElementById('eRtLoc').value = loc;
+        document.getElementById('eRtUnit').value = unit;
+        document.getElementById('eRtLot').value = lot;
+        document.getElementById('eRtSerial').value = serial;
+        document.getElementById('eRtRem').value = rem;
+        document.getElementById('editRtLineBox').style.display = 'block';
+    }
     function onPickProdRt(sel) {
         var opt = sel.options[sel.selectedIndex];
         if (!opt) return;

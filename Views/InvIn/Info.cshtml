@@ -34,6 +34,9 @@
     <form asp-action="SaveInfo" method="post" id="frmInvInInfo">
         @Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@Model.Id" />
+        <input type="hidden" name="InvAudNo" value="@Model.InvAudNo" />
+        <input type="hidden" name="OrderNoSys" value="@Model.OrderNoSys" />
+        <input type="hidden" name="OrderType" value="@Model.OrderType" />
         <div class="row g-3">
             <!-- Cột 1: Thông tin cốt lõi (Info_InvF_InventoryIn.cshtml:208-312) -->
             <div class="col-lg-4">
@@ -228,12 +231,19 @@
         box.style.display = (box.style.display === 'none') ? 'block' : 'none';
     }
     function toggleRefFields(chk) {
+        if (!chk) return;
         var dis = !chk.checked;
         var rt = document.getElementById('RefType');
         var rn = document.getElementById('RefNo');
+        var rns = document.getElementById('RefNoSys');
         if (rt) rt.disabled = dis;
         if (rn) rn.readOnly = dis;
+        if (rns) rns.readOnly = dis;
     }
+    document.addEventListener('DOMContentLoaded', function () {
+        var chk = document.getElementById('FlagNhapTuDH');
+        if (chk && !chk.disabled) toggleRefFields(chk);
+    });
     function syncInvoiceFields() {
         document.getElementById('hInvNo').value = document.getElementById('InvoiceNo').value;
         document.getElementById('hInvDate').value = document.getElementById('InvoiceDate').value;

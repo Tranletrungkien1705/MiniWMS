@@ -30,15 +30,79 @@ public class WarehouseController(IWmsService svc) : Controller
     }
 }
 
-public class ProductController(IWmsService svc) : Controller
+public class ProductController(IWmsService svc, IWave2Service w2) : Controller
 {
-    public async Task<IActionResult> Index() => View(await svc.ProductsAsync());
+    private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
+
+    /// <summary>Danh sách &amp; bộ lọc hàng hóa (port 1:1 BindDataMst_Product.cshtml — Mst_Product).</summary>
+    public async Task<IActionResult> Index([FromQuery] ProductFilter filter)
+    {
+        var all = await svc.ProductsAsync();
+        ViewBag.Filter = filter;
+        ViewBag.Groups = all.Select(p => p.ProductGrpCode ?? p.Category).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+        ViewBag.Brands = all.Select(p => p.BrandCode).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+        return View(await w2.SearchProductsExAsync(filter));
+    }
+
+    /// <summary>Cập nhật thông tin hàng hóa kho (port 1:1 ProductInformation_Update.cshtml — Mst_Product).</summary>
+    public async Task<IActionResult> Update(int? id)
+    {
+        var all = await svc.ProductsAsync();
+        ViewBag.AllProducts = all;
+        Product model;
+        if (id.HasValue && id.Value > 0)
+            model = await w2.GetProductAsync(id.Value) ?? new Product { ProductType = "PRODUCT", FlagActive = true, FlagBuy = true, FlagSell = true, ValConvert = 1m };
+        else if (all.FirstOrDefault() is { } first)
+            model = first;
+        else
+            model = new Product { ProductType = "PRODUCT", FlagActive = true, FlagBuy = true, FlagSell = true, ValConvert = 1m };
+        return View(model);
+    }
+
+    public async Task<IActionResult> Create()
+    {
+        ViewBag.AllProducts = await svc.ProductsAsync();
+        return View("Update", new Product { ProductType = "PRODUCT", ProductLevelSys = "ROOTPRD", Uom = "cái", VatRateCode = "VAT10", VatRate = 10m, ValConvert = 1m, FlagActive = true, FlagBuy = true, FlagSell = true });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save(Product input)
+    {
+        try
+        {
+            var saved = await w2.SaveProductAsync(input, Actor());
+            TempData["Success"] = $"Đã lưu thông tin hàng hóa {saved.Code} — {saved.Name}.";
+            return RedirectToAction(nameof(Update), new { id = saved.Id });
+        }
+        catch (SkycicBizException ex)
+        {
+            TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}";
+            return input.Id > 0 ? RedirectToAction(nameof(Update), new { id = input.Id }) : RedirectToAction(nameof(Create));
+        }
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(string name, string? code, string uom, int minStock)
     {
         if (string.IsNullOrWhiteSpace(name)) { TempData["Error"] = "Cần tên hàng."; return RedirectToAction(nameof(Index)); }
-        await svc.CreateProductAsync(new Product { Name = name.Trim(), Code = code ?? "", Uom = string.IsNullOrWhiteSpace(uom) ? "cái" : uom, MinStock = minStock });
+        await svc.CreateProductAsync(new Product { Name = name.Trim(), Code = code ?? "", ProductCodeUser = code, Uom = string.IsNullOrWhiteSpace(uom) ? "cái" : uom, MinStock = minStock, FlagActive = true, FlagBuy = true, FlagSell = true });
         TempData["Success"] = "Đã tạo mặt hàng.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetActive(int[] ids, bool active)
+    {
+        var r = await w2.SetProductsActiveAsync(ids, active, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int[] ids)
+    {
+        var r = await w2.DeleteProductsAsync(ids, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Index));
     }
 }
