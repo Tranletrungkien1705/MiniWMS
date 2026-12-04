@@ -1,0 +1,63 @@
+@model List<InvReturnSup>
+@{
+    ViewData["Title"] = "Danh sách phiếu xuất trả NCC";
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    string? q = ViewBag.Q;
+    InvFormStatus? status = ViewBag.Status;
+    int? whId = ViewBag.WarehouseId;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">Danh sách phiếu xuất trả NCC <span class="badge bg-warning text-dark">InvF_InventoryReturnSup</span></h1>
+    <div class="d-flex gap-2">
+        <a href="/InvReturnSup/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu xuất trả NCC</a>
+        <a href="/InvReturnSup/Details" class="btn btn-outline-primary btn-sm">Chi tiết trả NCC</a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Tìm kiếm (Số phiếu / NCC / Phiếu nhập gốc / ĐH)</label>
+            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Nhập từ khóa..." /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Kho xuất trả</label>
+            <select name="warehouseId" class="form-select form-select-sm">
+                <option value="">-- Tất cả kho --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(whId == w.Id)">@w.Code — @w.Name</option> }
+            </select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="0" selected="@(status == InvFormStatus.Pending)">PENDING</option>
+                <option value="1" selected="@(status == InvFormStatus.Approve)">APPROVE</option>
+                <option value="2" selected="@(status == InvFormStatus.Cancel)">CANCEL</option>
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+            <th>Số phiếu trả NCC</th><th>Kho xuất</th><th>Nhà cung cấp</th><th>Phiếu nhập gốc</th>
+            <th class="text-end">Tổng SL</th><th class="text-end">Tổng tiền trả (VNĐ)</th>
+            <th>Phiếu xuất ghi sổ</th><th>Trạng thái</th><th>Thao tác</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            var (st, scss) = Ui.InvFormStatusBadge(r.Status);
+            <tr>
+                <td class="fw-semibold">@r.Code</td>
+                <td class="small">@(r.Warehouse?.Code ?? "—")</td>
+                <td class="small">@r.CustomerCode @(!string.IsNullOrEmpty(r.CustomerName) ? $"— {r.CustomerName}" : "")</td>
+                <td class="small"><code>@(r.InvInNo ?? "—")</code></td>
+                <td class="text-end">@r.TotalQty.ToString("0.##")</td>
+                <td class="text-end fw-semibold">@r.TotalValReturnSupAfterDesc.ToString("N0")</td>
+                <td class="small"><code>@(r.PostedDocCode ?? "—")</code></td>
+                <td><span class="badge bg-@scss">@st</span></td>
+                <td><a href="/InvReturnSup/Details/@r.Id" class="btn btn-outline-primary btn-sm py-0">Chi tiết (@r.Lines.Count)</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">Không có phiếu xuất trả NCC.</td></tr> }
+        </tbody>
+    </table>
+</div></div>

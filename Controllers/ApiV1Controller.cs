@@ -81,7 +81,10 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
         var d = await svc.GetDocAsync(id);
         if (d == null) return NotFound(new { error = "Không tìm thấy phiếu." });
         return Ok(new DocDetailDto(ToDocDto(d), d.Lines.Select(l => new DocLineDto(
-            l.ProductId, l.Product?.Code ?? "", l.Product?.Name ?? "", l.Product?.Uom ?? "", l.Quantity, l.UnitPrice, l.LineValue, l.LotNo)).ToList()));
+            l.Id, l.ProductId, l.Product?.Code ?? "", l.Product?.Name ?? "", l.UnitCode ?? l.Product?.Uom ?? "",
+            l.Quantity, l.UnitPrice, l.UnitPriceDesc, l.UpInv, l.QtyInv, l.QtyReturn,
+            l.VatRate, l.ValBeforeVat, l.ValDesc, l.ValVat, l.ValAfterDesc, l.ValAfterVat,
+            l.LineValue, l.ActualLocation, l.LotNo, l.SerialNo, l.FlagLot, l.FlagSerial, l.Remark, l.StatusDtl)).ToList()));
     }
 
     [HttpPost("docs")]
@@ -93,7 +96,13 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
         var doc = new StockDoc
         {
             Type = (DocType)r.Type, FromWarehouseId = r.FromWarehouseId, ToWarehouseId = r.ToWarehouseId,
-            Note = r.Note, RefNo = r.RefNo, PartnerName = r.PartnerName, CreatedBy = r.CreatedBy ?? "api",
+            Note = r.Note, RefNo = r.RefNo, RefNoSys = r.RefNoSys, RefType = r.RefType,
+            InvType = r.InvType, CustomerCode = r.CustomerCode, PartnerName = r.PartnerName, CustomerAddress = r.CustomerAddress,
+            OrderNo = r.OrderNo, OrderNoSys = r.OrderNoSys, OrderType = r.OrderType,
+            UserDeliver = r.UserDeliver, InvoiceNo = r.InvoiceNo, InvoiceDate = r.InvoiceDate, InvoiceSign = r.InvoiceSign,
+            BusinessGroupCode = r.BusinessGroupCode, ProfileStatus = r.ProfileStatus,
+            InvCfCode01 = r.InvCfCode01, InvCfCode02 = r.InvCfCode02, InvCfCode03 = r.InvCfCode03,
+            CreatedBy = r.CreatedBy ?? "api",
             Date = r.Date == default ? DateTime.Now : r.Date
         };
         var id = await svc.CreateDocAsync(doc, lines);
@@ -133,15 +142,22 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
         d.FromWarehouseId, d.FromWarehouse?.Name, d.ToWarehouseId, d.ToWarehouse?.Name,
         d.Date, d.RefNo, d.PartnerName, d.Note, d.CreatedBy,
         (int)d.Status, Ui.StatusBadge(d.Status).text, Ui.StatusBadge(d.Status).css,
-        d.Lines.Count, d.TotalQty, d.TotalValue, d.CreatedAt, d.TraceCode, d.StampBatchCode, d.StampSampleQr);
+        d.Lines.Count, d.TotalQty, d.TotalValue, d.CreatedAt, d.TraceCode, d.StampBatchCode, d.StampSampleQr,
+        d.InvType, d.CustomerCode, d.InvoiceNo, d.InvoiceDate, d.InvoiceSign, d.BusinessGroupCode,
+        d.InvCfCode01, d.InvCfCode02, d.InvCfCode03, d.TotalValBeforeVat, d.TotalValDesc, d.TotalValVat, d.TotalValAfterDesc, d.TotalValAfterVat, d.SkycicStatus);
 }
 
 // ── DTOs ──
 public record DocDto(int Id, string Code, int Type, string TypeText, string TypeCss,
     int? FromWarehouseId, string? FromWarehouse, int? ToWarehouseId, string? ToWarehouse,
     DateTime Date, string? RefNo, string? PartnerName, string? Note, string CreatedBy,
-    int Status, string StatusText, string StatusCss, int LineCount, int TotalQty, decimal TotalValue, DateTime CreatedAt, string? TraceCode, string? StampBatchCode, string? StampSampleQr);
-public record DocLineDto(int ProductId, string ProductCode, string ProductName, string Uom, int Quantity, decimal UnitPrice, decimal LineValue, string? LotNo);
+    int Status, string StatusText, string StatusCss, int LineCount, int TotalQty, decimal TotalValue, DateTime CreatedAt, string? TraceCode, string? StampBatchCode, string? StampSampleQr,
+    string? InvType, string? CustomerCode, string? InvoiceNo, DateTime? InvoiceDate, string? InvoiceSign, string? BusinessGroupCode,
+    string? InvCfCode01, string? InvCfCode02, string? InvCfCode03, decimal TotalValBeforeVat, decimal TotalValDesc, decimal TotalValVat, decimal TotalValAfterDesc, decimal TotalValAfterVat, string SkycicStatus);
+public record DocLineDto(int Id, int ProductId, string ProductCode, string ProductName, string Uom, int Quantity,
+    decimal UnitPrice, decimal UnitPriceDesc, decimal UpInv, decimal QtyInv, decimal QtyReturn,
+    decimal VatRate, decimal ValBeforeVat, decimal ValDesc, decimal ValVat, decimal ValAfterDesc, decimal ValAfterVat,
+    decimal LineValue, string? ActualLocation, string? LotNo, string? SerialNo, bool FlagLot, bool FlagSerial, string? Remark, string? StatusDtl);
 public record DocDetailDto(DocDto Doc, List<DocLineDto> Lines);
 
 // ── Request classes (STJ bind ổn định) ──
@@ -156,7 +172,12 @@ public class DocLineReq { public int ProductId { get; set; } public int Quantity
 public class DocReq
 {
     public int Type { get; set; } public int? FromWarehouseId { get; set; } public int? ToWarehouseId { get; set; }
-    public DateTime Date { get; set; } public string? RefNo { get; set; } public string? PartnerName { get; set; }
+    public DateTime Date { get; set; } public string? RefNo { get; set; } public string? RefNoSys { get; set; } public string? RefType { get; set; }
+    public string? InvType { get; set; } public string? CustomerCode { get; set; } public string? PartnerName { get; set; } public string? CustomerAddress { get; set; }
+    public string? OrderNo { get; set; } public string? OrderNoSys { get; set; } public string? OrderType { get; set; }
+    public string? UserDeliver { get; set; } public string? InvoiceNo { get; set; } public DateTime? InvoiceDate { get; set; } public string? InvoiceSign { get; set; }
+    public string? BusinessGroupCode { get; set; } public string? ProfileStatus { get; set; }
+    public string? InvCfCode01 { get; set; } public string? InvCfCode02 { get; set; } public string? InvCfCode03 { get; set; }
     public string? Note { get; set; } public string? CreatedBy { get; set; }
     public List<DocLineReq>? Lines { get; set; }
 }

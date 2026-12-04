@@ -38,9 +38,14 @@
             <a class="nav-link @(Nav("Inventory"))" href="/Inventory"><i class="bi bi-clipboard-data"></i> Tồn kho</a>
             <div class="nav-section">Phiếu kho</div>
             <a class="nav-link @(Nav("Doc"))" href="/Doc"><i class="bi bi-journals"></i> Danh sách phiếu</a>
-            <a class="nav-link" href="/Doc/Create?type=0"><i class="bi bi-box-arrow-in-down"></i> Nhập kho</a>
-            <a class="nav-link" href="/Doc/Create?type=1"><i class="bi bi-box-arrow-up"></i> Xuất kho</a>
+            <a class="nav-link" href="/Doc/Create?type=0"><i class="bi bi-box-arrow-in-down"></i> Nhập kho nhanh</a>
+            <a class="nav-link" href="/Doc/Create?type=1"><i class="bi bi-box-arrow-up"></i> Xuất kho nhanh</a>
             <a class="nav-link" href="/Doc/Create?type=2"><i class="bi bi-arrow-left-right"></i> Chuyển kho</a>
+            <div class="nav-section">Lõi Skycic 1:1</div>
+            <a class="nav-link @(Nav("InvIn"))" href="/InvIn/Info"><i class="bi bi-file-earmark-arrow-down"></i> Thông tin nhập kho</a>
+            <a class="nav-link @(Nav("InvIn"))" href="/InvIn/Details"><i class="bi bi-table"></i> Chi tiết nhập kho</a>
+            <a class="nav-link @(Nav("InvOut"))" href="/InvOut/Details"><i class="bi bi-box-arrow-up-right"></i> Chi tiết xuất kho</a>
+            <a class="nav-link @(Nav("InvReturnSup"))" href="/InvReturnSup/Details"><i class="bi bi-arrow-return-left"></i> Xuất trả NCC</a>
             <div class="nav-section">Danh mục</div>
             <a class="nav-link @(Nav("Warehouse"))" href="/Warehouse"><i class="bi bi-building"></i> Kho</a>
             <a class="nav-link @(Nav("Product"))" href="/Product"><i class="bi bi-box-seam"></i> Mặt hàng</a>

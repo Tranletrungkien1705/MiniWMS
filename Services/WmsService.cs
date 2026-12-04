@@ -155,6 +155,9 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
             }
         }
         doc.Status = DocStatus.Posted;
+        doc.ApprovedAt = DateTime.Now;
+        doc.ApprovedBy ??= string.IsNullOrWhiteSpace(doc.CreatedBy) ? "system" : doc.CreatedBy;
+        foreach (var l in doc.Lines) l.StatusDtl = "APPROVE";
         await db.SaveChangesAsync();
         await RecordTraceAsync(doc);   // tích hợp: ghi sự kiện truy xuất nguồn gốc (best-effort)
         await IssueStampsAsync(doc);   // tích hợp: nhập kho → phát lô tem chính hãng (best-effort)
@@ -163,8 +166,10 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
 
     public async Task CancelDocAsync(int id)
     {
-        var doc = await db.Docs.FirstOrDefaultAsync(d => d.Id == id) ?? throw new KeyNotFoundException();
+        var doc = await db.Docs.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == id) ?? throw new KeyNotFoundException();
         doc.Status = DocStatus.Cancelled;
+        doc.CancelledAt = DateTime.Now;
+        foreach (var l in doc.Lines) l.StatusDtl = "CANCEL";
         await db.SaveChangesAsync();
     }
 

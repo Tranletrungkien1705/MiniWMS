@@ -1,0 +1,65 @@
+@model List<StockDoc>
+@{
+    ViewData["Title"] = "Danh sách phiếu xuất kho";
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    string? q = ViewBag.Q;
+    DocStatus? status = ViewBag.Status;
+    int? whId = ViewBag.WarehouseId;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">Danh sách phiếu xuất kho <span class="badge bg-danger">InvF_InventoryOut</span></h1>
+    <div class="d-flex gap-2">
+        <a href="/InvOut/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu xuất kho</a>
+        <a href="/InvOut/Details" class="btn btn-outline-primary btn-sm">Chi tiết xuất kho</a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Tìm kiếm (Số phiếu / Khách hàng / RefNo / Số HĐ / Code XK)</label>
+            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Nhập từ khóa..." /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Kho xuất</label>
+            <select name="warehouseId" class="form-select form-select-sm">
+                <option value="">-- Tất cả kho --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(whId == w.Id)">@w.Code — @w.Name</option> }
+            </select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="0" selected="@(status == DocStatus.Draft)">PENDING (Nháp)</option>
+                <option value="1" selected="@(status == DocStatus.Posted)">APPROVE (Đã duyệt)</option>
+                <option value="2" selected="@(status == DocStatus.Cancelled)">CANCEL (Đã hủy)</option>
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+            <th>Số phiếu xuất</th><th>Loại xuất</th><th>Kho xuất</th><th>Khách hàng</th>
+            <th>RefType / RefNo</th><th>Hồ sơ</th><th class="text-end">Tổng SL</th>
+            <th class="text-end">Sau giảm (VNĐ)</th><th class="text-end">Sau VAT (VNĐ)</th><th>Trạng thái</th><th>Thao tác</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var d in Model)
+        {
+            var (st, scss) = Ui.StatusBadge(d.Status);
+            <tr>
+                <td class="fw-semibold">@d.Code</td>
+                <td class="small">@(d.InvType ?? "—")</td>
+                <td class="small">@(d.FromWarehouse?.Code ?? "—")</td>
+                <td class="small">@d.CustomerCode @(!string.IsNullOrEmpty(d.PartnerName) ? $"— {d.PartnerName}" : "")</td>
+                <td class="small">@(d.RefType ?? "") @(d.RefNo ?? "—")</td>
+                <td class="small">@(d.ProfileStatus == "1" ? "Đã nhận" : "Chưa nhận")</td>
+                <td class="text-end">@d.TotalQty</td>
+                <td class="text-end">@d.TotalValAfterDesc.ToString("N0")</td>
+                <td class="text-end fw-semibold">@d.TotalValAfterVat.ToString("N0")</td>
+                <td><span class="badge bg-@scss">@st</span></td>
+                <td><a href="/InvOut/Details/@d.Id" class="btn btn-outline-primary btn-sm py-0">Chi tiết (@d.Lines.Count)</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="11" class="text-center text-muted py-4">Không có phiếu xuất kho.</td></tr> }
+        </tbody>
+    </table>
+</div></div>

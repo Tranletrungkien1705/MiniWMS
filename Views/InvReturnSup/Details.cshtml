@@ -1,0 +1,259 @@
+@model InvReturnSup
+@{
+    ViewData["Title"] = Model.Id > 0 ? $"Chi tiết xuất trả NCC {Model.Code}" : "Tạo phiếu xuất trả NCC";
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    var prods = ViewBag.Products as List<Product> ?? [];
+    var allDocs = ViewBag.AllDocs as List<InvReturnSup> ?? [];
+    var invIns = ViewBag.ApprovedInvIns as List<StockDoc> ?? [];
+    var stockMap = ViewBag.StockMap as Dictionary<int, int> ?? new Dictionary<int, int>();
+    string? pq = ViewBag.PQ;
+    var isPending = Model.Status == InvFormStatus.Pending;
+    var ro = isPending ? "" : "readonly";
+    var dis = isPending ? "" : "disabled";
+    var (st, scss) = Ui.InvFormStatusBadge(Model.Status);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Chi tiết phiếu xuất trả nhà cung cấp (port 1:1 Load_Table_InvF_InventoryReturnSup.cshtml — InvF_InventoryReturnSupDtl)</h1>
+        <div class="small text-muted">
+            Trạng thái: <span class="badge bg-@scss">@st</span>
+            @if (Model.Id > 0) { <span class="ms-2">Số phiếu: <b>@Model.Code</b> · Tạo bởi <b>@Model.CreatedBy</b></span> }
+            @if (!string.IsNullOrEmpty(Model.PostedDocCode)) { <span class="ms-2">Phiếu xuất ghi sổ: <code class="fw-bold">@Model.PostedDocCode</code></span> }
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <select class="form-select form-select-sm" style="width:210px" onchange="if(this.value) location.href='/InvReturnSup/Details/'+this.value">
+            <option value="">-- Chuyển nhanh phiếu --</option>
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(d.Id == Model.Id)">@d.Code (@d.Status)</option> }
+        </select>
+        <a href="/InvReturnSup/Create" class="btn btn-outline-primary btn-sm">+ Phiếu trả mới</a>
+        <a href="/InvReturnSup" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+
+<!-- Header phiếu trả NCC InvF_InventoryReturnSup -->
+<div class="card mb-3"><div class="card-body">
+    <form asp-action="Save" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@Model.Id" />
+        <div class="row g-2">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Số phiếu trả NCC (IF_InvReturnSupNo)</label>
+                <input name="Code" value="@Model.Code" class="form-control form-control-sm fw-bold" placeholder="(Tự sinh RTyyMMdd-xxx)" @(Model.Id > 0 ? "readonly" : "") />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Kho xuất trả (InvCodeOut) <span class="text-danger">*</span></label>
+                <select name="WarehouseId" class="form-select form-select-sm" required @dis>
+                    <option value="">-- Chọn kho xuất trả --</option>
+                    @foreach (var w in whs) { <option value="@w.Id" selected="@(Model.WarehouseId == w.Id)">@w.Code — @w.Name</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Phiếu nhập gốc đã duyệt (IF_InvInNo)</label>
+                <select name="InvInNo" class="form-select form-select-sm" @dis>
+                    <option value="">-- Không liên kết --</option>
+                    @foreach (var pn in invIns) { <option value="@pn.Code" selected="@(Model.InvInNo == pn.Code)">@pn.Code (@pn.PartnerName)</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Giảm giá (TotalValReturnSupDesc)</label>
+                <input type="number" step="1" min="0" name="TotalValReturnSupDesc" value="@Model.TotalValReturnSupDesc" class="form-control form-control-sm text-end" @ro />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Mã NCC <span class="text-danger">*</span></label>
+                <input name="CustomerCode" value="@Model.CustomerCode" class="form-control form-control-sm" required @ro />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Tên nhà cung cấp</label>
+                <input name="CustomerName" value="@Model.CustomerName" class="form-control form-control-sm" @ro />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Số đơn hàng (OrderNo)</label>
+                <input name="OrderNo" value="@Model.OrderNo" class="form-control form-control-sm" @ro />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Ghi chú (Remark)</label>
+                <input name="Remark" value="@Model.Remark" class="form-control form-control-sm" @ro />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                @if (isPending)
+                {
+                    <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-save me-1"></i>Lưu phiếu</button>
+                }
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-2 mt-2 pt-2 border-top bg-light rounded p-2 small">
+        <div class="col-md-4"><span class="text-muted d-block">Tổng tiền hàng trả (TotalValReturnSup)</span><strong>@Model.TotalValReturnSup.ToString("N0") đ</strong></div>
+        <div class="col-md-4"><span class="text-muted d-block">Giảm giá (TotalValReturnSupDesc)</span><strong class="text-danger">@Model.TotalValReturnSupDesc.ToString("N0") đ</strong></div>
+        <div class="col-md-4"><span class="text-muted d-block">Tổng tiền thanh toán (TotalValReturnSupAfterDesc)</span><strong class="text-success">@Model.TotalValReturnSupAfterDesc.ToString("N0") đ</strong></div>
+    </div>
+</div></div>
+
+<!-- Phần bảng chi tiết Load_Table_InvF_InventoryReturnSup -->
+@if (Model.Id > 0)
+{
+    if (isPending)
+    {
+        <div class="card mb-3"><div class="card-body">
+            <div class="row g-2 align-items-end mb-2">
+                <div class="col-md-6">
+                    <form method="get" class="d-flex gap-2">
+                        <input name="pq" value="@pq" class="form-control form-control-sm" placeholder="Quét mã vạch hoặc nhập mã, tên để tìm kiếm..." />
+                        <button class="btn btn-outline-primary btn-sm text-nowrap"><i class="bi bi-search"></i> Tìm hàng</button>
+                    </form>
+                </div>
+                <div class="col-md-6 text-md-end small">
+                    <span class="fw-bold">Tổng: </span><span id="spanTotalPrd" class="fw-bold text-primary fs-6">@Model.TotalQty.ToString("0.##")</span>
+                </div>
+            </div>
+
+            <form asp-action="AddLine" method="post" class="row g-2 align-items-end border-top pt-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnSupId" value="@Model.Id" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Hàng hóa <span class="text-danger">*</span></label>
+                    <select name="productId" id="selProdRt" class="form-select form-select-sm" required onchange="onPickProdRt(this)">
+                        <option value="">-- Chọn hàng hóa --</option>
+                        @foreach (var p in prods)
+                        {
+                            var stk = stockMap.TryGetValue(p.Id, out var qv) ? qv : 0;
+                            <option value="@p.Id" data-cost="@p.CostPrice" data-uom="@p.Uom" data-stk="@stk">@p.Code — @p.Name (Tồn: @stk)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small fw-semibold mb-1">ĐVT</label>
+                    <input name="unitCode" id="rtUnit" class="form-control form-control-sm" value="cái" />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small fw-semibold mb-1">Số lượng</label>
+                    <input type="number" step="0.01" min="0.01" name="qty" id="rtQty" value="1" class="form-control form-control-sm text-end" oninput="calcRtPreview()" required />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small fw-semibold mb-1">Vị trí xuất</label>
+                    <input name="actualLocation" value="@(Model.Warehouse?.Code ?? "KHO-HN")-A1" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Giá nhập (UPIN)</label>
+                    <input type="number" step="1" min="0" name="upIn" id="rtUpIn" value="0" class="form-control form-control-sm text-end" />
+                    <input type="hidden" name="upInv" id="rtUpInv" value="0" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Giá trả hàng (UPReturnSup)</label>
+                    <input type="number" step="1" min="0" name="upReturnSup" id="rtUpRet" value="0" class="form-control form-control-sm text-end" oninput="calcRtPreview()" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Lô / Ghi chú</label>
+                    <div class="input-group input-group-sm">
+                        <input name="lotNo" class="form-control" placeholder="Lô" />
+                        <input name="remark" class="form-control" placeholder="Ghi chú" />
+                    </div>
+                </div>
+                <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                    <div class="small text-muted">
+                        Tồn hiện tại: <b id="rtStkView">—</b> · Thành tiền trả (Qty × UPReturnSup): <b class="text-success" id="prevRtVal">0</b>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Thêm dòng trả NCC</button>
+                </div>
+            </form>
+        </div></div>
+    }
+
+    <!-- Lưới 11 cột chuẩn Load_Table_InvF_InventoryReturnSup.cshtml:133-165 -->
+    <div class="card"><div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width:40px">#</th>
+                    <th>Mã hàng hóa</th>
+                    <th>Tên hàng hóa (TV)</th>
+                    <th>Đơn vị tính</th>
+                    <th class="text-end">Tồn kho</th>
+                    <th class="text-end">Số lượng</th>
+                    <th>Vị trí xuất</th>
+                    <th class="text-end">Giá vốn</th>
+                    <th class="text-end">Giá nhập</th>
+                    <th class="text-end">Giá trả hàng</th>
+                    <th class="text-end">Thành tiền</th>
+                    <th>Ghi chú / Lô</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var l in Model.Lines)
+            {
+                <tr>
+                    <td class="text-center">
+                        @if (isPending)
+                        {
+                            <form asp-action="DeleteLine" method="post" class="d-inline">@Html.AntiForgeryToken()
+                                <input type="hidden" name="returnSupId" value="@Model.Id" /><input type="hidden" name="lineId" value="@l.Id" />
+                                <button class="btn btn-link text-danger p-0" title="Xóa dòng"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
+                        else { <span class="text-muted">·</span> }
+                    </td>
+                    <td class="fw-semibold">@l.Product?.Code</td>
+                    <td>@l.Product?.Name</td>
+                    <td>@(l.UnitCode ?? l.Product?.Uom)</td>
+                    <td class="text-end text-muted">@l.QtyTotalOk.ToString("0.##")</td>
+                    <td class="text-end fw-semibold">@l.Qty.ToString("0.##")</td>
+                    <td><code>@(l.ActualLocation ?? Model.Warehouse?.Code)</code></td>
+                    <td class="text-end text-muted">@l.UpInv.ToString("N0")</td>
+                    <td class="text-end">@l.UpIn.ToString("N0")</td>
+                    <td class="text-end">@l.UpReturnSup.ToString("N0")</td>
+                    <td class="text-end fw-bold text-success">@l.ValReturnSup.ToString("N0")</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(l.LotNo)) { <span class="badge bg-secondary me-1">LOT:@l.LotNo</span> }
+                        @l.Remark
+                    </td>
+                </tr>
+            }
+            @if (Model.Lines.Count == 0) { <tr><td colspan="12" class="text-center text-muted py-4">Chưa có dòng hàng hóa trả nhà cung cấp.</td></tr> }
+            </tbody>
+            <tfoot class="table-light fw-bold">
+                <tr>
+                    <td colspan="5" class="text-end">Tổng cộng:</td>
+                    <td class="text-end">@Model.TotalQty.ToString("0.##")</td>
+                    <td colspan="4"></td>
+                    <td class="text-end text-success">@Model.TotalValReturnSup.ToString("N0")</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        @if (isPending)
+        {
+            <div class="d-flex gap-2 mt-3">
+                <form asp-action="Approve" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                    <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Duyệt trả NCC (APPROVE — trừ tồn &amp; cộng QtyReturn)</button></form>
+                <form asp-action="Cancel" method="post" onsubmit="return confirm('Hủy phiếu trả NCC?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Hủy phiếu (CANCEL)</button></form>
+            </div>
+        }
+    </div></div>
+}
+
+@section Scripts {
+<script>
+    function onPickProdRt(sel) {
+        var opt = sel.options[sel.selectedIndex];
+        if (!opt) return;
+        var cost = parseFloat(opt.getAttribute('data-cost') || '0');
+        document.getElementById('rtUpInv').value = cost;
+        document.getElementById('rtUpIn').value = cost;
+        document.getElementById('rtUpRet').value = cost;
+        document.getElementById('rtUnit').value = opt.getAttribute('data-uom') || 'cái';
+        document.getElementById('rtStkView').textContent = opt.getAttribute('data-stk') || '0';
+        calcRtPreview();
+    }
+    function calcRtPreview() {
+        var qty = parseFloat(document.getElementById('rtQty').value || '0');
+        var price = parseFloat(document.getElementById('rtUpRet').value || '0');
+        document.getElementById('prevRtVal').textContent = Math.round(qty * price).toLocaleString('vi-VN');
+    }
+</script>
+}

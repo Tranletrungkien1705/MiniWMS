@@ -25,6 +25,7 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 });
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddScoped<IWmsService, WmsService>();
+builder.Services.AddScoped<IInvOperationsService, InvOperationsService>();
 builder.Services.AddHttpClient();   // gọi MiniTrace khi ghi sổ phiếu
 // SSO chung: tin token do MiniSSO cấp (OIDC RS256). Authority tự nạp discovery + JWKS.
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

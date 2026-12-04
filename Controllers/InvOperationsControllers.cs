@@ -1,0 +1,795 @@
+using Microsoft.AspNetCore.Mvc;
+using MiniWMS.Models;
+using MiniWMS.Services;
+
+namespace MiniWMS.Controllers;
+
+// ═══════════════════════════════════════════════════════════════════════
+// MVC 1 & 2: NHẬP KHO — Info_InvF_InventoryIn + Load_Table_InvF_InventoryInDtl
+// ═══════════════════════════════════════════════════════════════════════
+
+public class InvInController(IInvOperationsService inv, IWmsService wms) : Controller
+{
+    private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
+
+    public async Task<IActionResult> Index(string? q, DocStatus? status, int? warehouseId)
+    {
+        ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        return View(await inv.ListInvInAsync(q, status, warehouseId));
+    }
+
+    /// <summary>Màn 1: Thông tin phiếu nhập kho (port 1:1 Info_InvF_InventoryIn.cshtml — InvF_InventoryIn).</summary>
+    public async Task<IActionResult> Info(int? id)
+    {
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.Products = await wms.ProductsAsync();
+        StockDoc doc;
+        if (id.HasValue && id.Value > 0)
+        {
+            doc = await inv.GetInvInAsync(id.Value) ?? new StockDoc { Type = DocType.In };
+        }
+        else
+        {
+            var list = await inv.ListInvInAsync(null, null, null);
+            doc = list.FirstOrDefault() is { } first
+                ? (await inv.GetInvInAsync(first.Id) ?? new StockDoc { Type = DocType.In })
+                : new StockDoc { Type = DocType.In, InvType = "NHAP_MUA" };
+        }
+        ViewBag.AllDocs = await inv.ListInvInAsync(null, null, null);
+        return View(doc);
+    }
+
+    public async Task<IActionResult> Create()
+    {
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.Products = await wms.ProductsAsync();
+        ViewBag.AllDocs = await inv.ListInvInAsync(null, null, null);
+        return View("Info", new StockDoc { Type = DocType.In, InvType = "NHAP_MUA", Date = DateTime.Now });
+    }
+
+    /// <summary>Màn 2: Bảng chi tiết hàng hóa nhập kho (port 1:1 Load_Table_InvF_InventoryInDtl.cshtml — InvF_InventoryInDtl).</summary>
+    public async Task<IActionResult> Details(int? id, string? pq)
+    {
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.Products = await inv.SearchProductsAsync(pq);
+        ViewBag.PQ = pq;
+        ViewBag.AllDocs = await inv.ListInvInAsync(null, null, null);
+        StockDoc? doc = id.HasValue && id.Value > 0
+            ? await inv.GetInvInAsync(id.Value)
+            : (await inv.ListInvInAsync(null, null, null)).FirstOrDefault() is { } first
+                ? await inv.GetInvInAsync(first.Id)
+                : null;
+        if (doc == null)
+        {
+            TempData["Error"] = "Chưa có phiếu nhập kho nào. Hãy tạo phiếu mới trước.";
+            return RedirectToAction(nameof(Create));
+        }
+        return View(doc);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveInfo(StockDoc input)
+    {
+        try
+        {
+            var saved = await inv.SaveInvInAsync(input, null, Actor());
+            TempData["Success"] = $"Đã lưu phiếu nhập {saved.Code}.";
+            return RedirectToAction(nameof(Info), new { id = saved.Id });
+        }
+        catch (SkycicBizException ex)
+        {
+            TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}";
+            return input.Id > 0 ? RedirectToAction(nameof(Info), new { id = input.Id }) : RedirectToAction(nameof(Create));
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateInvoice(int id, string? invoiceNo, DateTime? invoiceDate, string? invoiceSign, string? businessGroupCode)
+    {
+        var r = await inv.UpdateInvInInvoiceAsync(id, invoiceNo, invoiceDate, invoiceSign, businessGroupCode, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Info), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddLine(int docId, int productId, int quantity, decimal unitPrice, decimal vatRate,
+        string? actualLocation, string? unitCode, string? lotNo, string? serialNo, string? remark)
+    {
+        var r = await inv.AddInvInLineAsync(docId, new StockDocLine
+        {
+            ProductId = productId, Quantity = quantity, UnitPrice = unitPrice, VatRate = vatRate,
+            ActualLocation = actualLocation, UnitCode = unitCode, LotNo = lotNo, SerialNo = serialNo, Remark = remark
+        }, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLine(int docId, int lineId)
+    {
+        var r = await inv.DeleteInvInLineAsync(docId, lineId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id, string? returnTo)
+    {
+        var r = await inv.ApproveInvInAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(returnTo == "Details" ? nameof(Details) : nameof(Info), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, string? returnTo)
+    {
+        var r = await inv.CancelInvInAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(returnTo == "Details" ? nameof(Details) : nameof(Info), new { id });
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// MVC 3: XUẤT KHO — Load_Table_InvF_InventoryOutDtl
+// ═══════════════════════════════════════════════════════════════════════
+
+public class InvOutController(IInvOperationsService inv, IWmsService wms) : Controller
+{
+    private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
+
+    public async Task<IActionResult> Index(string? q, DocStatus? status, int? warehouseId)
+    {
+        ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        return View(await inv.ListInvOutAsync(q, status, warehouseId));
+    }
+
+    /// <summary>Màn 3: Bảng chi tiết hàng hóa xuất kho (port 1:1 Load_Table_InvF_InventoryOutDtl.cshtml — InvF_InventoryOutDtl).</summary>
+    public async Task<IActionResult> Details(int? id, string? pq)
+    {
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.Products = await inv.SearchProductsAsync(pq);
+        ViewBag.PQ = pq;
+        ViewBag.AllDocs = await inv.ListInvOutAsync(null, null, null);
+        StockDoc doc;
+        if (id.HasValue && id.Value > 0)
+            doc = await inv.GetInvOutAsync(id.Value) ?? new StockDoc { Type = DocType.Out, InvType = "XUAT_BAN" };
+        else if ((await inv.ListInvOutAsync(null, null, null)).FirstOrDefault() is { } first)
+            doc = await inv.GetInvOutAsync(first.Id) ?? new StockDoc { Type = DocType.Out, InvType = "XUAT_BAN" };
+        else
+            doc = new StockDoc { Type = DocType.Out, InvType = "XUAT_BAN" };
+
+        ViewBag.StockMap = doc.FromWarehouseId.HasValue
+            ? await inv.StockMapByWarehouseAsync(doc.FromWarehouseId.Value)
+            : new Dictionary<int, int>();
+        return View(doc);
+    }
+
+    public async Task<IActionResult> Create()
+    {
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.Products = await wms.ProductsAsync();
+        ViewBag.AllDocs = await inv.ListInvOutAsync(null, null, null);
+        ViewBag.StockMap = new Dictionary<int, int>();
+        return View("Details", new StockDoc { Type = DocType.Out, InvType = "XUAT_BAN", Date = DateTime.Now });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save(StockDoc input)
+    {
+        try
+        {
+            var saved = await inv.SaveInvOutAsync(input, null, Actor());
+            TempData["Success"] = $"Đã lưu phiếu xuất {saved.Code}.";
+            return RedirectToAction(nameof(Details), new { id = saved.Id });
+        }
+        catch (SkycicBizException ex)
+        {
+            TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}";
+            return input.Id > 0 ? RedirectToAction(nameof(Details), new { id = input.Id }) : RedirectToAction(nameof(Create));
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddLine(int docId, int productId, int quantity, decimal unitPrice, decimal unitPriceDesc,
+        decimal vatRate, string? actualLocation, string? unitCode, string? lotNo, string? serialNo, string? remark)
+    {
+        var r = await inv.AddInvOutLineAsync(docId, new StockDocLine
+        {
+            ProductId = productId, Quantity = quantity, UnitPrice = unitPrice, UnitPriceDesc = unitPriceDesc,
+            VatRate = vatRate, ActualLocation = actualLocation, UnitCode = unitCode, LotNo = lotNo, SerialNo = serialNo, Remark = remark
+        }, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLine(int docId, int lineId)
+    {
+        var r = await inv.DeleteInvOutLineAsync(docId, lineId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id)
+    {
+        var r = await inv.ApproveInvOutAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var r = await inv.CancelInvOutAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// MVC 4: XUẤT TRẢ NCC — Load_Table_InvF_InventoryReturnSup
+// ═══════════════════════════════════════════════════════════════════════
+
+public class InvReturnSupController(IInvOperationsService inv, IWmsService wms) : Controller
+{
+    private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
+
+    public async Task<IActionResult> Index(string? q, InvFormStatus? status, int? warehouseId)
+    {
+        ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        return View(await inv.ListReturnSupAsync(q, status, warehouseId));
+    }
+
+    /// <summary>Màn 4: Bảng chi tiết phiếu xuất trả NCC (port 1:1 Load_Table_InvF_InventoryReturnSup.cshtml — InvF_InventoryReturnSupDtl).</summary>
+    public async Task<IActionResult> Details(int? id, string? pq)
+    {
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.Products = await inv.SearchProductsAsync(pq);
+        ViewBag.PQ = pq;
+        ViewBag.AllDocs = await inv.ListReturnSupAsync(null, null, null);
+        ViewBag.ApprovedInvIns = await inv.ListInvInAsync(null, DocStatus.Posted, null);
+        InvReturnSup doc;
+        if (id.HasValue && id.Value > 0)
+            doc = await inv.GetReturnSupAsync(id.Value) ?? new InvReturnSup();
+        else if ((await inv.ListReturnSupAsync(null, null, null)).FirstOrDefault() is { } first)
+            doc = await inv.GetReturnSupAsync(first.Id) ?? new InvReturnSup();
+        else
+            doc = new InvReturnSup();
+
+        ViewBag.StockMap = doc.WarehouseId > 0
+            ? await inv.StockMapByWarehouseAsync(doc.WarehouseId)
+            : new Dictionary<int, int>();
+        return View(doc);
+    }
+
+    public async Task<IActionResult> Create()
+    {
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.Products = await wms.ProductsAsync();
+        ViewBag.AllDocs = await inv.ListReturnSupAsync(null, null, null);
+        ViewBag.ApprovedInvIns = await inv.ListInvInAsync(null, DocStatus.Posted, null);
+        ViewBag.StockMap = new Dictionary<int, int>();
+        return View("Details", new InvReturnSup());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save(InvReturnSup input)
+    {
+        try
+        {
+            var saved = await inv.SaveReturnSupAsync(input, null, Actor());
+            TempData["Success"] = $"Đã lưu phiếu xuất trả NCC {saved.Code}.";
+            return RedirectToAction(nameof(Details), new { id = saved.Id });
+        }
+        catch (SkycicBizException ex)
+        {
+            TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}";
+            return input.Id > 0 ? RedirectToAction(nameof(Details), new { id = input.Id }) : RedirectToAction(nameof(Create));
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddLine(int returnSupId, int productId, decimal qty, decimal upIn, decimal upReturnSup,
+        decimal upInv, string? actualLocation, string? unitCode, string? lotNo, string? serialNo, string? remark)
+    {
+        var r = await inv.AddReturnSupLineAsync(returnSupId, new InvReturnSupLine
+        {
+            ProductId = productId, Qty = qty, UpIn = upIn, UpReturnSup = upReturnSup, UpInv = upInv,
+            ActualLocation = actualLocation, UnitCode = unitCode, LotNo = lotNo, SerialNo = serialNo, Remark = remark
+        }, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = returnSupId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLine(int returnSupId, int lineId)
+    {
+        var r = await inv.DeleteReturnSupLineAsync(returnSupId, lineId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id = returnSupId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id)
+    {
+        var r = await inv.ApproveReturnSupAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var r = await inv.CancelReturnSupAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// REST API v1 — FULL 1:1 ROUND-TRIP (POST / PUT / GET / APPROVE / CANCEL)
+// ═══════════════════════════════════════════════════════════════════════
+
+[ApiController]
+[Route("api/v1")]
+[Produces("application/json")]
+public class InvOperationsApiController(IInvOperationsService inv) : ControllerBase
+{
+    private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "api";
+
+    // ── 1. InvF_InventoryIn & InvF_InventoryInDtl ──
+
+    [HttpGet("inv-in")]
+    public async Task<IActionResult> ListInvIn([FromQuery] string? q, [FromQuery] DocStatus? status, [FromQuery] int? warehouseId)
+        => Ok((await inv.ListInvInAsync(q, status, warehouseId)).Select(MapInvInSummary));
+
+    [HttpGet("inv-in/{id:int}")]
+    public async Task<IActionResult> GetInvIn(int id)
+    {
+        var d = await inv.GetInvInAsync(id);
+        return d == null ? NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InventoryIn_SaveX_InvalidIF_InvInNo", error = "Không tìm thấy phiếu nhập kho." })
+                         : Ok(MapInvInDetail(d));
+    }
+
+    [HttpPost("inv-in")]
+    public async Task<IActionResult> CreateInvIn([FromBody] InvInSaveReq req)
+    {
+        try
+        {
+            var saved = await inv.SaveInvInAsync(ToInvInEntity(req, 0), ToInvInLines(req.Lines), Actor());
+            var full = await inv.GetInvInAsync(saved.Id);
+            return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvInDetail(full!) });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("inv-in/{id:int}")]
+    public async Task<IActionResult> UpdateInvIn(int id, [FromBody] InvInSaveReq req)
+    {
+        try
+        {
+            var saved = await inv.SaveInvInAsync(ToInvInEntity(req, id), req.Lines != null ? ToInvInLines(req.Lines) : null, Actor());
+            var full = await inv.GetInvInAsync(saved.Id);
+            return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvInDetail(full!) });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("inv-in/{id:int}/invoice")]
+    public async Task<IActionResult> UpdateInvInInvoice(int id, [FromBody] InvInInvoiceReq req)
+    {
+        var r = await inv.UpdateInvInInvoiceAsync(id, req.InvoiceNo, req.InvoiceDate, req.InvoiceSign, req.BusinessGroupCode, Actor());
+        if (!r.Ok) return BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+        var full = await inv.GetInvInAsync(id);
+        return Ok(new { ok = true, msg = r.Msg, data = MapInvInDetail(full!) });
+    }
+
+    [HttpPost("inv-in/{id:int}/approve")]
+    public async Task<IActionResult> ApproveInvIn(int id)
+    {
+        var r = await inv.ApproveInvInAsync(id, Actor());
+        return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+    }
+
+    [HttpPost("inv-in/{id:int}/cancel")]
+    public async Task<IActionResult> CancelInvIn(int id)
+    {
+        var r = await inv.CancelInvInAsync(id, Actor());
+        return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+    }
+
+    // ── 2. InvF_InventoryOut & InvF_InventoryOutDtl ──
+
+    [HttpGet("inv-out")]
+    public async Task<IActionResult> ListInvOut([FromQuery] string? q, [FromQuery] DocStatus? status, [FromQuery] int? warehouseId)
+        => Ok((await inv.ListInvOutAsync(q, status, warehouseId)).Select(MapInvOutSummary));
+
+    [HttpGet("inv-out/{id:int}")]
+    public async Task<IActionResult> GetInvOut(int id)
+    {
+        var d = await inv.GetInvOutAsync(id);
+        return d == null ? NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", error = "Không tìm thấy phiếu xuất kho." })
+                         : Ok(MapInvOutDetail(d));
+    }
+
+    [HttpPost("inv-out")]
+    public async Task<IActionResult> CreateInvOut([FromBody] InvOutSaveReq req)
+    {
+        try
+        {
+            var saved = await inv.SaveInvOutAsync(ToInvOutEntity(req, 0), ToInvOutLines(req.Lines), Actor());
+            var full = await inv.GetInvOutAsync(saved.Id);
+            return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvOutDetail(full!) });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("inv-out/{id:int}")]
+    public async Task<IActionResult> UpdateInvOut(int id, [FromBody] InvOutSaveReq req)
+    {
+        try
+        {
+            var saved = await inv.SaveInvOutAsync(ToInvOutEntity(req, id), req.Lines != null ? ToInvOutLines(req.Lines) : null, Actor());
+            var full = await inv.GetInvOutAsync(saved.Id);
+            return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapInvOutDetail(full!) });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPost("inv-out/{id:int}/approve")]
+    public async Task<IActionResult> ApproveInvOut(int id)
+    {
+        var r = await inv.ApproveInvOutAsync(id, Actor());
+        return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+    }
+
+    [HttpPost("inv-out/{id:int}/cancel")]
+    public async Task<IActionResult> CancelInvOut(int id)
+    {
+        var r = await inv.CancelInvOutAsync(id, Actor());
+        return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+    }
+
+    // ── 3. InvF_InventoryReturnSup & InvF_InventoryReturnSupDtl ──
+
+    [HttpGet("inv-return-sup")]
+    public async Task<IActionResult> ListReturnSup([FromQuery] string? q, [FromQuery] InvFormStatus? status, [FromQuery] int? warehouseId)
+        => Ok((await inv.ListReturnSupAsync(q, status, warehouseId)).Select(MapReturnSupSummary));
+
+    [HttpGet("inv-return-sup/{id:int}")]
+    public async Task<IActionResult> GetReturnSup(int id)
+    {
+        var d = await inv.GetReturnSupAsync(id);
+        return d == null ? NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InventoryReturnSup_SaveX_InvalidIF_InvReturnSupNo", error = "Không tìm thấy phiếu xuất trả NCC." })
+                         : Ok(MapReturnSupDetail(d));
+    }
+
+    [HttpPost("inv-return-sup")]
+    public async Task<IActionResult> CreateReturnSup([FromBody] InvReturnSupSaveReq req)
+    {
+        try
+        {
+            var saved = await inv.SaveReturnSupAsync(ToReturnSupEntity(req, 0), ToReturnSupLines(req.Lines), Actor());
+            var full = await inv.GetReturnSupAsync(saved.Id);
+            return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapReturnSupDetail(full!) });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("inv-return-sup/{id:int}")]
+    public async Task<IActionResult> UpdateReturnSup(int id, [FromBody] InvReturnSupSaveReq req)
+    {
+        try
+        {
+            var saved = await inv.SaveReturnSupAsync(ToReturnSupEntity(req, id), req.Lines != null ? ToReturnSupLines(req.Lines) : null, Actor());
+            var full = await inv.GetReturnSupAsync(saved.Id);
+            return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapReturnSupDetail(full!) });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPost("inv-return-sup/{id:int}/approve")]
+    public async Task<IActionResult> ApproveReturnSup(int id)
+    {
+        var r = await inv.ApproveReturnSupAsync(id, Actor());
+        return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+    }
+
+    [HttpPost("inv-return-sup/{id:int}/cancel")]
+    public async Task<IActionResult> CancelReturnSup(int id)
+    {
+        var r = await inv.CancelReturnSupAsync(id, Actor());
+        return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+    }
+
+    // ── Mappers (đủ 100% cột nguồn — chống lỗi câm §12) ──
+
+    private static object MapInvInSummary(StockDoc d) => new
+    {
+        d.Id, ifInvInNo = d.Code, invInType = d.InvType, warehouseId = d.ToWarehouseId, invCodeIn = d.ToWarehouse?.Code, invNameIn = d.ToWarehouse?.Name,
+        customerCode = d.CustomerCode, customerName = d.PartnerName, invoiceNo = d.InvoiceNo, invoiceDate = d.InvoiceDate, invoiceSign = d.InvoiceSign,
+        refType = d.RefType, refNo = d.RefNo, invFCFInCode01 = d.InvCfCode01, invFCFInCode02 = d.InvCfCode02, invFCFInCode03 = d.InvCfCode03,
+        businessGroupCode = d.BusinessGroupCode, totalValIn = d.TotalValBeforeVat, totalValVat = d.TotalValVat, totalValInAfterDesc = d.TotalValAfterDesc,
+        totalQty = d.TotalQty, lineCount = d.Lines.Count, ifInvInStatus = d.SkycicStatus, d.CreatedAt, d.CreatedBy, d.ApprovedAt, d.ApprovedBy
+    };
+
+    private static object MapInvInDetail(StockDoc d) => new
+    {
+        d.Id, d.OrgId, ifInvInNo = d.Code, invInType = d.InvType, warehouseId = d.ToWarehouseId,
+        invCodeIn = d.ToWarehouse?.Code, invNameIn = d.ToWarehouse?.Name, ifInvAudNo = d.InvAudNo,
+        customerCode = d.CustomerCode, customerName = d.PartnerName, customerAddress = d.CustomerAddress,
+        orderNoSys = d.OrderNoSys, orderNo = d.OrderNo, orderType = d.OrderType,
+        refNoSys = d.RefNoSys, refNo = d.RefNo, refType = d.RefType, userDeliver = d.UserDeliver,
+        invoiceNo = d.InvoiceNo, invoiceDate = d.InvoiceDate, invoiceSign = d.InvoiceSign,
+        invFCFInCode01 = d.InvCfCode01, invFCFInCode02 = d.InvCfCode02, invFCFInCode03 = d.InvCfCode03,
+        flagQR = d.FlagQr, flagSynced = d.FlagSynced, businessGroupCode = d.BusinessGroupCode,
+        totalValIn = d.TotalValBeforeVat, totalValInDesc = d.TotalValDesc, totalValVat = d.TotalValVat, totalValInAfterDesc = d.TotalValAfterDesc,
+        remark = d.Note, ifInvInStatus = d.SkycicStatus,
+        d.CreatedAt, d.CreatedBy, d.UpdatedAt, d.UpdatedBy, d.ApprovedAt, d.ApprovedBy, d.CancelledAt, d.CancelledBy, d.LogLuAt, d.LogLuBy, d.CodeGuid,
+        totalQty = d.TotalQty,
+        lines = d.Lines.Select(l => new
+        {
+            l.Id, l.ProductId, productCode = l.Product?.Code, productName = l.Product?.Name, productCodeRoot = l.ProductCodeRoot,
+            unitCode = l.UnitCode, qty = l.Quantity, qtyReturn = l.QtyReturn, invCodeInActual = l.ActualLocation,
+            upIn = l.UnitPrice, upInDesc = l.UnitPriceDesc, vat = l.VatRate, valInvIn = l.ValBeforeVat, valInDesc = l.ValDesc,
+            valVat = l.ValVat, valInAfterDesc = l.ValAfterDesc, statusDtl = l.StatusDtl, remark = l.Remark,
+            flagLot = l.FlagLot, flagSerial = l.FlagSerial, lotNo = l.LotNo, serialNo = l.SerialNo, l.LogLuAt, l.LogLuBy, l.CodeGuid
+        })
+    };
+
+    private static object MapInvOutSummary(StockDoc d) => new
+    {
+        d.Id, ifInvOutNo = d.Code, invOutType = d.InvType, warehouseId = d.FromWarehouseId, invCodeOut = d.FromWarehouse?.Code, invNameOut = d.FromWarehouse?.Name,
+        customerCode = d.CustomerCode, customerName = d.PartnerName, refType = d.RefType, refNo = d.RefNo,
+        invoiceNo = d.InvoiceNo, profileStatus = d.ProfileStatus, businessGroupCode = d.BusinessGroupCode,
+        invFCFOutCode01 = d.InvCfCode01, invFCFOutCode02 = d.InvCfCode02, invFCFOutCode03 = d.InvCfCode03,
+        totalValOut = d.TotalValBeforeVat, totalValOutDesc = d.TotalValDesc, totalValOutAfterDesc = d.TotalValAfterDesc,
+        totalValVat = d.TotalValVat, totalValOutAfterVat = d.TotalValAfterVat,
+        totalQty = d.TotalQty, lineCount = d.Lines.Count, ifInvOutStatus = d.SkycicStatus, d.CreatedAt, d.CreatedBy, d.ApprovedAt, d.ApprovedBy
+    };
+
+    private static object MapInvOutDetail(StockDoc d) => new
+    {
+        d.Id, d.OrgId, ifInvOutNo = d.Code, invOutType = d.InvType, warehouseId = d.FromWarehouseId,
+        invCodeOut = d.FromWarehouse?.Code, invNameOut = d.FromWarehouse?.Name, ifInvAudNo = d.InvAudNo,
+        customerCode = d.CustomerCode, customerName = d.PartnerName, customerAddress = d.CustomerAddress,
+        orderNoSys = d.OrderNoSys, orderNo = d.OrderNo, orderType = d.OrderType,
+        refNoSys = d.RefNoSys, refNo = d.RefNo, refType = d.RefType, useReceive = d.UserDeliver,
+        invoiceNo = d.InvoiceNo, invoiceDate = d.InvoiceDate, invoiceSign = d.InvoiceSign,
+        profileStatus = d.ProfileStatus, businessGroupCode = d.BusinessGroupCode,
+        shippingCustomerCode = d.ShippingCustomerCode, shippingAreaCode = d.ShippingAreaCode, areaCode = d.AreaCode,
+        ifInvOutNoRoot = d.InvOutNoRoot, flagCallInBrand = d.FlagCallInBrand, flagNotify = d.FlagNotify, flagSynced = d.FlagSynced,
+        invFCFOutCode01 = d.InvCfCode01, invFCFOutCode02 = d.InvCfCode02, invFCFOutCode03 = d.InvCfCode03,
+        totalValOut = d.TotalValBeforeVat, totalValOutDesc = d.TotalValDesc, totalValOutAfterDesc = d.TotalValAfterDesc,
+        totalValVat = d.TotalValVat, totalValOutAfterVat = d.TotalValAfterVat,
+        remark = d.Note, ifInvOutStatus = d.SkycicStatus,
+        d.CreatedAt, d.CreatedBy, d.UpdatedAt, d.UpdatedBy, d.ApprovedAt, d.ApprovedBy, d.CancelledAt, d.CancelledBy, d.LogLuAt, d.LogLuBy, d.CodeGuid,
+        totalQty = d.TotalQty,
+        lines = d.Lines.Select(l => new
+        {
+            l.Id, l.ProductId, productCode = l.Product?.Code, productName = l.Product?.Name, productCodeRoot = l.ProductCodeRoot,
+            unitCode = l.UnitCode, qtyInv = l.QtyInv, qty = l.Quantity, invCodeOutActual = l.ActualLocation,
+            upInv = l.UpInv, upOut = l.UnitPrice, upOutDesc = l.UnitPriceDesc, vat = l.VatRate,
+            valOut = l.ValBeforeVat, valOutDesc = l.ValDesc, valOutAfterDesc = l.ValAfterDesc, valVat = l.ValVat, valOutAfterVat = l.ValAfterVat,
+            statusDtl = l.StatusDtl, remark = l.Remark, flagLot = l.FlagLot, flagSerial = l.FlagSerial,
+            lotNo = l.LotNo, serialNo = l.SerialNo, l.LogLuAt, l.LogLuBy, l.CodeGuid
+        })
+    };
+
+    private static object MapReturnSupSummary(InvReturnSup r) => new
+    {
+        r.Id, ifInvReturnSupNo = r.Code, warehouseId = r.WarehouseId, invCodeOut = r.Warehouse?.Code, invNameOut = r.Warehouse?.Name,
+        r.CustomerCode, r.CustomerName, r.OrderNo, r.OrderType, ifInvInNo = r.InvInNo,
+        r.TotalValReturnSup, r.TotalValReturnSupDesc, r.TotalValReturnSupAfterDesc,
+        totalQty = r.TotalQty, lineCount = r.Lines.Count,
+        ifReturnSupStatus = r.Status.ToString().ToUpperInvariant(), r.PostedDocCode, r.CreatedAt, r.CreatedBy, r.ApprovedAt, r.ApprovedBy
+    };
+
+    private static object MapReturnSupDetail(InvReturnSup r) => new
+    {
+        r.Id, r.OrgId, ifInvReturnSupNo = r.Code, warehouseId = r.WarehouseId, invCodeOut = r.Warehouse?.Code, invNameOut = r.Warehouse?.Name,
+        r.CustomerCode, r.CustomerName, r.OrderNo, r.OrderType, ifInvInNo = r.InvInNo,
+        r.TotalValReturnSup, r.TotalValReturnSupDesc, r.TotalValReturnSupAfterDesc,
+        ifReturnSupStatus = r.Status.ToString().ToUpperInvariant(), r.Remark, r.PostedDocCode,
+        r.CreatedAt, r.CreatedBy, r.ApprovedAt, r.ApprovedBy, r.CancelledAt, r.CancelledBy, r.LogLuAt, r.LogLuBy,
+        totalQty = r.TotalQty,
+        lines = r.Lines.Select(l => new
+        {
+            l.Id, l.ProductId, productCode = l.Product?.Code, productName = l.Product?.Name,
+            invCodeOutActual = l.ActualLocation, unitCode = l.UnitCode, qtyTotalOk = l.QtyTotalOk, qty = l.Qty,
+            upInv = l.UpInv, upIn = l.UpIn, upReturnSup = l.UpReturnSup, valReturnSup = l.ValReturnSup,
+            statusDtl = l.StatusDtl, remark = l.Remark, flagLot = l.FlagLot, flagSerial = l.FlagSerial,
+            lotNo = l.LotNo, serialNo = l.SerialNo, l.LogLuAt, l.LogLuBy
+        })
+    };
+
+    private static StockDoc ToInvInEntity(InvInSaveReq r, int id) => new()
+    {
+        Id = id, Type = DocType.In, Code = r.IfInvInNo ?? "", ToWarehouseId = r.WarehouseId, InvType = r.InvInType,
+        InvAudNo = r.IfInvAudNo, CustomerCode = r.CustomerCode, PartnerName = r.CustomerName, CustomerAddress = r.CustomerAddress,
+        OrderNoSys = r.OrderNoSys, OrderNo = r.OrderNo, OrderType = r.OrderType,
+        RefNoSys = r.RefNoSys, RefNo = r.RefNo, RefType = r.RefType, UserDeliver = r.UserDeliver,
+        InvoiceNo = r.InvoiceNo, InvoiceDate = r.InvoiceDate, InvoiceSign = r.InvoiceSign,
+        FlagQr = r.FlagQr, FlagSynced = r.FlagSynced, BusinessGroupCode = r.BusinessGroupCode,
+        InvCfCode01 = r.InvFCFInCode01, InvCfCode02 = r.InvFCFInCode02, InvCfCode03 = r.InvFCFInCode03, Note = r.Remark
+    };
+
+    private static List<StockDocLine>? ToInvInLines(List<InvInLineReq>? lines) =>
+        lines?.Select(l => new StockDocLine
+        {
+            ProductId = l.ProductId, Quantity = l.Qty, UnitPrice = l.UpIn, UnitPriceDesc = l.UpInDesc,
+            VatRate = l.Vat, ActualLocation = l.InvCodeInActual, UnitCode = l.UnitCode,
+            Remark = l.Remark, LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+        }).ToList();
+
+    private static StockDoc ToInvOutEntity(InvOutSaveReq r, int id) => new()
+    {
+        Id = id, Type = DocType.Out, Code = r.IfInvOutNo ?? "", FromWarehouseId = r.WarehouseId, InvType = r.InvOutType,
+        InvAudNo = r.IfInvAudNo, CustomerCode = r.CustomerCode, PartnerName = r.CustomerName, CustomerAddress = r.CustomerAddress,
+        OrderNoSys = r.OrderNoSys, OrderNo = r.OrderNo, OrderType = r.OrderType,
+        RefNoSys = r.RefNoSys, RefNo = r.RefNo, RefType = r.RefType, UserDeliver = r.UseReceive,
+        InvoiceNo = r.InvoiceNo, InvoiceDate = r.InvoiceDate, InvoiceSign = r.InvoiceSign,
+        ProfileStatus = r.ProfileStatus, BusinessGroupCode = r.BusinessGroupCode,
+        ShippingCustomerCode = r.ShippingCustomerCode, ShippingAreaCode = r.ShippingAreaCode, AreaCode = r.AreaCode,
+        InvOutNoRoot = r.IfInvOutNoRoot, FlagCallInBrand = r.FlagCallInBrand, FlagNotify = r.FlagNotify, FlagSynced = r.FlagSynced,
+        InvCfCode01 = r.InvFCFOutCode01, InvCfCode02 = r.InvFCFOutCode02, InvCfCode03 = r.InvFCFOutCode03, Note = r.Remark
+    };
+
+    private static List<StockDocLine>? ToInvOutLines(List<InvOutLineReq>? lines) =>
+        lines?.Select(l => new StockDocLine
+        {
+            ProductId = l.ProductId, Quantity = l.Qty, UnitPrice = l.UpOut, UnitPriceDesc = l.UpOutDesc,
+            UpInv = l.UpInv, VatRate = l.Vat, ActualLocation = l.InvCodeOutActual, UnitCode = l.UnitCode,
+            Remark = l.Remark, LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+        }).ToList();
+
+    private static InvReturnSup ToReturnSupEntity(InvReturnSupSaveReq r, int id) => new()
+    {
+        Id = id, Code = r.IfInvReturnSupNo ?? "", WarehouseId = r.WarehouseId,
+        CustomerCode = r.CustomerCode, CustomerName = r.CustomerName,
+        OrderNo = r.OrderNo, OrderType = r.OrderType, InvInNo = r.IfInvInNo,
+        TotalValReturnSupDesc = r.TotalValReturnSupDesc, Remark = r.Remark
+    };
+
+    private static List<InvReturnSupLine>? ToReturnSupLines(List<InvReturnSupLineReq>? lines) =>
+        lines?.Select(l => new InvReturnSupLine
+        {
+            ProductId = l.ProductId, Qty = l.Qty, UpInv = l.UpInv, UpIn = l.UpIn, UpReturnSup = l.UpReturnSup,
+            ActualLocation = l.InvCodeOutActual, UnitCode = l.UnitCode, Remark = l.Remark,
+            LotNo = l.LotNo, SerialNo = l.SerialNo, FlagLot = l.FlagLot, FlagSerial = l.FlagSerial
+        }).ToList();
+}
+
+// ── API Request DTOs ──
+public class InvInSaveReq
+{
+    public string? IfInvInNo { get; set; }
+    public string? InvInType { get; set; }
+    public int? WarehouseId { get; set; }
+    public string? IfInvAudNo { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? CustomerName { get; set; }
+    public string? CustomerAddress { get; set; }
+    public string? OrderNoSys { get; set; }
+    public string? OrderNo { get; set; }
+    public string? OrderType { get; set; }
+    public string? RefNoSys { get; set; }
+    public string? RefNo { get; set; }
+    public string? RefType { get; set; }
+    public string? UserDeliver { get; set; }
+    public string? InvoiceNo { get; set; }
+    public DateTime? InvoiceDate { get; set; }
+    public string? InvoiceSign { get; set; }
+    public bool FlagQr { get; set; }
+    public bool FlagSynced { get; set; }
+    public string? BusinessGroupCode { get; set; }
+    public string? InvFCFInCode01 { get; set; }
+    public string? InvFCFInCode02 { get; set; }
+    public string? InvFCFInCode03 { get; set; }
+    public string? Remark { get; set; }
+    public List<InvInLineReq>? Lines { get; set; }
+}
+public class InvInLineReq
+{
+    public int ProductId { get; set; }
+    public int Qty { get; set; }
+    public decimal UpIn { get; set; }
+    public decimal UpInDesc { get; set; }
+    public decimal Vat { get; set; }
+    public string? InvCodeInActual { get; set; }
+    public string? UnitCode { get; set; }
+    public string? LotNo { get; set; }
+    public string? SerialNo { get; set; }
+    public bool FlagLot { get; set; }
+    public bool FlagSerial { get; set; }
+    public string? Remark { get; set; }
+}
+public class InvInInvoiceReq
+{
+    public string? InvoiceNo { get; set; }
+    public DateTime? InvoiceDate { get; set; }
+    public string? InvoiceSign { get; set; }
+    public string? BusinessGroupCode { get; set; }
+}
+public class InvOutSaveReq
+{
+    public string? IfInvOutNo { get; set; }
+    public string? InvOutType { get; set; }
+    public int? WarehouseId { get; set; }
+    public string? IfInvAudNo { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? CustomerName { get; set; }
+    public string? CustomerAddress { get; set; }
+    public string? OrderNoSys { get; set; }
+    public string? OrderNo { get; set; }
+    public string? OrderType { get; set; }
+    public string? RefNoSys { get; set; }
+    public string? RefNo { get; set; }
+    public string? RefType { get; set; }
+    public string? UseReceive { get; set; }
+    public string? InvoiceNo { get; set; }
+    public DateTime? InvoiceDate { get; set; }
+    public string? InvoiceSign { get; set; }
+    public string? ProfileStatus { get; set; }
+    public string? BusinessGroupCode { get; set; }
+    public string? ShippingCustomerCode { get; set; }
+    public string? ShippingAreaCode { get; set; }
+    public string? AreaCode { get; set; }
+    public string? IfInvOutNoRoot { get; set; }
+    public bool FlagCallInBrand { get; set; }
+    public bool FlagNotify { get; set; }
+    public bool FlagSynced { get; set; }
+    public string? InvFCFOutCode01 { get; set; }
+    public string? InvFCFOutCode02 { get; set; }
+    public string? InvFCFOutCode03 { get; set; }
+    public string? Remark { get; set; }
+    public List<InvOutLineReq>? Lines { get; set; }
+}
+public class InvOutLineReq
+{
+    public int ProductId { get; set; }
+    public int Qty { get; set; }
+    public decimal UpInv { get; set; }
+    public decimal UpOut { get; set; }
+    public decimal UpOutDesc { get; set; }
+    public decimal Vat { get; set; }
+    public string? InvCodeOutActual { get; set; }
+    public string? UnitCode { get; set; }
+    public string? LotNo { get; set; }
+    public string? SerialNo { get; set; }
+    public bool FlagLot { get; set; }
+    public bool FlagSerial { get; set; }
+    public string? Remark { get; set; }
+}
+public class InvReturnSupSaveReq
+{
+    public string? IfInvReturnSupNo { get; set; }
+    public int WarehouseId { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? CustomerName { get; set; }
+    public string? OrderNo { get; set; }
+    public string? OrderType { get; set; }
+    public string? IfInvInNo { get; set; }
+    public decimal TotalValReturnSupDesc { get; set; }
+    public string? Remark { get; set; }
+    public List<InvReturnSupLineReq>? Lines { get; set; }
+}
+public class InvReturnSupLineReq
+{
+    public int ProductId { get; set; }
+    public decimal Qty { get; set; }
+    public decimal UpInv { get; set; }
+    public decimal UpIn { get; set; }
+    public decimal UpReturnSup { get; set; }
+    public string? InvCodeOutActual { get; set; }
+    public string? UnitCode { get; set; }
+    public string? LotNo { get; set; }
+    public string? SerialNo { get; set; }
+    public bool FlagLot { get; set; }
+    public bool FlagSerial { get; set; }
+    public string? Remark { get; set; }
+}
