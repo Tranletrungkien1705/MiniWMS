@@ -1,0 +1,245 @@
+@model InvCusReturn
+@{
+    ViewData["Title"] = Model.Id > 0 ? $"Thông tin hàng hóa KH trả {Model.Code}" : "Thông tin hàng hóa KH trả (ProductInformation)";
+    var prods = ViewBag.Products as List<Product> ?? [];
+    var allDocs = ViewBag.AllDocs as List<InvCusReturn> ?? [];
+    var lots = ViewBag.Lots as List<InvCusReturnLot> ?? [];
+    var serials = ViewBag.Serials as List<InvCusReturnSerial> ?? [];
+    int? filterProdId = ViewBag.ProductId as int?;
+    string? pq = ViewBag.PQ;
+    var isPending = Model.Status == InvFormStatus.Pending;
+    var (st, scss) = Ui.InvFormStatusBadge(Model.Status);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Thông tin hàng hóa &amp; Lô / Serial khách hàng trả lại (port 1:1 ProductInformation.cshtml — InvF_InventoryCusReturnDtl)</h1>
+        <div class="small text-muted">
+            Trạng thái: <span class="badge bg-@scss">@st</span>
+            @if (Model.Id > 0)
+            {
+                <span class="ms-2">Phiếu: <b>@Model.Code</b> · Kho: <b>@Model.Warehouse?.Code</b> · KH: <b>@Model.CustomerCode — @Model.CustomerName</b></span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <select class="form-select form-select-sm" style="width:210px" onchange="if(this.value) location.href='/InvCusReturn/ProductInformation/'+this.value">
+            <option value="">-- Chọn phiếu KH trả --</option>
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(d.Id == Model.Id)">@d.Code (@d.Status)</option> }
+        </select>
+        @if (Model.Id > 0)
+        {
+            <a href="/InvCusReturn/Details/@Model.Id" class="btn btn-outline-primary btn-sm">Chi tiết phiếu</a>
+        }
+        <a href="/InvCusReturn" class="btn btn-outline-secondary btn-sm">Danh sách</a>
+    </div>
+</div>
+
+@if (Model.Id <= 0)
+{
+    <div class="alert alert-info">Chưa có phiếu khách hàng trả hàng nào. <a href="/InvCusReturn/Create">Tạo phiếu mới</a>.</div>
+}
+else
+{
+    <!-- Tóm tắt giá trị -->
+    <div class="card mb-3"><div class="card-body row g-2 small">
+        <div class="col-md-2"><span class="text-muted d-block">Tổng SL trả</span><strong class="fs-6 text-primary">@Model.TotalQty.ToString("0.##")</strong></div>
+        <div class="col-md-2"><span class="text-muted d-block">Tham chiếu (RefNo)</span><strong>@(Model.RefNo ?? "—")</strong></div>
+        <div class="col-md-2"><span class="text-muted d-block">Trước VAT</span><strong>@Model.TotalValCusReturn.ToString("N0") đ</strong></div>
+        <div class="col-md-2"><span class="text-muted d-block">Giảm giá</span><strong class="text-danger">@Model.TotalValCusReturnDesc.ToString("N0") đ</strong></div>
+        <div class="col-md-2"><span class="text-muted d-block">Thuế VAT</span><strong class="text-info">@Model.TotalValVat.ToString("N0") đ</strong></div>
+        <div class="col-md-2"><span class="text-muted d-block">Sau thuế</span><strong class="text-success">@Model.TotalValCusReturnAfterDesc.ToString("N0") đ</strong></div>
+    </div></div>
+
+    <!-- Lưới hàng hóa trả lại -->
+    <div class="card mb-3"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-box-seam me-1"></i>Danh sách hàng hóa (InvF_InventoryCusReturnDtl)</h6>
+            <form method="get" class="d-flex gap-2">
+                <input name="pq" value="@pq" class="form-control form-control-sm" placeholder="Tìm mã / tên hàng..." />
+                <select name="productId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">-- Lọc Lô/Serial theo hàng --</option>
+                    @foreach (var l in Model.Lines)
+                    {
+                        <option value="@l.ProductId" selected="@(filterProdId == l.ProductId)">@l.Product?.Code — @l.Product?.Name</option>
+                    }
+                </select>
+                <button class="btn btn-outline-primary btn-sm">Lọc</button>
+            </form>
+        </div>
+
+        @if (isPending)
+        {
+            <form asp-action="AddLine" method="post" class="row g-2 align-items-end border-bottom pb-3 mb-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="cusReturnId" value="@Model.Id" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Thêm hàng hóa</label>
+                    <select name="productId" class="form-select form-select-sm" required onchange="pickProdPi(this)">
+                        <option value="">-- Chọn hàng --</option>
+                        @foreach (var p in prods.Where(x => x.FlagActive))
+                        {
+                            <option value="@p.Id" data-sale="@p.SalePrice" data-uom="@p.Uom" data-vat="@p.VatRate">@p.Code — @p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-1"><label class="form-label small mb-1">ĐVT</label><input id="piUnit" name="unitCode" value="cái" class="form-control form-control-sm" /></div>
+                <div class="col-md-1"><label class="form-label small mb-1">SL trả</label><input type="number" min="1" name="qty" value="1" class="form-control form-control-sm text-end" required /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">Vị trí nhập</label><input name="actualLocation" value="@(Model.Warehouse?.Code ?? "KHO-HN")-A1" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">Đơn giá</label><input id="piUp" type="number" min="0" name="upCusReturn" value="0" class="form-control form-control-sm text-end" /></div>
+                <div class="col-md-1"><label class="form-label small mb-1">VAT%</label><input id="piVat" type="number" min="0" name="vatRate" value="10" class="form-control form-control-sm text-end" /></div>
+                <div class="col-md-2"><button class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Thêm hàng</button></div>
+            </form>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th class="text-end">SL trả</th><th>Vị trí</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền sau VAT</th><th>Ghi chú</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var l in Model.Lines)
+                {
+                    <tr>
+                        <td class="text-center">
+                            @if (isPending)
+                            {
+                                <form asp-action="DeleteLine" method="post" class="d-inline">@Html.AntiForgeryToken()
+                                    <input type="hidden" name="cusReturnId" value="@Model.Id" /><input type="hidden" name="lineId" value="@l.Id" />
+                                    <button class="btn btn-link text-danger p-0" title="Xóa"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                            else { <span>·</span> }
+                        </td>
+                        <td class="fw-semibold">@l.Product?.Code</td>
+                        <td>@l.Product?.Name</td>
+                        <td>@l.UnitCode</td>
+                        <td class="text-end fw-bold">@l.Qty.ToString("0.##")</td>
+                        <td><code>@l.ActualLocation</code></td>
+                        <td class="text-end">@l.UpCusReturn.ToString("N0")</td>
+                        <td class="text-end fw-bold text-success">@l.ValCusReturnAfterDesc.ToString("N0")</td>
+                        <td>@l.Remark</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div></div>
+
+    <div class="row g-3">
+        <!-- Bảng Lô (InvF_InventoryCusReturnInstLot) -->
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h6 class="fw-bold mb-2"><i class="bi bi-layers me-1"></i>Chi tiết Lô trả hàng (InvF_InventoryCusReturnInstLot)</h6>
+                @if (isPending)
+                {
+                    <form asp-action="SaveLot" method="post" class="row g-2 align-items-end mb-3 pb-2 border-bottom">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="cusReturnId" value="@Model.Id" />
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1">Hàng hóa</label>
+                            <select name="input.ProductId" class="form-select form-select-sm" required>
+                                @foreach (var p in prods.Where(x => x.FlagActive))
+                                {
+                                    <option value="@p.Id" selected="@(filterProdId == p.Id)">@p.Code — @p.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3"><label class="form-label small mb-1">Số lô</label><input name="input.ProductLotNo" class="form-control form-control-sm" required placeholder="LOT-..." /></div>
+                        <div class="col-md-2"><label class="form-label small mb-1">SL</label><input type="number" step="1" min="1" name="input.Qty" value="1" class="form-control form-control-sm text-end" required /></div>
+                        <div class="col-md-3"><label class="form-label small mb-1">Vị trí</label><input name="input.InvCodeInActual" value="@(Model.Warehouse?.Code ?? "KHO-HN")-A1" class="form-control form-control-sm" /></div>
+                        <div class="col-md-4"><label class="form-label small mb-1">NSX</label><input type="date" name="input.ProductionDate" class="form-control form-control-sm" /></div>
+                        <div class="col-md-4"><label class="form-label small mb-1">HSD</label><input type="date" name="input.ExpiredDate" class="form-control form-control-sm" /></div>
+                        <div class="col-md-4"><button class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Lưu Lô</button></div>
+                    </form>
+                }
+                <table class="table table-bordered table-sm small mb-0">
+                    <thead class="table-light"><tr><th>Mã hàng</th><th>Số lô</th><th class="text-end">SL</th><th>Vị trí</th><th>HSD</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var lot in lots)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@lot.Product?.Code</td>
+                            <td><code>@lot.ProductLotNo</code></td>
+                            <td class="text-end fw-bold">@lot.Qty.ToString("0.##")</td>
+                            <td>@lot.InvCodeInActual</td>
+                            <td>@(lot.ExpiredDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                            <td class="text-center">
+                                @if (isPending)
+                                {
+                                    <form asp-action="DeleteLot" method="post" class="d-inline">@Html.AntiForgeryToken()
+                                        <input type="hidden" name="cusReturnId" value="@Model.Id" /><input type="hidden" name="lotId" value="@lot.Id" />
+                                        <button class="btn btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (lots.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa khai báo lô chi tiết.</td></tr> }
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
+
+        <!-- Bảng Serial (InvF_InventoryCusReturnInstSerial) -->
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h6 class="fw-bold mb-2"><i class="bi bi-upc-scan me-1"></i>Chi tiết Serial trả hàng (InvF_InventoryCusReturnInstSerial)</h6>
+                @if (isPending)
+                {
+                    <form asp-action="SaveSerial" method="post" class="row g-2 align-items-end mb-3 pb-2 border-bottom">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="cusReturnId" value="@Model.Id" />
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1">Hàng hóa</label>
+                            <select name="input.ProductId" class="form-select form-select-sm" required>
+                                @foreach (var p in prods.Where(x => x.FlagActive))
+                                {
+                                    <option value="@p.Id" selected="@(filterProdId == p.Id)">@p.Code — @p.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3"><label class="form-label small mb-1">Số Serial</label><input name="input.SerialNo" class="form-control form-control-sm" required placeholder="SN-..." /></div>
+                        <div class="col-md-3"><label class="form-label small mb-1">Vị trí</label><input name="input.InvCodeInActual" value="@(Model.Warehouse?.Code ?? "KHO-HN")-A1" class="form-control form-control-sm" /></div>
+                        <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-plus-circle"></i></button></div>
+                    </form>
+                }
+                <table class="table table-bordered table-sm small mb-0">
+                    <thead class="table-light"><tr><th>Mã hàng</th><th>Số Serial</th><th>Vị trí</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var s in serials)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@s.Product?.Code</td>
+                            <td><code>@s.SerialNo</code></td>
+                            <td>@s.InvCodeInActual</td>
+                            <td class="text-center">
+                                @if (isPending)
+                                {
+                                    <form asp-action="DeleteSerial" method="post" class="d-inline">@Html.AntiForgeryToken()
+                                        <input type="hidden" name="cusReturnId" value="@Model.Id" /><input type="hidden" name="serialId" value="@s.Id" />
+                                        <button class="btn btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (serials.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-3">Chưa khai báo Serial chi tiết.</td></tr> }
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    function pickProdPi(sel) {
+        var opt = sel.options[sel.selectedIndex];
+        if (!opt) return;
+        document.getElementById('piUp').value = opt.getAttribute('data-sale') || '0';
+        document.getElementById('piUnit').value = opt.getAttribute('data-uom') || 'cái';
+        document.getElementById('piVat').value = opt.getAttribute('data-vat') || '10';
+    }
+</script>
+}

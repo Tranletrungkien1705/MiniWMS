@@ -30,6 +30,15 @@
         <input type="hidden" name="Id" value="@ed.Id" />
         <input type="hidden" name="CustomerCodeSys" value="@ed.CustomerCodeSys" />
         <input type="hidden" name="CodeGuid" value="@ed.CodeGuid" />
+        <input type="hidden" name="ProvinceCode" value="@ed.ProvinceCode" />
+        <input type="hidden" name="DistrictCode" value="@ed.DistrictCode" />
+        <input type="hidden" name="WardCode" value="@ed.WardCode" />
+        <input type="hidden" name="AreaCode" value="@ed.AreaCode" />
+        <input type="hidden" name="GovIdType" value="@ed.GovIdType" />
+        <input type="hidden" name="GovIdCardDate" value="@ed.GovIdCardDate" />
+        <input type="hidden" name="GovIdCardPlace" value="@ed.GovIdCardPlace" />
+        <input type="hidden" name="BankCode" value="@ed.BankCode" />
+        <input type="hidden" name="ListOfCustDynamicFieldValue" value="@ed.ListOfCustDynamicFieldValue" />
         <div class="row g-2 small">
             <div class="col-md-2"><label class="form-label mb-1 fw-semibold">Mã KH <span class="text-danger">*</span></label><input name="CustomerCode" value="@ed.CustomerCode" class="form-control form-control-sm" required /></div>
             <div class="col-md-3"><label class="form-label mb-1 fw-semibold">Tên khách hàng <span class="text-danger">*</span></label><input name="CustomerName" id="cName" value="@ed.CustomerName" class="form-control form-control-sm" onblur="autoFillInvoiceFields()" required /></div>
@@ -85,7 +94,10 @@
                     <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="FlagInsurrance" value="true" checked="@ed.FlagInsurrance" />Bảo hiểm</label>
                     <label class="form-check-label text-success fw-semibold"><input type="checkbox" class="form-check-input me-1" name="FlagActive" value="true" checked="@ed.FlagActive" />Đang hoạt động</label>
                 </div>
-                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu khách hàng</button>
+                <div class="d-flex gap-2">
+                    <a href="/Customer" class="btn btn-outline-secondary btn-sm">Tạo mới / Reset</a>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu khách hàng</button>
+                </div>
             </div>
         </div>
     </form>
@@ -239,6 +251,24 @@
             </tbody>
         </table>
     </div>
+    @{
+        string CusPageUrl(int pg) => $"?Q={Uri.EscapeDataString(f.Q ?? "")}&CustomerGrpCode={Uri.EscapeDataString(f.CustomerGrpCode ?? "")}&CustomerType={Uri.EscapeDataString(f.CustomerType ?? "")}&CustomerSourceCode={Uri.EscapeDataString(f.CustomerSourceCode ?? "")}&Mst={Uri.EscapeDataString(f.Mst ?? "")}&Mobile={Uri.EscapeDataString(f.Mobile ?? "")}&Email={Uri.EscapeDataString(f.Email ?? "")}&FlagDealer={f.FlagDealer}&FlagSupplier={f.FlagSupplier}&FlagShipper={f.FlagShipper}&FlagEndUser={f.FlagEndUser}&FlagBank={f.FlagBank}&FlagInsurrance={f.FlagInsurrance}&FlagActive={f.FlagActive}&PageSize={Model.PageSize}&Page={pg}";
+    }
+    <nav class="d-flex justify-content-between align-items-center mt-3 small">
+        <span class="text-muted">Trang <b>@Model.Page</b>/@Model.PageCount · Tổng <b>@Model.TotalCount</b></span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@(Model.Page > 1 ? CusPageUrl(Model.Page - 1) : "#")">Trước</a>
+            </li>
+            @for (int pg = 1; pg <= Model.PageCount; pg++)
+            {
+                <li class="page-item @(pg == Model.Page ? "active" : "")"><a class="page-link" href="@CusPageUrl(pg)">@pg</a></li>
+            }
+            <li class="page-item @(Model.Page >= Model.PageCount ? "disabled" : "")">
+                <a class="page-link" href="@(Model.Page < Model.PageCount ? CusPageUrl(Model.Page + 1) : "#")">Sau</a>
+            </li>
+        </ul>
+    </nav>
 </div></div>
 
 @section Scripts {

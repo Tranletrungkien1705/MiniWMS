@@ -1,0 +1,179 @@
+@model List<OrderProductSearchRow>
+@{
+    ViewData["Title"] = "Tìm kiếm hàng hóa từ Đơn hàng (GetProductSearchOrder)";
+    var filter = ViewBag.Filter as OrderProductSearchFilter ?? new OrderProductSearchFilter();
+    var orders = ViewBag.Orders as List<SalesOrder> ?? [];
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    var draftDocs = ViewBag.DraftDocs as List<StockDoc> ?? [];
+    int? docId = ViewBag.DocId as int?;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Tìm kiếm hàng hóa từ Đơn hàng / RefNo (port 1:1 GetProductSearchOrder.cshtml — Rpt_OrderSummary_TotalProductForInv)</h1>
+        <div class="small text-muted">Tra cứu số lượng đặt (QtyAppr), đã xuất (QtyInvOut), còn lại (QtyInvOutAvail) &amp; tồn kho (QtyTotalOK).</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (docId.HasValue)
+        {
+            <a href="/InvOut/Details/@docId" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-left"></i> Về phiếu xuất</a>
+        }
+        <a href="/InvOut/Lst_Product@(docId.HasValue ? $"?docId={docId}" : "")" class="btn btn-outline-secondary btn-sm">Danh mục hàng xuất</a>
+    </div>
+</div>
+
+<!-- Bộ lọc GetProductSearchOrder -->
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <input type="hidden" name="docId" value="@docId" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Số đơn hàng / RefNo (=)</label>
+            <select name="RefNo" class="form-select form-select-sm">
+                <option value="">-- Tất cả đơn hàng --</option>
+                @foreach (var o in orders)
+                {
+                    <option value="@o.OrderNo" selected="@(string.Equals(filter.RefNo, o.OrderNo, StringComparison.OrdinalIgnoreCase))">@o.OrderNo (@o.OrderType) — @o.CustomerName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Loại chứng từ (RefType =)</label>
+            <select name="RefType" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="ORDERSO" selected="@(filter.RefType == "ORDERSO")">ORDERSO</option>
+                <option value="ORDERDL" selected="@(filter.RefType == "ORDERDL")">ORDERDL</option>
+                <option value="RO" selected="@(filter.RefType == "RO")">RO</option>
+                <option value="SHIPORDER" selected="@(filter.RefType == "SHIPORDER")">SHIPORDER</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Mã hàng (=)</label>
+            <input name="ProductCode" value="@filter.ProductCode" class="form-control form-control-sm" placeholder="PT-LOC-DAU" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Tên / mã hàng (LIKE)</label>
+            <input name="ProductKey" value="@filter.ProductKey" class="form-control form-control-sm" placeholder="Nhập mã hoặc tên..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Kho kiểm tồn (=)</label>
+            <select name="WarehouseId" class="form-select form-select-sm">
+                <option value="">-- Tất cả kho --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(filter.WarehouseId == w.Id)">@w.Code</option> }
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i> Tìm</button>
+        </div>
+    </form>
+</div></div>
+
+<!-- Bảng kết quả Rpt_OrderSummary_TotalProductForInv -->
+<div class="card"><div class="card-body table-responsive">
+    @if (draftDocs.Count > 0 && Model.Count > 0)
+    {
+        <form asp-action="AddOrderProducts" method="post" id="orderPickForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="refNo" value="@(filter.RefNo ?? Model[0].OrderNo)" />
+            <input type="hidden" name="refType" value="@(filter.RefType ?? Model[0].OrderType)" />
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2 small">
+                    <span>Nạp vào phiếu xuất Nháp:</span>
+                    <select name="docId" class="form-select form-select-sm" style="width:220px" required>
+                        @foreach (var d in draftDocs)
+                        {
+                            <option value="@d.Id" selected="@(d.Id == docId)">@d.Code (@d.FromWarehouse?.Code)</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check2-square me-1"></i>Chọn đưa vào phiếu xuất</button>
+            </div>
+
+            <table class="table table-bordered table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width:45px"><input type="checkbox" onclick="toggleAllOrd(this)" /></th>
+                        <th>STT</th>
+                        <th>Mã đơn hàng (OrderNo)</th>
+                        <th>Mã hàng (ProductCodeUser)</th>
+                        <th>Tên hàng hóa (ProductName)</th>
+                        <th>ĐVT</th>
+                        <th class="text-end">Tồn kho</th>
+                        <th class="text-end">SL đặt (QtyAppr)</th>
+                        <th class="text-end">Đã xuất (QtyInvOut)</th>
+                        <th class="text-end">Còn lại (Avail)</th>
+                        <th class="text-end" style="width:110px">SL chọn xuất</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var r = Model[i];
+                    <tr>
+                        <td class="text-center">
+                            <input type="checkbox" class="ord-chk" data-idx="@i" onchange="syncOrdRow(this)" @(r.QtyInvOutAvail > 0 ? "" : "disabled") />
+                            <input type="hidden" name="productId" value="@r.ProductId" />
+                        </td>
+                        <td class="text-center text-muted">@(i + 1)</td>
+                        <td><span class="fw-bold">@r.OrderNo</span> <span class="badge bg-light text-dark border">@r.OrderType</span></td>
+                        <td class="fw-semibold">@r.ProductCodeUser</td>
+                        <td>@r.ProductName</td>
+                        <td>@r.UnitCode</td>
+                        <td class="text-end @(r.QtyTotalOk <= 0 ? "text-danger" : "")">@r.QtyTotalOk</td>
+                        <td class="text-end">@r.QtyAppr.ToString("0.##")</td>
+                        <td class="text-end text-muted">@r.QtyInvOut.ToString("0.##")</td>
+                        <td class="text-end fw-bold @(r.QtyInvOutAvail > 0 ? "text-success" : "text-muted")">@r.QtyInvOutAvail.ToString("0.##")</td>
+                        <td>
+                            <input type="number" step="1" min="0" max="@r.QtyInvOutAvail" name="qty" id="ordQty_@i" value="0" class="form-control form-control-sm text-end" data-avail="@r.QtyInvOutAvail.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </form>
+    }
+    else
+    {
+        <table class="table table-bordered align-middle mb-0 small">
+            <thead class="table-light">
+                <tr><th>STT</th><th>Mã đơn hàng</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th class="text-end">SL đặt</th><th class="text-end">Đã xuất</th><th class="text-end">Còn lại</th></tr>
+            </thead>
+            <tbody>
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var r = Model[i];
+                <tr>
+                    <td class="text-center">@(i + 1)</td>
+                    <td class="fw-bold">@r.OrderNo (@r.OrderType)</td>
+                    <td>@r.ProductCodeUser</td>
+                    <td>@r.ProductName</td>
+                    <td>@r.UnitCode</td>
+                    <td class="text-end">@r.QtyAppr.ToString("0.##")</td>
+                    <td class="text-end">@r.QtyInvOut.ToString("0.##")</td>
+                    <td class="text-end fw-bold text-success">@r.QtyInvOutAvail.ToString("0.##")</td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-4">Không tìm thấy hàng hóa nào trên đơn hàng phù hợp.</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+</div></div>
+
+@section Scripts {
+<script>
+    function syncOrdRow(chk) {
+        var idx = chk.getAttribute('data-idx');
+        var inp = document.getElementById('ordQty_' + idx);
+        if (!inp) return;
+        inp.value = chk.checked ? (inp.getAttribute('data-avail') || '0') : '0';
+    }
+    function toggleAllOrd(master) {
+        document.querySelectorAll('.ord-chk:not(:disabled)').forEach(function (chk) {
+            chk.checked = master.checked;
+            syncOrdRow(chk);
+        });
+    }
+</script>
+}

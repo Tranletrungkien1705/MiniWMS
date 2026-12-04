@@ -80,14 +80,14 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Phiếu xuất gốc đã duyệt (RefNo)</label>
-                <select name="RefNo" id="crRefNo" class="form-select form-select-sm" onchange="syncRefNoSys(this)" @dis>
-                    <option value="">-- Chọn phiếu xuất gốc (APPROVE) --</option>
+                <label class="form-label small fw-semibold mb-1">Phiếu xuất gốc / RefNo</label>
+                <input name="RefNo" id="crRefNo" value="@Model.RefNo" class="form-control form-control-sm" list="dlApprovedInvOuts" placeholder="Nhập hoặc chọn PX (APPROVE)" onchange="syncRefNoSys(this)" @ro />
+                <datalist id="dlApprovedInvOuts">
                     @foreach (var px in invOuts)
                     {
-                        <option value="@px.Code" data-cust="@px.CustomerCode" data-cname="@px.PartnerName" selected="@(Model.RefNo == px.Code)">@px.Code (@px.PartnerName)</option>
+                        <option value="@px.Code" data-cust="@px.CustomerCode" data-cname="@px.PartnerName">@px.Code (@px.PartnerName)</option>
                     }
-                </select>
+                </datalist>
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">RefNoSys</label>
@@ -300,13 +300,19 @@
 
 @section Scripts {
 <script>
-    function syncRefNoSys(sel) {
-        var opt = sel.options[sel.selectedIndex];
-        var rn = sel.value || '';
+    function syncRefNoSys(inp) {
+        var rn = inp.value || '';
         document.getElementById('crRefNoSys').value = rn;
-        if (opt && opt.getAttribute('data-cust') && !document.getElementById('crCustCode').value) {
-            document.getElementById('crCustCode').value = opt.getAttribute('data-cust');
-            document.getElementById('crCustName').value = opt.getAttribute('data-cname') || '';
+        var dl = document.getElementById('dlApprovedInvOuts');
+        if (dl) {
+            for (var i = 0; i < dl.options.length; i++) {
+                var opt = dl.options[i];
+                if (opt.value === rn && opt.getAttribute('data-cust') && !document.getElementById('crCustCode').value) {
+                    document.getElementById('crCustCode').value = opt.getAttribute('data-cust');
+                    document.getElementById('crCustName').value = opt.getAttribute('data-cname') || '';
+                    break;
+                }
+            }
         }
     }
     function onPickCus(inp) {

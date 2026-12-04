@@ -235,9 +235,10 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
                         $"Dòng hàng {p.Code} có số lượng không phải số nguyên dương hoặc đơn giá/giảm giá/VAT không hợp lệ.");
                 doc.Lines.Add(BuildCusReturnLine(raw, p, wh.Code, actor, now));
             }
-            if (!string.IsNullOrWhiteSpace(doc.RefNo) && string.Equals(doc.RefType, "STOCKOUT", StringComparison.OrdinalIgnoreCase))
-                await CheckCusReturnQtyOverInvOutAsync(doc.RefNo, doc.Lines, doc.Id);
         }
+
+        if (!string.IsNullOrWhiteSpace(doc.RefNo) && string.Equals(doc.RefType, "STOCKOUT", StringComparison.OrdinalIgnoreCase) && doc.Lines.Count > 0)
+            await CheckCusReturnQtyOverInvOutAsync(doc.RefNo, doc.Lines, doc.Id);
 
         RecalcCusReturnTotals(doc);
         if (isNew) db.InvCusReturns.Add(doc);
@@ -733,7 +734,7 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
                 || await db.InvCusReturnLines.AnyAsync(l => l.ProductId == p.Id);
             if (inUse)
                 return new(false, $"Hàng hóa '{p.Code}' đã phát sinh chứng từ kho, không thể xóa — hãy chuyển Ngừng kinh doanh.",
-                    "ErridnInventory.Mst_Product_Delete_InUse");
+                    "ErridnInventory.Mst_Product_Delete_InvalidDTimeUsed");
         }
         db.Products.RemoveRange(list);
         await db.SaveChangesAsync();

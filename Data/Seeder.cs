@@ -296,6 +296,197 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+
+        // ── Wave 3 Seed: Tồn Lô / Serial, Đơn hàng nguồn, Kiểm kê kho, Lô/Serial KH trả & Xuất chéo ──
+        if (!await db.InvBalanceLots.AnyAsync())
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN");
+            var hcm = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HCM");
+            var pLocDau = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-LOC-DAU");
+            var pDauNhot = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-DAU-NHOT");
+            if (hn != null && pLocDau != null && pDauNhot != null)
+            {
+                pLocDau.FlagLot = true;
+                pDauNhot.FlagLot = true;
+                db.InvBalanceLots.AddRange(
+                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-A1", ProductId = pLocDau.Id, ProductLotNo = "LOT-2607-A1", QtyTotalOk = 100m, ProductionDate = DateTime.Today.AddMonths(-2), ExpiredDate = DateTime.Today.AddMonths(22) },
+                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-A2", ProductId = pLocDau.Id, ProductLotNo = "LOT-2608-B1", QtyTotalOk = 75m, ProductionDate = DateTime.Today.AddMonths(-1), ExpiredDate = DateTime.Today.AddMonths(23) },
+                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-B1", ProductId = pDauNhot.Id, ProductLotNo = "LOT-NHOT-01", QtyTotalOk = 140m, ProductionDate = DateTime.Today.AddMonths(-3), ExpiredDate = DateTime.Today.AddMonths(33) }
+                );
+                if (hcm != null)
+                {
+                    db.InvBalanceLots.Add(new InvBalanceLot { WarehouseId = hcm.Id, InvCode = "KHO-HCM-B1", ProductId = pLocDau.Id, ProductLotNo = "LOT-HCM-01", QtyTotalOk = 80m, ProductionDate = DateTime.Today.AddMonths(-1), ExpiredDate = DateTime.Today.AddMonths(24) });
+                }
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.InvBalanceSerials.AnyAsync())
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN");
+            var pAcquy = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-ACQUY");
+            var pLop = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-LOP");
+            if (hn != null && pAcquy != null && pLop != null)
+            {
+                pAcquy.FlagSerial = true;
+                pLop.FlagSerial = true;
+                db.InvBalanceSerials.AddRange(
+                    new InvBalanceSerial { WarehouseId = hn.Id, InvCode = "KHO-HN-A1", ProductId = pAcquy.Id, SerialNo = "SN-ACQUY-2608-001", Status = "AVAILABLE" },
+                    new InvBalanceSerial { WarehouseId = hn.Id, InvCode = "KHO-HN-A1", ProductId = pAcquy.Id, SerialNo = "SN-ACQUY-2608-002", Status = "AVAILABLE" },
+                    new InvBalanceSerial { WarehouseId = hn.Id, InvCode = "KHO-HN-A2", ProductId = pAcquy.Id, SerialNo = "SN-ACQUY-2608-003", Status = "AVAILABLE" },
+                    new InvBalanceSerial { WarehouseId = hn.Id, InvCode = "KHO-HN-B1", ProductId = pLop.Id, SerialNo = "SN-LOP-2608-001", Status = "AVAILABLE" },
+                    new InvBalanceSerial { WarehouseId = hn.Id, InvCode = "KHO-HN-B1", ProductId = pLop.Id, SerialNo = "SN-LOP-2608-002", Status = "AVAILABLE" }
+                );
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.SalesOrders.AnyAsync())
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN");
+            var hcm = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HCM");
+            var pLocDau = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-LOC-DAU");
+            var pBugi = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-BUGI");
+            var pMaPhanh = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-MA-PHANH-TR");
+            var pAcquy = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-ACQUY");
+            if (hn != null && pLocDau != null && pBugi != null)
+            {
+                var ro = new SalesOrder
+                {
+                    OrderNo = "RO-1205", OrderNoSys = "SYS-RO-1205", OrderType = "RO",
+                    CustomerCode = "KH-XDV-HN", CustomerName = "Xưởng Dịch vụ Hyundai Hà Nội",
+                    WarehouseId = hn.Id, Status = InvFormStatus.Approve, OrderDate = DateTime.Now.AddDays(-6),
+                    Remark = "Lệnh sửa chữa bảo dưỡng định kỳ (đã xuất một phần tại PX260810-001)", CreatedBy = "seed"
+                };
+                ro.Lines.Add(new SalesOrderLine { ProductId = pLocDau.Id, UnitCode = pLocDau.Uom, QtyAppr = 40m, UpSell = pLocDau.SalePrice, Remark = "Đã xuất 25, còn 15" });
+                ro.Lines.Add(new SalesOrderLine { ProductId = pBugi.Id, UnitCode = pBugi.Uom, QtyAppr = 30m, UpSell = pBugi.SalePrice, Remark = "Chưa xuất" });
+                db.SalesOrders.Add(ro);
+            }
+            if (hcm != null && pMaPhanh != null && pAcquy != null)
+            {
+                var so = new SalesOrder
+                {
+                    OrderNo = "SO260815-001", OrderNoSys = "SYS-SO-260815-001", OrderType = "ORDERSO",
+                    CustomerCode = "DL-HCM-01", CustomerName = "Đại lý Hyundai Miền Nam",
+                    WarehouseId = hcm.Id, Status = InvFormStatus.Approve, OrderDate = DateTime.Now.AddDays(-3),
+                    Remark = "Đơn đặt hàng phụ tùng định kỳ đại lý miền Nam", CreatedBy = "seed"
+                };
+                so.Lines.Add(new SalesOrderLine { ProductId = pMaPhanh.Id, UnitCode = pMaPhanh.Uom, QtyAppr = 20m, UpSell = pMaPhanh.SalePrice });
+                so.Lines.Add(new SalesOrderLine { ProductId = pAcquy.Id, UnitCode = pAcquy.Uom, QtyAppr = 10m, UpSell = pAcquy.SalePrice });
+                db.SalesOrders.Add(so);
+            }
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvAudits.AnyAsync())
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN");
+            var pLocDau = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-LOC-DAU");
+            var pAcquy = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-ACQUY");
+            if (hn != null && pLocDau != null && pAcquy != null)
+            {
+                var aud = new InvAudit
+                {
+                    Code = "KK260818-001", WarehouseId = hn.Id, Status = InvFormStatus.Pending,
+                    Remark = "Kiểm kê định kỳ kho HN tháng 08/2026 (Lô + Serial)",
+                    UserCodeCreate = "seed", UserNameCreate = "Hệ thống Seed", CreatedBy = "seed", CreatedAt = DateTime.Now.AddDays(-1)
+                };
+                aud.Lines.Add(new InvAuditLine
+                {
+                    ProductId = pLocDau.Id, InvCodeInit = "KHO-HN-A1", InvCodeActual = "KHO-HN-A1",
+                    QtyInit = 175m, QtyActual = 173m, UpAudit = pLocDau.CostPrice, ValAudit = 173m * pLocDau.CostPrice,
+                    UnitCode = pLocDau.Uom, InventoryAction = "OUT", FlagExist = true, FlagAudit = true, StatusDtl = "PENDING"
+                });
+                aud.Lines.Add(new InvAuditLine
+                {
+                    ProductId = pAcquy.Id, InvCodeInit = "KHO-HN-A1", InvCodeActual = "KHO-HN-A1",
+                    QtyInit = 3m, QtyActual = 3m, UpAudit = pAcquy.CostPrice, ValAudit = 3m * pAcquy.CostPrice,
+                    UnitCode = pAcquy.Uom, InventoryAction = "NORMAL", FlagExist = true, FlagAudit = true, StatusDtl = "PENDING"
+                });
+                aud.Lots.Add(new InvAuditLot
+                {
+                    ProductId = pLocDau.Id, InvCodeInit = "KHO-HN-A1", InvCodeActual = "KHO-HN-A1",
+                    ProductLotNo = "LOT-2607-A1", ProductLotNoActual = "LOT-2607-A1",
+                    QtyInit = 100m, QtyActual = 98m, ProductionDate = DateTime.Today.AddMonths(-2), ExpiredDate = DateTime.Today.AddMonths(22),
+                    FlagExist = true, InventoryAction = "OUT", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                aud.Lots.Add(new InvAuditLot
+                {
+                    ProductId = pLocDau.Id, InvCodeInit = "KHO-HN-A2", InvCodeActual = "KHO-HN-A2",
+                    ProductLotNo = "LOT-2608-B1", ProductLotNoActual = "LOT-2608-B1",
+                    QtyInit = 75m, QtyActual = 75m, ProductionDate = DateTime.Today.AddMonths(-1), ExpiredDate = DateTime.Today.AddMonths(23),
+                    FlagExist = true, InventoryAction = "NORMAL", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                aud.Serials.Add(new InvAuditSerial
+                {
+                    ProductId = pAcquy.Id, InvCodeInit = "KHO-HN-A1", InvCodeActual = "KHO-HN-A1",
+                    SerialNo = "SN-ACQUY-2608-001", SerialNoActual = "SN-ACQUY-2608-001",
+                    FlagExist = true, IsChecked = true, InventoryAction = "NORMAL", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                aud.Serials.Add(new InvAuditSerial
+                {
+                    ProductId = pAcquy.Id, InvCodeInit = "KHO-HN-A1", InvCodeActual = "KHO-HN-A1",
+                    SerialNo = "SN-ACQUY-2608-002", SerialNoActual = "SN-ACQUY-2608-002",
+                    FlagExist = true, IsChecked = true, InventoryAction = "NORMAL", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                aud.Serials.Add(new InvAuditSerial
+                {
+                    ProductId = pAcquy.Id, InvCodeInit = "KHO-HN-A2", InvCodeActual = "KHO-HN-A2",
+                    SerialNo = "SN-ACQUY-2608-003", SerialNoActual = "SN-ACQUY-2608-003",
+                    FlagExist = true, IsChecked = false, InventoryAction = "NORMAL", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                db.InvAudits.Add(aud);
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.InvCusReturnLots.AnyAsync())
+        {
+            var cr = await db.InvCusReturns.FirstOrDefaultAsync();
+            var pLocDau = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-LOC-DAU");
+            if (cr != null && pLocDau != null)
+            {
+                db.InvCusReturnLots.Add(new InvCusReturnLot
+                {
+                    CusReturnId = cr.Id, ProductId = pLocDau.Id, InvCodeInActual = "KHO-HN-A1",
+                    ProductLotNo = "LOT-2607-A1", Qty = 2m, ProductionDate = DateTime.Today.AddMonths(-2), ExpiredDate = DateTime.Today.AddMonths(22),
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.Docs.AnyAsync(d => d.InvType == "XUATCHEO"))
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN");
+            var hcm = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HCM");
+            var pLocDau = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-LOC-DAU");
+            if (hn != null && hcm != null && pLocDau != null)
+            {
+                var pxc = new StockDoc
+                {
+                    Type = DocType.Out, FromWarehouseId = hn.Id, ToWarehouseId = hcm.Id,
+                    Code = "PXC260818-001", Status = DocStatus.Draft, InvType = "XUATCHEO",
+                    InvOutNoRoot = "PX260810-001", CustomerCode = "DL-HCM-01", PartnerName = "Đại lý Hyundai Miền Nam",
+                    InvCfCode01 = "XK-CHEO-001", InvCfCode02 = "CONT-CROSS-01", InvCfCode03 = "29C-777.88",
+                    Note = "Phiếu xuất chéo mẫu từ KHO-HN sang KHO-HCM", CreatedBy = "seed", Date = DateTime.Now
+                };
+                var val = 5 * pLocDau.SalePrice;
+                var vat = val * 0.10m;
+                pxc.Lines.Add(new StockDocLine
+                {
+                    ProductId = pLocDau.Id, Quantity = 5, UnitPrice = pLocDau.SalePrice, UnitCode = pLocDau.Uom,
+                    ActualLocation = "KHO-HN-A1", VatRate = 10m, ValBeforeVat = val, ValAfterDesc = val,
+                    ValVat = vat, ValAfterVat = val + vat, StatusDtl = "PENDING"
+                });
+                pxc.TotalValBeforeVat = val;
+                pxc.TotalValAfterDesc = val;
+                pxc.TotalValVat = vat;
+                pxc.TotalValAfterVat = val + vat;
+                db.Docs.Add(pxc);
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -487,7 +678,173 @@ public static class Seeder
                 ""LogLuBy"" TEXT NULL
             )",
             @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Customers_OrgId_CustomerCode"" ON ""Customers"" (""OrgId"", ""CustomerCode"")",
-            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Customers_OrgId_CustomerCodeSys"" ON ""Customers"" (""OrgId"", ""CustomerCodeSys"")"
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Customers_OrgId_CustomerCodeSys"" ON ""Customers"" (""OrgId"", ""CustomerCodeSys"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvAudits"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvAudits"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""Code"" TEXT NOT NULL,
+                ""WarehouseId"" INTEGER NOT NULL,
+                ""Status"" INTEGER NOT NULL DEFAULT 0,
+                ""Remark"" TEXT NULL,
+                ""UserCodeCreate"" TEXT NULL,
+                ""UserNameCreate"" TEXT NULL,
+                ""CreatedAt"" TEXT NOT NULL,
+                ""CreatedBy"" TEXT NOT NULL DEFAULT '',
+                ""UpdatedAt"" TEXT NULL,
+                ""UpdatedBy"" TEXT NULL,
+                ""ApprovedAt"" TEXT NULL,
+                ""ApprovedBy"" TEXT NULL,
+                ""FinishedAt"" TEXT NULL,
+                ""FinishedBy"" TEXT NULL,
+                ""CancelledAt"" TEXT NULL,
+                ""CancelledBy"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL,
+                ""PostedInDocCode"" TEXT NULL,
+                ""PostedOutDocCode"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvAudits_OrgId_Code"" ON ""InvAudits"" (""OrgId"", ""Code"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvAuditLines"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvAuditLines"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""AuditId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""InvCodeInit"" TEXT NULL,
+                ""InvCodeActual"" TEXT NULL,
+                ""QtyInit"" TEXT NOT NULL DEFAULT '0',
+                ""QtyActual"" TEXT NOT NULL DEFAULT '0',
+                ""UpAudit"" TEXT NOT NULL DEFAULT '0',
+                ""ValAudit"" TEXT NOT NULL DEFAULT '0',
+                ""VatRate"" TEXT NOT NULL DEFAULT '0',
+                ""UnitCode"" TEXT NULL,
+                ""InventoryAction"" TEXT NOT NULL DEFAULT 'NORMAL',
+                ""FlagExist"" INTEGER NOT NULL DEFAULT 1,
+                ""FlagAudit"" INTEGER NOT NULL DEFAULT 0,
+                ""StatusDtl"" TEXT NULL,
+                ""Remark"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvAuditLines_AuditId"" ON ""InvAuditLines"" (""AuditId"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvAuditLots"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvAuditLots"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""AuditId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""InvCodeInit"" TEXT NULL,
+                ""InvCodeActual"" TEXT NULL,
+                ""ProductLotNo"" TEXT NOT NULL DEFAULT '',
+                ""ProductLotNoActual"" TEXT NULL,
+                ""QtyInit"" TEXT NOT NULL DEFAULT '0',
+                ""QtyActual"" TEXT NOT NULL DEFAULT '0',
+                ""ProductionDate"" TEXT NULL,
+                ""ExpiredDate"" TEXT NULL,
+                ""ValDateExpired"" INTEGER NOT NULL DEFAULT 0,
+                ""FlagExist"" INTEGER NOT NULL DEFAULT 1,
+                ""InventoryAction"" TEXT NOT NULL DEFAULT 'NORMAL',
+                ""Status"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvAuditLots_AuditId"" ON ""InvAuditLots"" (""AuditId"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvAuditSerials"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvAuditSerials"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""AuditId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""InvCodeInit"" TEXT NULL,
+                ""InvCodeActual"" TEXT NULL,
+                ""SerialNo"" TEXT NOT NULL DEFAULT '',
+                ""SerialNoActual"" TEXT NULL,
+                ""ProductLotNo"" TEXT NULL,
+                ""FlagExist"" INTEGER NOT NULL DEFAULT 1,
+                ""IsChecked"" INTEGER NOT NULL DEFAULT 0,
+                ""InventoryAction"" TEXT NOT NULL DEFAULT 'NORMAL',
+                ""Status"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvAuditSerials_AuditId"" ON ""InvAuditSerials"" (""AuditId"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvBalanceLots"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvBalanceLots"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""WarehouseId"" INTEGER NOT NULL,
+                ""InvCode"" TEXT NOT NULL DEFAULT '',
+                ""ProductId"" INTEGER NOT NULL,
+                ""ProductLotNo"" TEXT NOT NULL DEFAULT '',
+                ""QtyTotalOk"" TEXT NOT NULL DEFAULT '0',
+                ""ProductionDate"" TEXT NULL,
+                ""ExpiredDate"" TEXT NULL,
+                ""UpdatedAt"" TEXT NOT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvBalanceLots_Key"" ON ""InvBalanceLots"" (""OrgId"", ""WarehouseId"", ""ProductId"", ""ProductLotNo"", ""InvCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvBalanceSerials"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvBalanceSerials"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""WarehouseId"" INTEGER NOT NULL,
+                ""InvCode"" TEXT NOT NULL DEFAULT '',
+                ""ProductId"" INTEGER NOT NULL,
+                ""SerialNo"" TEXT NOT NULL DEFAULT '',
+                ""ProductLotNo"" TEXT NULL,
+                ""Status"" TEXT NOT NULL DEFAULT 'AVAILABLE',
+                ""UpdatedAt"" TEXT NOT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvBalanceSerials_Key"" ON ""InvBalanceSerials"" (""OrgId"", ""WarehouseId"", ""ProductId"", ""SerialNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvCusReturnLots"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvCusReturnLots"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""CusReturnId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""InvCodeInActual"" TEXT NULL,
+                ""ProductLotNo"" TEXT NOT NULL DEFAULT '',
+                ""Qty"" TEXT NOT NULL DEFAULT '0',
+                ""ProductionDate"" TEXT NULL,
+                ""ExpiredDate"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvCusReturnLots_CusReturnId"" ON ""InvCusReturnLots"" (""CusReturnId"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvCusReturnSerials"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvCusReturnSerials"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""CusReturnId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""InvCodeInActual"" TEXT NULL,
+                ""SerialNo"" TEXT NOT NULL DEFAULT '',
+                ""ProductLotNo"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvCusReturnSerials_CusReturnId"" ON ""InvCusReturnSerials"" (""CusReturnId"")",
+            @"CREATE TABLE IF NOT EXISTS ""SalesOrders"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_SalesOrders"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""OrderNo"" TEXT NOT NULL DEFAULT '',
+                ""OrderNoSys"" TEXT NOT NULL DEFAULT '',
+                ""OrderType"" TEXT NOT NULL DEFAULT 'ORDERSO',
+                ""CustomerCode"" TEXT NULL,
+                ""CustomerName"" TEXT NULL,
+                ""WarehouseId"" INTEGER NULL,
+                ""Status"" INTEGER NOT NULL DEFAULT 1,
+                ""OrderDate"" TEXT NOT NULL,
+                ""Remark"" TEXT NULL,
+                ""CreatedAt"" TEXT NOT NULL,
+                ""CreatedBy"" TEXT NULL,
+                ""UpdatedAt"" TEXT NULL,
+                ""UpdatedBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_SalesOrders_OrgId_OrderNo"" ON ""SalesOrders"" (""OrgId"", ""OrderNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""SalesOrderLines"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_SalesOrderLines"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""SalesOrderId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""UnitCode"" TEXT NULL,
+                ""QtyAppr"" TEXT NOT NULL DEFAULT '0',
+                ""UpSell"" TEXT NOT NULL DEFAULT '0',
+                ""Remark"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_SalesOrderLines_SalesOrderId"" ON ""SalesOrderLines"" (""SalesOrderId"")"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -651,6 +1008,22 @@ public static class Seeder
         Add("DocLines", "StatusDtl", "text"); Add("DocLines", "Remark", "text");
         Add("DocLines", "FlagLot", "boolean NOT NULL DEFAULT false"); Add("DocLines", "FlagSerial", "boolean NOT NULL DEFAULT false");
         Add("DocLines", "SerialNo", "text"); Add("DocLines", "LogLuAt", "timestamp"); Add("DocLines", "LogLuBy", "text"); Add("DocLines", "CodeGuid", "text");
+
+        // ── Wave 3 Postgres Tables ──
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvAudits\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Code\" text NOT NULL DEFAULT '', \"WarehouseId\" integer NOT NULL, \"Status\" integer NOT NULL DEFAULT 0, \"Remark\" text, \"UserCodeCreate\" text, \"UserNameCreate\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text NOT NULL DEFAULT '', \"UpdatedAt\" timestamp, \"UpdatedBy\" text, \"ApprovedAt\" timestamp, \"ApprovedBy\" text, \"FinishedAt\" timestamp, \"FinishedBy\" text, \"CancelledAt\" timestamp, \"CancelledBy\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text, \"PostedInDocCode\" text, \"PostedOutDocCode\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvAudits_OrgId_Code\" ON {S}.\"InvAudits\" (\"OrgId\", \"Code\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvAuditLines\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"AuditId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeInit\" text, \"InvCodeActual\" text, \"QtyInit\" numeric(18,2) NOT NULL DEFAULT 0, \"QtyActual\" numeric(18,2) NOT NULL DEFAULT 0, \"UpAudit\" numeric(18,2) NOT NULL DEFAULT 0, \"ValAudit\" numeric(18,2) NOT NULL DEFAULT 0, \"VatRate\" numeric(18,2) NOT NULL DEFAULT 0, \"UnitCode\" text, \"InventoryAction\" text NOT NULL DEFAULT 'NORMAL', \"FlagExist\" boolean NOT NULL DEFAULT true, \"FlagAudit\" boolean NOT NULL DEFAULT false, \"StatusDtl\" text, \"Remark\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvAuditLots\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"AuditId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeInit\" text, \"InvCodeActual\" text, \"ProductLotNo\" text NOT NULL DEFAULT '', \"ProductLotNoActual\" text, \"QtyInit\" numeric(18,2) NOT NULL DEFAULT 0, \"QtyActual\" numeric(18,2) NOT NULL DEFAULT 0, \"ProductionDate\" timestamp, \"ExpiredDate\" timestamp, \"ValDateExpired\" integer NOT NULL DEFAULT 0, \"FlagExist\" boolean NOT NULL DEFAULT true, \"InventoryAction\" text NOT NULL DEFAULT 'NORMAL', \"Status\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvAuditSerials\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"AuditId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeInit\" text, \"InvCodeActual\" text, \"SerialNo\" text NOT NULL DEFAULT '', \"SerialNoActual\" text, \"ProductLotNo\" text, \"FlagExist\" boolean NOT NULL DEFAULT true, \"IsChecked\" boolean NOT NULL DEFAULT false, \"InventoryAction\" text NOT NULL DEFAULT 'NORMAL', \"Status\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvBalanceLots\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"WarehouseId\" integer NOT NULL, \"InvCode\" text NOT NULL DEFAULT '', \"ProductId\" integer NOT NULL, \"ProductLotNo\" text NOT NULL DEFAULT '', \"QtyTotalOk\" numeric(18,2) NOT NULL DEFAULT 0, \"ProductionDate\" timestamp, \"ExpiredDate\" timestamp, \"UpdatedAt\" timestamp NOT NULL DEFAULT now())");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvBalanceLots_Key\" ON {S}.\"InvBalanceLots\" (\"OrgId\", \"WarehouseId\", \"ProductId\", \"ProductLotNo\", \"InvCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvBalanceSerials\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"WarehouseId\" integer NOT NULL, \"InvCode\" text NOT NULL DEFAULT '', \"ProductId\" integer NOT NULL, \"SerialNo\" text NOT NULL DEFAULT '', \"ProductLotNo\" text, \"Status\" text NOT NULL DEFAULT 'AVAILABLE', \"UpdatedAt\" timestamp NOT NULL DEFAULT now())");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvBalanceSerials_Key\" ON {S}.\"InvBalanceSerials\" (\"OrgId\", \"WarehouseId\", \"ProductId\", \"SerialNo\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvCusReturnLots\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"CusReturnId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeInActual\" text, \"ProductLotNo\" text NOT NULL DEFAULT '', \"Qty\" numeric(18,2) NOT NULL DEFAULT 0, \"ProductionDate\" timestamp, \"ExpiredDate\" timestamp, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvCusReturnSerials\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"CusReturnId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeInActual\" text, \"SerialNo\" text NOT NULL DEFAULT '', \"ProductLotNo\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"SalesOrders\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"OrderNo\" text NOT NULL DEFAULT '', \"OrderNoSys\" text NOT NULL DEFAULT '', \"OrderType\" text NOT NULL DEFAULT 'ORDERSO', \"CustomerCode\" text, \"CustomerName\" text, \"WarehouseId\" integer, \"Status\" integer NOT NULL DEFAULT 1, \"OrderDate\" timestamp NOT NULL DEFAULT now(), \"Remark\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text, \"UpdatedAt\" timestamp, \"UpdatedBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SalesOrders_OrgId_OrderNo\" ON {S}.\"SalesOrders\" (\"OrgId\", \"OrderNo\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"SalesOrderLines\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"SalesOrderId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"UnitCode\" text, \"QtyAppr\" numeric(18,2) NOT NULL DEFAULT 0, \"UpSell\" numeric(18,2) NOT NULL DEFAULT 0, \"Remark\" text)");
 
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
     }

@@ -436,3 +436,249 @@ public class Customer : IOrgOwned
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời gian log cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAVE 3 ENTITIES: Kiểm kê kho (Lô / Serial), Tồn Lô / Serial,
+// Lô / Serial KH trả hàng, và Đơn hàng xuất kho (OrderSummary)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// <summary>
+/// Phiếu kiểm kê kho — port 1:1 <c>InvF_InvAudit</c> (idn.Skycic.Inventory.Common/Models/InvF_InvAudit.cs).
+/// Luồng trạng thái: PENDING → APPROVE (sinh phiếu điều chỉnh tồn kho) → FINISH, hoặc CANCEL.
+/// </summary>
+public class InvAudit : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string Code { get; set; } = "";                       // IF_InvAudNo: Số phiếu kiểm kê
+    public int WarehouseId { get; set; }                         // InvCodeAudit: Kho kiểm kê
+    public InvFormStatus Status { get; set; } = InvFormStatus.Pending; // IF_InvAuditStatus: PENDING/APPROVE/FINISH/CANCEL
+    public string? Remark { get; set; }                          // Remark: Nội dung kiểm kê
+    public string? UserCodeCreate { get; set; }                  // su_UserCode_Create: Mã người tạo
+    public string? UserNameCreate { get; set; }                  // su_UserName_Create: Tên người tạo
+    public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Ngày tạo / kiểm kê
+    public string CreatedBy { get; set; } = "";                  // CreateBy: Người kiểm kê
+    public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
+    public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
+    public DateTime? ApprovedAt { get; set; }                    // ApprDTimeUTC: Thời gian duyệt
+    public string? ApprovedBy { get; set; }                      // ApprBy: Người duyệt
+    public DateTime? FinishedAt { get; set; }                    // FinishDTimeUTC: Thời gian hoàn thành
+    public string? FinishedBy { get; set; }                      // FinishBy: Người hoàn thành
+    public DateTime? CancelledAt { get; set; }                   // CancelDTimeUTC: Thời gian hủy
+    public string? CancelledBy { get; set; }                     // CancelBy: Người hủy
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+    public string? PostedInDocCode { get; set; }                 // Mã StockDoc (In) điều chỉnh tăng tồn khi duyệt
+    public string? PostedOutDocCode { get; set; }                // Mã StockDoc (Out) điều chỉnh giảm tồn khi duyệt
+
+    public Warehouse? Warehouse { get; set; }
+    public List<InvAuditLine> Lines { get; set; } = [];
+    public List<InvAuditLot> Lots { get; set; } = [];
+    public List<InvAuditSerial> Serials { get; set; } = [];
+}
+
+/// <summary>
+/// Chi tiết hàng hóa phiếu kiểm kê — port 1:1 <c>InvF_InvAuditDtl</c>.
+/// </summary>
+public class InvAuditLine : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int AuditId { get; set; }                             // IF_InvAudNo: Khóa phiếu kiểm kê
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa kiểm kê
+    public string? InvCodeInit { get; set; }                     // InvCodeInit: Vị trí lý thuyết
+    public string? InvCodeActual { get; set; }                   // InvCodeActual: Vị trí thực tế
+    public decimal QtyInit { get; set; }                         // QtyInit: Số lượng tồn hệ thống (lý thuyết)
+    public decimal QtyActual { get; set; }                       // QtyActual: Số lượng thực tế kiểm kê
+    public decimal UpAudit { get; set; }                         // UPAudit: Đơn giá kiểm kê
+    public decimal ValAudit { get; set; }                        // ValAudit: Thành tiền (= QtyActual × UPAudit)
+    public decimal VatRate { get; set; }                         // VAT: Thuế suất (%)
+    public string? UnitCode { get; set; }                        // UnitCode: Đơn vị tính
+    public string InventoryAction { get; set; } = "NORMAL";      // InventoryAction: IN / OUT / NORMAL / MOVE
+    public bool FlagExist { get; set; } = true;                  // FlagExist: Tồn tại trong hệ thống
+    public bool FlagAudit { get; set; }                          // FlagAudit: Cờ đã kiểm kê
+    public string? StatusDtl { get; set; }                       // IF_InvAuditStatusDtl: Trạng thái dòng
+    public string? Remark { get; set; }                          // Remark: Ghi chú
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+
+    public InvAudit Audit { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+    public decimal DiffQty => QtyActual - QtyInit;
+}
+
+/// <summary>
+/// Chi tiết Lô kiểm kê — port 1:1 <c>InvF_InvAuditInstLot</c> (<c>LoKiemKe.cshtml</c>).
+/// </summary>
+public class InvAuditLot : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int AuditId { get; set; }                             // IF_InvAudNo: Khóa phiếu kiểm kê
+    public int ProductId { get; set; }                           // ProductCode: Mã hàng hóa
+    public string? InvCodeInit { get; set; }                     // InvCodeInit: Vị trí / kho lý thuyết
+    public string? InvCodeActual { get; set; }                   // InvCodeActual: Vị trí / kho thực tế
+    public string ProductLotNo { get; set; } = "";               // ProductLotNo: Số lô hệ thống
+    public string? ProductLotNoActual { get; set; }              // ProductLotNoActual: Số lô thực tế
+    public decimal QtyInit { get; set; }                         // QtyInit: Số lượng tồn hệ thống
+    public decimal QtyActual { get; set; }                       // QtyActual: Số lượng thực tế kiểm kê
+    public DateTime? ProductionDate { get; set; }                // ProductionDate: Ngày sản xuất
+    public DateTime? ExpiredDate { get; set; }                   // ExpiredDate: Ngày hết hạn
+    public int ValDateExpired { get; set; }                      // ValDateExpired: Số ngày còn hạn
+    public bool FlagExist { get; set; } = true;                  // FlagExist: true=Lô có trên hệ thống, false=Lô phát sinh mới
+    public string InventoryAction { get; set; } = "NORMAL";      // InventoryAction: IN / OUT / NORMAL / MOVE
+    public string? Status { get; set; }                          // IF_InvAuditILStatus: Trạng thái dòng lô
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    public InvAudit Audit { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+    public decimal DiffQty => QtyActual - QtyInit;
+}
+
+/// <summary>
+/// Chi tiết Serial kiểm kê — port 1:1 <c>InvF_InvAuditInstSerial</c> (<c>SerialKiemKe.cshtml</c>).
+/// </summary>
+public class InvAuditSerial : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int AuditId { get; set; }                             // IF_InvAudNo: Khóa phiếu kiểm kê
+    public int ProductId { get; set; }                           // ProductCode: Mã hàng hóa
+    public string? InvCodeInit { get; set; }                     // InvCodeInit: Vị trí lý thuyết
+    public string? InvCodeActual { get; set; }                   // InvCodeActual: Vị trí thực tế
+    public string SerialNo { get; set; } = "";                   // SerialNo: Số Serial hệ thống
+    public string? SerialNoActual { get; set; }                  // SerialNoActual: Số Serial thực tế
+    public string? ProductLotNo { get; set; }                    // ProductLotNo: Mã lô liên quan (nếu có)
+    public bool FlagExist { get; set; } = true;                  // FlagExist: true=Serial có trên hệ thống, false=Serial phát sinh mới
+    public bool IsChecked { get; set; }                          // IsChecked: Đã quét / xác nhận kiểm kê
+    public string InventoryAction { get; set; } = "NORMAL";      // InventoryAction: IN / OUT / NORMAL / MOVE
+    public string? Status { get; set; }                          // IF_InvAuditISStatus: Trạng thái dòng serial
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    public InvAudit Audit { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Tồn kho theo Lô — port 1:1 <c>Inv_InventoryBalanceLot</c>.
+/// </summary>
+public class InvBalanceLot : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int WarehouseId { get; set; }                         // Kho quản lý
+    public string InvCode { get; set; } = "";                    // InvCode: Vị trí kho
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa
+    public string ProductLotNo { get; set; } = "";               // ProductLotNo: Số lô
+    public decimal QtyTotalOk { get; set; }                      // QtyTotalOK: Số lượng tồn khả dụng theo lô
+    public DateTime? ProductionDate { get; set; }                // ProductionDate: Ngày sản xuất
+    public DateTime? ExpiredDate { get; set; }                   // ExpiredDate: Hạn sử dụng
+    public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+    public Warehouse? Warehouse { get; set; }
+    public Product? Product { get; set; }
+}
+
+/// <summary>
+/// Tồn kho theo Serial — port 1:1 <c>Inv_InventoryBalanceSerial</c>.
+/// </summary>
+public class InvBalanceSerial : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int WarehouseId { get; set; }                         // Kho quản lý
+    public string InvCode { get; set; } = "";                    // InvCode: Vị trí kho
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa
+    public string SerialNo { get; set; } = "";                   // SerialNo: Số Serial
+    public string? ProductLotNo { get; set; }                    // ProductLotNo: Số lô
+    public string Status { get; set; } = "AVAILABLE";            // Status: AVAILABLE / OUT / AUDIT
+    public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+    public Warehouse? Warehouse { get; set; }
+    public Product? Product { get; set; }
+}
+
+/// <summary>
+/// Chi tiết Lô hàng khách hàng trả lại — port 1:1 <c>InvF_InventoryCusReturnInstLot</c> (<c>ProductInformation.cshtml</c>).
+/// </summary>
+public class InvCusReturnLot : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int CusReturnId { get; set; }                         // IF_InvCusReturnNo: Khóa phiếu KH trả hàng
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa
+    public string? InvCodeInActual { get; set; }                 // InvCodeInActual: Vị trí nhập
+    public string ProductLotNo { get; set; } = "";               // ProductLotNo: Số lô
+    public decimal Qty { get; set; }                             // Qty: Số lượng trả theo lô
+    public DateTime? ProductionDate { get; set; }                // ProductionDate: Ngày sản xuất
+    public DateTime? ExpiredDate { get; set; }                   // ExpiredDate: Hạn sử dụng
+    public DateTime? LogLuAt { get; set; }
+    public string? LogLuBy { get; set; }
+
+    public InvCusReturn CusReturn { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Chi tiết Serial hàng khách hàng trả lại — port 1:1 <c>InvF_InventoryCusReturnInstSerial</c> (<c>ProductInformation.cshtml</c>).
+/// </summary>
+public class InvCusReturnSerial : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int CusReturnId { get; set; }                         // IF_InvCusReturnNo: Khóa phiếu KH trả hàng
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa
+    public string? InvCodeInActual { get; set; }                 // InvCodeInActual: Vị trí nhập
+    public string SerialNo { get; set; } = "";                   // SerialNo: Số Serial
+    public string? ProductLotNo { get; set; }                    // ProductLotNo: Số lô liên quan
+    public DateTime? LogLuAt { get; set; }
+    public string? LogLuBy { get; set; }
+
+    public InvCusReturn CusReturn { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Đơn hàng bán / Lệnh sửa chữa nguồn xuất kho — port 1:1 <c>Ord_OrderSO</c> &amp; <c>Rpt_OrderSummary_TotalProductForInv</c> (<c>GetProductSearchOrder.cshtml</c>).
+/// </summary>
+public class SalesOrder : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public string OrderNo { get; set; } = "";                    // OrderNo / RefNo: Số đơn hàng
+    public string OrderNoSys { get; set; } = "";                 // OrderNoSys / RefNoSys: Số đơn hàng hệ thống
+    public string OrderType { get; set; } = "ORDERSO";           // OrderType / RefType: ORDERSO / ORDERDL / RO / SHIPORDER
+    public string? CustomerCode { get; set; }                    // CustomerCodeSys / CustomerCode: Mã khách hàng
+    public string? CustomerName { get; set; }                    // CustomerName: Tên khách hàng
+    public int? WarehouseId { get; set; }                        // Kho dự kiến xuất
+    public InvFormStatus Status { get; set; } = InvFormStatus.Approve; // Trạng thái đơn (APPROVE = sẵn sàng xuất)
+    public DateTime OrderDate { get; set; } = DateTime.Now;
+    public string? Remark { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public string? CreatedBy { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
+
+    public Warehouse? Warehouse { get; set; }
+    public List<SalesOrderLine> Lines { get; set; } = [];
+}
+
+/// <summary>
+/// Chi tiết hàng hóa trên đơn hàng — nguồn tính SL đặt / đã xuất / còn lại cho <c>GetProductSearchOrder.cshtml</c>.
+/// </summary>
+public class SalesOrderLine : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int SalesOrderId { get; set; }
+    public int ProductId { get; set; }
+    public string? UnitCode { get; set; }                        // UnitCode: Đơn vị tính
+    public decimal QtyAppr { get; set; }                         // QtyAppr: Số lượng yêu cầu / duyệt trên đơn
+    public decimal UpSell { get; set; }                          // UPSell: Đơn giá bán
+    public string? Remark { get; set; }
+
+    public SalesOrder SalesOrder { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}

@@ -390,7 +390,7 @@ public class Wave1And2Tests
                 [new StockDocLine { ProductId = p1, Quantity = 5, UnitPrice = 100_000m }], "kien");
             var delInUse = await w2.DeleteProductsAsync([p1], "kien");
             Assert.False(delInUse.Ok);
-            Assert.Equal("ErridnInventory.Mst_Product_Delete_InUse", delInUse.ErrCode);
+            Assert.Equal("ErridnInventory.Mst_Product_Delete_InvalidDTimeUsed", delInUse.ErrCode);
 
             var delFree = await w2.DeleteProductsAsync([created.Id], "kien");
             Assert.True(delFree.Ok);

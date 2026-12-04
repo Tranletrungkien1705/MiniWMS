@@ -1,0 +1,183 @@
+@model InvAudit
+@{
+    ViewData["Title"] = Model.Id > 0 ? $"Kiểm kê Lô {Model.Code}" : "Kiểm kê Lô (LoKiemKe)";
+    var allAudits = ViewBag.AllAudits as List<InvAudit> ?? [];
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    var prods = ViewBag.Products as List<Product> ?? [];
+    var lots = ViewBag.Lots as List<InvAuditLot> ?? [];
+    int? filterProdId = ViewBag.ProductId as int?;
+    string? lotNo = ViewBag.LotNo;
+    DateTime? expFrom = ViewBag.ExpFrom as DateTime?;
+    DateTime? expTo = ViewBag.ExpTo as DateTime?;
+    var viewOnly = (ViewBag.ViewOnly as string) == "1";
+    var (st, scss) = Ui.InvFormStatusBadge(Model.Status);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Kiểm kê Lô hàng (port 1:1 LoKiemKe.cshtml — InvF_InvAuditInstLot)</h1>
+        <div class="small text-muted">
+            Trạng thái: <span class="badge bg-@scss">@st</span>
+            @if (Model.Id > 0)
+            {
+                <span class="ms-2">Phiếu: <b>@Model.Code</b> · Kho: <b>@Model.Warehouse?.Code — @Model.Warehouse?.Name</b></span>
+                @if (!string.IsNullOrEmpty(Model.PostedInDocCode)) { <span class="ms-2 badge bg-success">Nhập ĐC: @Model.PostedInDocCode</span> }
+                @if (!string.IsNullOrEmpty(Model.PostedOutDocCode)) { <span class="ms-2 badge bg-warning text-dark">Xuất ĐC: @Model.PostedOutDocCode</span> }
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <select class="form-select form-select-sm" style="width:200px" onchange="if(this.value) location.href='/InvAudit/LoKiemKe/'+this.value">
+            <option value="">-- Chọn phiếu kiểm kê --</option>
+            @foreach (var a in allAudits) { <option value="@a.Id" selected="@(a.Id == Model.Id)">@a.Code (@a.Status)</option> }
+        </select>
+        @if (Model.Id > 0)
+        {
+            <a href="/InvAudit/SerialKiemKe/@Model.Id" class="btn btn-outline-dark btn-sm">Kiểm kê Serial</a>
+            <a href="/InvAudit/LoKiemKe/@Model.Id?viewonly=@(viewOnly ? "0" : "1")" class="btn btn-outline-secondary btn-sm">@(viewOnly ? "Mở chế độ sửa" : "Chế độ chỉ xem")</a>
+        }
+        <a href="/InvAudit" class="btn btn-outline-secondary btn-sm">Danh sách KK</a>
+    </div>
+</div>
+
+@if (Model.Id <= 0)
+{
+    <div class="alert alert-info">Chưa có phiếu kiểm kê. <a href="/InvAudit">Tạo phiếu kiểm kê mới</a>.</div>
+}
+else
+{
+    <!-- Bộ lọc LoKiemKe -->
+    <div class="card mb-3"><div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="viewonly" value="@(viewOnly ? "1" : "0")" />
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Hàng hóa (=)</label>
+                <select name="productId" class="form-select form-select-sm">
+                    <option value="">-- Tất cả hàng hóa --</option>
+                    @foreach (var p in prods) { <option value="@p.Id" selected="@(filterProdId == p.Id)">@p.Code — @p.Name</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Số lô (LIKE)</label>
+                <input name="lotNo" value="@lotNo" class="form-control form-control-sm" placeholder="Nhập số lô..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">HSD từ</label>
+                <input type="date" name="expFrom" value="@(expFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">HSD đến</label>
+                <input type="date" name="expTo" value="@(expTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2"><button class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i> Lọc Lô</button></div>
+        </form>
+    </div></div>
+
+    <!-- Form thêm mới / cập nhật Lô thực tế -->
+    @if (!viewOnly)
+    {
+        <div class="card mb-3 border-primary"><div class="card-body">
+            <h6 class="fw-bold text-primary mb-2"><i class="bi bi-plus-circle me-1"></i>Cập nhật thực tế / Thêm mới Lô (InvF_InvAuditInstLot)</h6>
+            <form asp-action="UpsertLot" method="post" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="auditId" value="@Model.Id" />
+                <input type="hidden" name="viewonly" value="0" />
+                <input type="hidden" name="input.Id" id="lotEditId" value="0" />
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Hàng hóa <span class="text-danger">*</span></label>
+                    <select name="productId" id="lotProdId" class="form-select form-select-sm" required>
+                        @foreach (var p in prods) { <option value="@p.Id" selected="@(filterProdId == p.Id)">@p.Code — @p.Name</option> }
+                    </select>
+                </div>
+                <div class="col-md-2"><label class="form-label small mb-1">Số lô thực tế <span class="text-danger">*</span></label><input name="input.ProductLotNoActual" id="lotNoActual" class="form-control form-control-sm" required placeholder="LOT-..." /></div>
+                <div class="col-md-1"><label class="form-label small mb-1">SL thực tế</label><input type="number" step="1" min="0" name="input.QtyActual" id="lotQtyActual" value="0" class="form-control form-control-sm text-end" required /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">Vị trí thực tế</label><input name="input.InvCodeActual" id="lotInvActual" value="@(Model.Warehouse?.Code ?? "KHO-HN")-A1" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">NSX</label><input type="date" name="input.ProductionDate" id="lotProdDate" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">HSD</label><input type="date" name="input.ExpiredDate" id="lotExpDate" class="form-control form-control-sm" /></div>
+                <div class="col-12 text-end"><button class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Cập nhật thực tế</button></div>
+            </form>
+        </div></div>
+    }
+
+    <!-- Bảng đối chiếu Tồn kho vs Thực tế -->
+    <div class="card"><div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th rowspan="2" class="text-center align-middle" style="width:65px">Thao tác</th>
+                    <th rowspan="2" class="align-middle">Mã / Tên hàng</th>
+                    <th colspan="3" class="text-center bg-light">Tồn kho hệ thống</th>
+                    <th colspan="3" class="text-center bg-info-subtle">Thực tế kiểm kê</th>
+                    <th rowspan="2" class="text-end align-middle">Chênh lệch</th>
+                    <th rowspan="2" class="align-middle">Hạn dùng</th>
+                    <th rowspan="2" class="text-center align-middle">Hành động</th>
+                </tr>
+                <tr>
+                    <th>Số lô HT</th><th class="text-end">SL HT</th><th>Vị trí HT</th>
+                    <th>Số lô TT</th><th class="text-end">SL TT</th><th>Vị trí TT</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var l in lots)
+            {
+                var diffCss = l.DiffQty > 0 ? "text-success" : (l.DiffQty < 0 ? "text-danger" : "text-muted");
+                var actCss = l.InventoryAction switch { "IN" => "success", "OUT" => "danger", "MOVE" => "warning text-dark", _ => "secondary" };
+                <tr>
+                    <td class="text-center text-nowrap">
+                        @if (!viewOnly)
+                        {
+                            <button type="button" class="btn btn-link text-primary p-0 me-1" title="Sửa nhanh"
+                                onclick="fillLotForm(@l.Id, @l.ProductId, '@(l.ProductLotNoActual ?? l.ProductLotNo)', @l.QtyActual.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(l.InvCodeActual ?? l.InvCodeInit ?? "")', '@(l.ProductionDate?.ToString("yyyy-MM-dd") ?? "")', '@(l.ExpiredDate?.ToString("yyyy-MM-dd") ?? "")')"><i class="bi bi-pencil-square"></i></button>
+                            <form asp-action="DeleteLot" method="post" class="d-inline">@Html.AntiForgeryToken()
+                                <input type="hidden" name="auditId" value="@Model.Id" /><input type="hidden" name="lotId" value="@l.Id" /><input type="hidden" name="productId" value="@filterProdId" />
+                                <button class="btn btn-link text-danger p-0" title="Xóa / Reset về 0"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
+                        else { <span class="text-muted">·</span> }
+                    </td>
+                    <td><div class="fw-bold">@l.Product?.Code</div><div class="text-muted">@l.Product?.Name</div></td>
+                    <td>@(l.FlagExist ? l.ProductLotNo : "— (Mới)")</td>
+                    <td class="text-end">@l.QtyInit.ToString("0.##")</td>
+                    <td><code>@l.InvCodeInit</code></td>
+                    <td class="fw-semibold text-primary">@(string.IsNullOrEmpty(l.ProductLotNoActual) ? "—" : l.ProductLotNoActual)</td>
+                    <td class="text-end fw-bold">@l.QtyActual.ToString("0.##")</td>
+                    <td><code>@l.InvCodeActual</code></td>
+                    <td class="text-end fw-bold @diffCss">@(l.DiffQty > 0 ? "+" : "")@l.DiffQty.ToString("0.##")</td>
+                    <td>@(l.ExpiredDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                    <td class="text-center"><span class="badge bg-@actCss">@l.InventoryAction</span></td>
+                </tr>
+            }
+            @if (lots.Count == 0) { <tr><td colspan="11" class="text-center text-muted py-4">Chưa có dòng Lô kiểm kê.</td></tr> }
+            </tbody>
+        </table>
+
+        <div class="d-flex gap-2 mt-3">
+            @if (Model.Status == InvFormStatus.Pending)
+            {
+                <form asp-action="Approve" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="LoKiemKe" />
+                    <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Duyệt kiểm kê (APPROVE — Cân bằng tồn)</button></form>
+                <form asp-action="Cancel" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="LoKiemKe" />
+                    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Hủy (CANCEL)</button></form>
+            }
+            else if (Model.Status == InvFormStatus.Approve)
+            {
+                <form asp-action="Finish" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="LoKiemKe" />
+                    <button class="btn btn-primary btn-sm"><i class="bi bi-flag-fill me-1"></i>Hoàn tất (FINISH)</button></form>
+            }
+        </div>
+    </div></div>
+}
+
+@section Scripts {
+<script>
+    function fillLotForm(id, prodId, lotNo, qty, inv, pdate, edate) {
+        document.getElementById('lotEditId').value = id;
+        document.getElementById('lotProdId').value = prodId;
+        document.getElementById('lotNoActual').value = lotNo;
+        document.getElementById('lotQtyActual').value = qty;
+        document.getElementById('lotInvActual').value = inv;
+        document.getElementById('lotProdDate').value = pdate;
+        document.getElementById('lotExpDate').value = edate;
+    }
+</script>
+}

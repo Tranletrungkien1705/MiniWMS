@@ -8,7 +8,7 @@ namespace MiniWMS.Controllers;
 // MVC WAVE 2.1: KHÁCH HÀNG TRẢ HÀNG — Load_Table_InvF_InventoryCusReturnDtl
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvCusReturnController(IWave2Service w2, IInvOperationsService inv, IWmsService wms) : Controller
+public class InvCusReturnController(IWave2Service w2, IInvOperationsService inv, IWmsService wms, IWave3Service w3) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -115,6 +115,72 @@ public class InvCusReturnController(IWave2Service w2, IInvOperationsService inv,
         var r = await w2.CancelCusReturnAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // ── Wave 3 Màn 2: ProductInformation (Chi tiết hàng hóa + Lô / Serial KH trả hàng) ──
+
+    /// <summary>Màn 2 Wave 3: Chi tiết hàng hóa &amp; Lô/Serial KH trả hàng (port 1:1 ProductInformation.cshtml — InvF_InventoryCusReturnDtl).</summary>
+    public async Task<IActionResult> ProductInformation(int? id, int? productId, string? pq)
+    {
+        await FillViewBagsAsync(pq);
+        InvCusReturn doc;
+        if (id.HasValue && id.Value > 0)
+            doc = await w2.GetCusReturnAsync(id.Value) ?? new InvCusReturn { InvInType = "CUSTOMERRETURN", RefType = "STOCKOUT" };
+        else if ((await w2.ListCusReturnsAsync(null, null, null)).FirstOrDefault() is { } first)
+            doc = await w2.GetCusReturnAsync(first.Id) ?? new InvCusReturn { InvInType = "CUSTOMERRETURN", RefType = "STOCKOUT" };
+        else
+            doc = new InvCusReturn { InvInType = "CUSTOMERRETURN", RefType = "STOCKOUT" };
+
+        ViewBag.ProductId = productId;
+        ViewBag.Lots = doc.Id > 0 ? await w3.GetCusReturnLotsAsync(doc.Id, productId) : new List<InvCusReturnLot>();
+        ViewBag.Serials = doc.Id > 0 ? await w3.GetCusReturnSerialsAsync(doc.Id, productId) : new List<InvCusReturnSerial>();
+        return View(doc);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveLot(int cusReturnId, InvCusReturnLot input)
+    {
+        try
+        {
+            var saved = await w3.SaveCusReturnLotAsync(cusReturnId, input, Actor());
+            TempData["Success"] = $"Đã lưu lô trả hàng {saved.ProductLotNo} (SL {saved.Qty:0.##}).";
+        }
+        catch (SkycicBizException ex)
+        {
+            TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}";
+        }
+        return RedirectToAction(nameof(ProductInformation), new { id = cusReturnId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLot(int cusReturnId, int lotId)
+    {
+        var r = await w3.DeleteCusReturnLotAsync(cusReturnId, lotId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(ProductInformation), new { id = cusReturnId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSerial(int cusReturnId, InvCusReturnSerial input)
+    {
+        try
+        {
+            var saved = await w3.SaveCusReturnSerialAsync(cusReturnId, input, Actor());
+            TempData["Success"] = $"Đã thêm Serial trả hàng {saved.SerialNo}.";
+        }
+        catch (SkycicBizException ex)
+        {
+            TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}";
+        }
+        return RedirectToAction(nameof(ProductInformation), new { id = cusReturnId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSerial(int cusReturnId, int serialId)
+    {
+        var r = await w3.DeleteCusReturnSerialAsync(cusReturnId, serialId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(ProductInformation), new { id = cusReturnId });
     }
 }
 

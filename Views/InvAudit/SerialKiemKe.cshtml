@@ -1,0 +1,154 @@
+@model InvAudit
+@{
+    ViewData["Title"] = Model.Id > 0 ? $"Kiểm kê Serial {Model.Code}" : "Kiểm kê Serial (SerialKiemKe)";
+    var allAudits = ViewBag.AllAudits as List<InvAudit> ?? [];
+    var prods = ViewBag.Products as List<Product> ?? [];
+    var serials = ViewBag.Serials as List<InvAuditSerial> ?? [];
+    int? filterProdId = ViewBag.ProductId as int?;
+    string? q = ViewBag.Q;
+    var viewOnly = (ViewBag.ViewOnly as string) == "1";
+    var (st, scss) = Ui.InvFormStatusBadge(Model.Status);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Kiểm kê Serial hàng hóa (port 1:1 SerialKiemKe.cshtml — InvF_InvAuditInstSerial)</h1>
+        <div class="small text-muted">
+            Trạng thái: <span class="badge bg-@scss">@st</span>
+            @if (Model.Id > 0)
+            {
+                <span class="ms-2">Phiếu: <b>@Model.Code</b> · Kho: <b>@Model.Warehouse?.Code — @Model.Warehouse?.Name</b></span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <select class="form-select form-select-sm" style="width:200px" onchange="if(this.value) location.href='/InvAudit/SerialKiemKe/'+this.value">
+            <option value="">-- Chọn phiếu kiểm kê --</option>
+            @foreach (var a in allAudits) { <option value="@a.Id" selected="@(a.Id == Model.Id)">@a.Code (@a.Status)</option> }
+        </select>
+        @if (Model.Id > 0)
+        {
+            <a href="/InvAudit/LoKiemKe/@Model.Id" class="btn btn-outline-primary btn-sm">Kiểm kê Lô</a>
+            <a href="/InvAudit/SerialKiemKe/@Model.Id?viewonly=@(viewOnly ? "0" : "1")" class="btn btn-outline-secondary btn-sm">@(viewOnly ? "Mở chế độ sửa" : "Chế độ chỉ xem")</a>
+        }
+        <a href="/InvAudit" class="btn btn-outline-secondary btn-sm">Danh sách KK</a>
+    </div>
+</div>
+
+@if (Model.Id <= 0)
+{
+    <div class="alert alert-info">Chưa có phiếu kiểm kê. <a href="/InvAudit">Tạo phiếu kiểm kê mới</a>.</div>
+}
+else
+{
+    <!-- Bộ lọc SerialKiemKe -->
+    <div class="card mb-3"><div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="viewonly" value="@(viewOnly ? "1" : "0")" />
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Hàng hóa (=)</label>
+                <select name="productId" class="form-select form-select-sm">
+                    <option value="">-- Tất cả hàng hóa --</option>
+                    @foreach (var p in prods) { <option value="@p.Id" selected="@(filterProdId == p.Id)">@p.Code — @p.Name</option> }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Số Serial (LIKE)</label>
+                <input name="q" value="@q" class="form-control form-control-sm" placeholder="Nhập số Serial..." />
+            </div>
+            <div class="col-md-2"><button class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i> Tìm Serial</button></div>
+        </form>
+    </div></div>
+
+    <!-- Quét / Thêm Serial kiểm kê -->
+    @if (!viewOnly)
+    {
+        <div class="card mb-3 border-dark"><div class="card-body">
+            <h6 class="fw-bold mb-2"><i class="bi bi-upc-scan me-1"></i>Quét / Xác nhận Serial thực tế (InvF_InvAuditInstSerial)</h6>
+            <form asp-action="ScanSerial" method="post" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="auditId" value="@Model.Id" />
+                <input type="hidden" name="viewonly" value="0" />
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Hàng hóa <span class="text-danger">*</span></label>
+                    <select name="productId" class="form-select form-select-sm" required>
+                        @foreach (var p in prods) { <option value="@p.Id" selected="@(filterProdId == p.Id)">@p.Code — @p.Name</option> }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Số Serial quét / thực tế <span class="text-danger">*</span></label>
+                    <input name="serialNo" class="form-control form-control-sm" required placeholder="SN-..." autofocus />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Vị trí thực tế</label>
+                    <input name="invCodeActual" value="@(Model.Warehouse?.Code ?? "KHO-HN")-A1" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-dark btn-sm w-100"><i class="bi bi-upc-scan me-1"></i>Quét Serial</button>
+                </div>
+            </form>
+        </div></div>
+    }
+
+    <!-- Bảng đối chiếu Serial Tồn kho vs Thực tế -->
+    <div class="card"><div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th rowspan="2" class="text-center align-middle" style="width:55px">Thao tác</th>
+                    <th rowspan="2" class="align-middle">Mã / Tên hàng</th>
+                    <th colspan="2" class="text-center bg-light">Tồn kho hệ thống</th>
+                    <th colspan="2" class="text-center bg-info-subtle">Thực tế kiểm kê</th>
+                    <th rowspan="2" class="text-center align-middle">Đã kiểm kê</th>
+                    <th rowspan="2" class="text-center align-middle">Kết quả</th>
+                </tr>
+                <tr>
+                    <th>Số Serial HT</th><th>Vị trí HT</th>
+                    <th>Số Serial TT</th><th>Vị trí TT</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var s in serials)
+            {
+                var actCss = s.InventoryAction switch { "IN" => "success", "OUT" => "danger", "MOVE" => "warning text-dark", _ => "secondary" };
+                <tr>
+                    <td class="text-center">
+                        @if (!viewOnly)
+                        {
+                            <form asp-action="DeleteSerial" method="post" class="d-inline">@Html.AntiForgeryToken()
+                                <input type="hidden" name="auditId" value="@Model.Id" /><input type="hidden" name="serialId" value="@s.Id" /><input type="hidden" name="productId" value="@filterProdId" />
+                                <button class="btn btn-link text-danger p-0" title="Xóa / Đánh dấu thiếu"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
+                        else { <span class="text-muted">·</span> }
+                    </td>
+                    <td><div class="fw-bold">@s.Product?.Code</div><div class="text-muted">@s.Product?.Name</div></td>
+                    <td><code>@(s.FlagExist ? s.SerialNo : "— (Mới)")</code></td>
+                    <td><code>@s.InvCodeInit</code></td>
+                    <td><code class="text-primary">@(string.IsNullOrEmpty(s.SerialNoActual) ? "—" : s.SerialNoActual)</code></td>
+                    <td><code>@s.InvCodeActual</code></td>
+                    <td class="text-center">
+                        @if (s.IsChecked) { <span class="badge bg-success"><i class="bi bi-check-lg"></i> Đã kiểm</span> }
+                        else { <span class="badge bg-light text-dark border">Chưa quét</span> }
+                    </td>
+                    <td class="text-center"><span class="badge bg-@actCss">@s.InventoryAction</span></td>
+                </tr>
+            }
+            @if (serials.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có dòng Serial kiểm kê.</td></tr> }
+            </tbody>
+        </table>
+
+        <div class="d-flex gap-2 mt-3">
+            @if (Model.Status == InvFormStatus.Pending)
+            {
+                <form asp-action="Approve" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="SerialKiemKe" />
+                    <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Xác nhận &amp; Duyệt (APPROVE)</button></form>
+            }
+            else if (Model.Status == InvFormStatus.Approve)
+            {
+                <form asp-action="Finish" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="SerialKiemKe" />
+                    <button class="btn btn-primary btn-sm"><i class="bi bi-flag-fill me-1"></i>Hoàn tất (FINISH)</button></form>
+            }
+        </div>
+    </div></div>
+}

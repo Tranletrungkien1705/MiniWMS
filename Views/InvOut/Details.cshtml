@@ -93,9 +93,12 @@
                     <option value="">--</option>
                     <option value="ORDERDL" selected="@(Model.RefType == "ORDERDL")">ORDERDL</option>
                     <option value="ORDERSO" selected="@(Model.RefType == "ORDERSO")">ORDERSO</option>
+                    <option value="ORDERSR" selected="@(Model.RefType == "ORDERSR")">ORDERSR</option>
                     <option value="RO" selected="@(Model.RefType == "RO")">RO (Báo giá/Sửa chữa)</option>
                     <option value="INVOUT" selected="@(Model.RefType == "INVOUT")">INVOUT</option>
                     <option value="ADJUST" selected="@(Model.RefType == "ADJUST")">ADJUST</option>
+                    <option value="SHIPORDER" selected="@(Model.RefType == "SHIPORDER")">SHIPORDER</option>
+                    <option value="ROPARTOS" selected="@(Model.RefType == "ROPARTOS")">ROPARTOS</option>
                 </select>
             </div>
             <div class="col-md-3">
@@ -199,6 +202,7 @@
             <form asp-action="AddLine" method="post" class="row g-2 align-items-end border-top pt-2">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="docId" value="@Model.Id" />
+                <input type="hidden" name="upInv" id="outUpInv" value="0" />
                 <div class="col-md-3">
                     <label class="form-label small fw-semibold mb-1">Hàng hóa <span class="text-danger">*</span></label>
                     <select name="productId" id="selProdOut" class="form-select form-select-sm" required onchange="onPickProdOut(this)">
@@ -387,6 +391,7 @@
         var opt = sel.options[sel.selectedIndex];
         if (!opt) return;
         document.getElementById('outPrice').value = parseFloat(opt.getAttribute('data-sale') || '0');
+        document.getElementById('outUpInv').value = parseFloat(opt.getAttribute('data-cost') || '0');
         document.getElementById('outUnit').value = opt.getAttribute('data-uom') || 'cái';
         document.getElementById('outStkView').textContent = opt.getAttribute('data-stk') || '0';
         document.getElementById('outCostView').textContent = parseFloat(opt.getAttribute('data-cost') || '0').toLocaleString('vi-VN');

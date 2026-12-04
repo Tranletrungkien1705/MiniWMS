@@ -151,6 +151,24 @@
             </tbody>
         </table>
     </div>
+    @{
+        string PrdPageUrl(int pg) => $"?Q={Uri.EscapeDataString(f.Q ?? "")}&ProductGrpCode={Uri.EscapeDataString(f.ProductGrpCode ?? "")}&BrandCode={Uri.EscapeDataString(f.BrandCode ?? "")}&FlagActive={f.FlagActive}&ProductType={Uri.EscapeDataString(f.ProductType ?? "")}&PageSize={Model.PageSize}&Page={pg}";
+    }
+    <nav class="d-flex justify-content-between align-items-center mt-3 small">
+        <span class="text-muted">Trang <b>@Model.Page</b>/@Model.PageCount · Tổng <b>@Model.TotalCount</b></span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@(Model.Page > 1 ? PrdPageUrl(Model.Page - 1) : "#")">Trước</a>
+            </li>
+            @for (int pg = 1; pg <= Model.PageCount; pg++)
+            {
+                <li class="page-item @(pg == Model.Page ? "active" : "")"><a class="page-link" href="@PrdPageUrl(pg)">@pg</a></li>
+            }
+            <li class="page-item @(Model.Page >= Model.PageCount ? "disabled" : "")">
+                <a class="page-link" href="@(Model.Page < Model.PageCount ? PrdPageUrl(Model.Page + 1) : "#")">Sau</a>
+            </li>
+        </ul>
+    </nav>
 </div></div>
 
 @section Scripts {
