@@ -8,7 +8,7 @@ namespace MiniWMS.Controllers;
 // MVC WAVE 3 (Màn 3 & 5): KIỂM KÊ KHO — LoKiemKe & SerialKiemKe
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvAuditController(IWave3Service w3, IWmsService wms) : Controller
+public class InvAuditController(IWave3Service w3, IWmsService wms, IWave4Service w4) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -17,6 +17,82 @@ public class InvAuditController(IWave3Service w3, IWmsService wms) : Controller
         ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
         ViewBag.Warehouses = await wms.WarehousesAsync();
         return View(await w3.ListAuditsAsync(q, status, warehouseId));
+    }
+
+    /// <summary>Màn 1 Wave 4: Quản lý phiếu kiểm kê (port 1:1 Audit.cshtml — InvF_InvAudit).</summary>
+    public async Task<IActionResult> Audit([FromQuery] AuditSearchFilter filter)
+    {
+        ViewBag.Filter = filter;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        return View(await w4.SearchAuditsPagedAsync(filter));
+    }
+
+    /// <summary>Màn 2 Wave 4: Thực hiện kiểm kê & Đã kiểm FlagAudit (port 1:1 Action.cshtml — InvF_InvAuditDtl).</summary>
+    public async Task<IActionResult> Action(int? id, string? viewonly)
+    {
+        var allAudits = await w3.ListAuditsAsync(null, null, null);
+        var audit = id.HasValue && id.Value > 0
+            ? (await w3.GetAuditAsync(id.Value) ?? new InvAudit())
+            : (allAudits.FirstOrDefault(a => a.Status == InvFormStatus.Approve || a.Status == InvFormStatus.Pending) is { } active
+                ? (await w3.GetAuditAsync(active.Id) ?? new InvAudit())
+                : (allAudits.FirstOrDefault() is { } first ? (await w3.GetAuditAsync(first.Id) ?? new InvAudit()) : new InvAudit()));
+        var isViewOnly = viewonly == "1" || audit.Status == InvFormStatus.Finish || audit.Status == InvFormStatus.Cancel;
+        ViewBag.AllAudits = allAudits;
+        ViewBag.Products = await wms.ProductsAsync();
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.ViewOnly = isViewOnly ? "1" : "0";
+        return View(audit);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ExecuteAction(int auditId, int[]? lineId, int[]? productId, string[]? invCodeActual, decimal[]? qtyActual, bool[]? flagAudit)
+    {
+        var inputs = new List<AuditActionLineInput>();
+        for (int i = 0; i < (lineId?.Length ?? 0); i++)
+        {
+            inputs.Add(new AuditActionLineInput
+            {
+                LineId = lineId![i],
+                ProductId = productId != null && i < productId.Length ? productId[i] : 0,
+                InvCodeActual = invCodeActual != null && i < invCodeActual.Length ? invCodeActual[i] : null,
+                QtyActual = qtyActual != null && i < qtyActual.Length ? qtyActual[i] : 0m,
+                FlagAudit = flagAudit != null && i < flagAudit.Length && flagAudit[i]
+            });
+        }
+        var r = await w4.ExecuteAuditActionAsync(auditId, inputs, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Action), new { id = auditId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddActionLine(int auditId, int productId, string? productCode, decimal qtyActual, string? invCodeActual)
+    {
+        try
+        {
+            var saved = await w4.AddOrUpdateAuditLineAsync(auditId, new AuditActionLineInput
+            {
+                ProductId = productId,
+                ProductCode = productCode,
+                QtyActual = qtyActual,
+                InvCodeActual = invCodeActual,
+                FlagAudit = true,
+                IsScanAdd = !string.IsNullOrWhiteSpace(productCode)
+            }, Actor());
+            TempData["Success"] = $"Đã thêm/cập nhật kiểm kê hàng {saved.Product?.Code} (SL thực tế {saved.QtyActual}).";
+        }
+        catch (SkycicBizException ex)
+        {
+            TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}";
+        }
+        return RedirectToAction(nameof(Action), new { id = auditId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteActionLine(int auditId, int lineId)
+    {
+        var r = await w4.DeleteAuditLineAsync(auditId, lineId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Action), new { id = auditId });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -43,7 +119,7 @@ public class InvAuditController(IWave3Service w3, IWmsService wms) : Controller
             ? (await w3.GetAuditAsync(id.Value) ?? new InvAudit())
             : (allAudits.FirstOrDefault() is { } first ? (await w3.GetAuditAsync(first.Id) ?? new InvAudit()) : new InvAudit());
 
-        var isViewOnly = viewonly == "1" || audit.Status != InvFormStatus.Pending;
+        var isViewOnly = viewonly == "1" || audit.Status == InvFormStatus.Finish || audit.Status == InvFormStatus.Cancel;
         ViewBag.AllAudits = allAudits;
         ViewBag.Warehouses = await wms.WarehousesAsync();
         ViewBag.Products = await wms.ProductsAsync();
@@ -88,7 +164,7 @@ public class InvAuditController(IWave3Service w3, IWmsService wms) : Controller
             ? (await w3.GetAuditAsync(id.Value) ?? new InvAudit())
             : (allAudits.FirstOrDefault() is { } first ? (await w3.GetAuditAsync(first.Id) ?? new InvAudit()) : new InvAudit());
 
-        var isViewOnly = viewonly == "1" || audit.Status != InvFormStatus.Pending;
+        var isViewOnly = viewonly == "1" || audit.Status == InvFormStatus.Finish || audit.Status == InvFormStatus.Cancel;
         ViewBag.AllAudits = allAudits;
         ViewBag.Warehouses = await wms.WarehousesAsync();
         ViewBag.Products = await wms.ProductsAsync();
@@ -129,7 +205,13 @@ public class InvAuditController(IWave3Service w3, IWmsService wms) : Controller
     {
         var r = await w3.ApproveAuditAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(returnTo == "SerialKiemKe" ? nameof(SerialKiemKe) : nameof(LoKiemKe), new { id });
+        return returnTo switch
+        {
+            "SerialKiemKe" => RedirectToAction(nameof(SerialKiemKe), new { id }),
+            "Audit" => RedirectToAction(nameof(Audit)),
+            "Action" => RedirectToAction(nameof(Action), new { id }),
+            _ => RedirectToAction(nameof(LoKiemKe), new { id })
+        };
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -137,7 +219,13 @@ public class InvAuditController(IWave3Service w3, IWmsService wms) : Controller
     {
         var r = await w3.FinishAuditAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(returnTo == "SerialKiemKe" ? nameof(SerialKiemKe) : nameof(LoKiemKe), new { id });
+        return returnTo switch
+        {
+            "SerialKiemKe" => RedirectToAction(nameof(SerialKiemKe), new { id }),
+            "Audit" => RedirectToAction(nameof(Audit)),
+            "Action" => RedirectToAction(nameof(Action), new { id }),
+            _ => RedirectToAction(nameof(LoKiemKe), new { id })
+        };
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -145,7 +233,13 @@ public class InvAuditController(IWave3Service w3, IWmsService wms) : Controller
     {
         var r = await w3.CancelAuditAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(returnTo == "SerialKiemKe" ? nameof(SerialKiemKe) : nameof(LoKiemKe), new { id });
+        return returnTo switch
+        {
+            "SerialKiemKe" => RedirectToAction(nameof(SerialKiemKe), new { id }),
+            "Audit" => RedirectToAction(nameof(Audit)),
+            "Action" => RedirectToAction(nameof(Action), new { id }),
+            _ => RedirectToAction(nameof(LoKiemKe), new { id })
+        };
     }
 }
 
@@ -303,7 +397,7 @@ public class Wave3ApiController(IWave3Service w3, IWmsService wms) : ControllerB
     {
         var a = await w3.GetAuditAsync(id);
         return a == null
-            ? NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InvAudit_NotFound", error = "Không tìm thấy phiếu kiểm kê." })
+            ? NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound", error = "Không tìm thấy phiếu kiểm kê." })
             : Ok(MapAuditDetail(a));
     }
 
@@ -348,7 +442,7 @@ public class Wave3ApiController(IWave3Service w3, IWmsService wms) : ControllerB
         try
         {
             var current = (await w3.GetAuditLotsAsync(id, null, null, null, null)).FirstOrDefault(x => x.Id == lotId);
-            if (current == null) return NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InvAuditInstLot_NotFound", error = "Không tìm thấy dòng lô." });
+            if (current == null) return NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InvAudit_SaveX_InvAuditInstLotNotFound", error = "Không tìm thấy dòng lô." });
             var saved = await w3.UpsertAuditLotAsync(id, current.ProductId, new InvAuditLotInput
             {
                 Id = lotId,
@@ -433,18 +527,22 @@ public class Wave3ApiController(IWave3Service w3, IWmsService wms) : ControllerB
         return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
     }
 
-    // ── Màn 6: ExportCross (Phiếu xuất chéo) ──
+    // ── Màn 6: ExportCross (Phiếu xuất chéo — 1:1 InvF_InventoryOut_SaveAndAppr_CheoX_New20231208) ──
 
     [HttpGet("inv-out/export-cross")]
     public async Task<IActionResult> ListExportCross([FromQuery] ExportCrossFilter filter)
         => Ok((await w3.ListExportCrossAsync(filter)).Select(MapExportCross));
+
+    [HttpGet("inv-out/export-cross/roots")]
+    public async Task<IActionResult> ListExportCrossRoots()
+        => Ok((await w3.ListExportCrossRootCandidatesAsync()).Select(MapExportCross));
 
     [HttpGet("inv-out/export-cross/{id:int}")]
     public async Task<IActionResult> GetExportCross(int id)
     {
         var d = await w3.GetExportCrossAsync(id);
         return d == null
-            ? NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", error = "Không tìm thấy phiếu xuất chéo." })
+            ? NotFound(new { ok = false, errCode = "ErridnInventory.InvF_InventoryOut_CheckDB_InvOutNoNotFound", error = "Không tìm thấy phiếu xuất chéo." })
             : Ok(MapExportCross(d));
     }
 
@@ -455,6 +553,18 @@ public class Wave3ApiController(IWave3Service w3, IWmsService wms) : ControllerB
         {
             var lines = await ToExportCrossLinesAsync(req.Lines);
             var saved = await w3.SaveExportCrossAsync(ToExportCrossEntity(req, 0), lines, Actor());
+            return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapExportCross(saved) });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPost("inv-out/export-cross/save-and-appr")]
+    public async Task<IActionResult> SaveAndApprExportCross([FromBody] ExportCrossSaveReq req)
+    {
+        try
+        {
+            var lines = await ToExportCrossLinesAsync(req.Lines) ?? [];
+            var saved = await w3.SaveAndApprExportCrossAsync(ToExportCrossEntity(req, 0), lines, Actor());
             return Ok(new { ok = true, id = saved.Id, code = saved.Code, data = MapExportCross(saved) });
         }
         catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
@@ -554,6 +664,7 @@ public class Wave3ApiController(IWave3Service w3, IWmsService wms) : ControllerB
         Id = id, Code = r.IfInvOutNo ?? "", InvType = r.InvOutType,
         FromWarehouseId = r.FromWarehouseId, ToWarehouseId = r.ToWarehouseId,
         InvOutNoRoot = r.IfInvOutNoRoot, CustomerCode = r.CustomerCode, PartnerName = r.CustomerName,
+        OrderNo = r.OrderNo, OrderNoSys = r.OrderNoSys,
         RefNo = r.RefNo, RefNoSys = r.RefNoSys, RefType = r.RefType,
         InvCfCode01 = r.InvCfCode01, InvCfCode02 = r.InvCfCode02, InvCfCode03 = r.InvCfCode03,
         Note = r.Remark, Date = r.Date ?? default
@@ -703,6 +814,8 @@ public class ExportCrossSaveReq
     public int? ToWarehouseId { get; set; }
     public string? CustomerCode { get; set; }
     public string? CustomerName { get; set; }
+    public string? OrderNo { get; set; }
+    public string? OrderNoSys { get; set; }
     public string? RefNo { get; set; }
     public string? RefNoSys { get; set; }
     public string? RefType { get; set; }

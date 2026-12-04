@@ -1,69 +1,103 @@
+@using System.Text.Json
 @model StockDoc
 @{
     ViewData["Title"] = Model.Id > 0 ? $"Phiếu xuất chéo {Model.Code}" : "Tạo phiếu xuất chéo (ExportCross)";
     var filter = ViewBag.Filter as ExportCrossFilter ?? new ExportCrossFilter();
     var list = ViewBag.List as List<StockDoc> ?? [];
     var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
-    var prods = ViewBag.Products as List<Product> ?? [];
+    var rootCandidates = ViewBag.RootCandidates as List<StockDoc> ?? [];
+    var customers = ViewBag.Customers as List<Customer> ?? [];
     var isPending = Model.Status == DocStatus.Draft;
     var ro = isPending ? "" : "readonly";
-    var dis = isPending ? "" : "disabled";
     var (st, scss) = Ui.StatusBadge(Model.Status);
+
+    var rootJson = JsonSerializer.Serialize(rootCandidates.Select(r => new
+    {
+        code = r.Code,
+        fromWarehouseId = r.FromWarehouseId,
+        warehouseCode = r.FromWarehouse?.Code ?? "",
+        customerCode = r.CustomerCode ?? "",
+        partnerName = r.PartnerName ?? "",
+        lines = r.Lines.Select(l => new
+        {
+            productId = l.ProductId,
+            productCode = l.Product?.Code ?? "",
+            productName = l.Product?.Name ?? "",
+            unitCode = l.UnitCode ?? l.Product?.Uom ?? "",
+            qtyRoot = l.Quantity,
+            upOut = l.UnitPrice,
+            vatRate = l.VatRate
+        })
+    }));
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
-        <h1 class="h5 fw-bold mb-1">Phiếu xuất chéo kho (port 1:1 ExportCross.cshtml — InvF_InventoryOut)</h1>
+        <h1 class="h5 fw-bold mb-1">Phiếu xuất chéo kho — Đổi KH / Tách từ phiếu gốc (port 1:1 ExportCross.cshtml — InvF_InventoryOut)</h1>
         <div class="small text-muted">
             Trạng thái: <span class="badge bg-@scss">@st</span>
             @if (Model.Id > 0)
             {
-                <span class="ms-2">Số phiếu: <b>@Model.Code</b> · Xuất từ <b>@Model.FromWarehouse?.Code</b> → Kho nhận chéo <b>@Model.ToWarehouse?.Code</b></span>
+                <span class="ms-2">Số phiếu: <b>@Model.Code</b> · Gốc: <code>@(Model.InvOutNoRoot ?? "—")</code> · Kho xuất: <b>@Model.FromWarehouse?.Code</b> · KH: <b>@Model.CustomerCode</b></span>
             }
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <a href="/InvOut/ExportCross?id=0" class="btn btn-outline-primary btn-sm">+ Phiếu xuất chéo mới</a>
+        <a href="/InvOut/ExportCross?id=0" class="btn btn-outline-primary btn-sm">+ Xuất chéo mới</a>
         <a href="/InvOut/Details/@(Model.Id > 0 ? Model.Id : "")" class="btn btn-outline-secondary btn-sm">Chi tiết xuất kho</a>
     </div>
 </div>
 
-<!-- Form tạo / cập nhật phiếu xuất chéo (ExportCross) -->
+<!-- Form tạo / tách xuất chéo 1:1 InvF_InventoryOut_SaveAndAppr_CheoX_New20231208 -->
 <div class="card mb-3"><div class="card-body">
-    <form asp-action="SaveExportCross" method="post">
+    <form asp-action="SaveExportCross" method="post" id="exportCrossForm">
         @Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@Model.Id" />
         <input type="hidden" name="InvType" value="XUATCHEO" />
-        <div class="row g-2">
+        <input type="hidden" name="saveAndAppr" id="hdnSaveAndAppr" value="false" />
+
+        <div class="row g-2 mb-3">
             <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Số phiếu xuất (IF_InvOutNo)</label>
-                <input name="Code" value="@Model.Code" class="form-control form-control-sm fw-bold" placeholder="(Tự sinh PXCyyMMdd-xxx)" @(Model.Id > 0 ? "readonly" : "") />
+                <label class="form-label small fw-semibold mb-1">Số phiếu xuất chéo</label>
+                <input name="Code" value="@Model.Code" class="form-control form-control-sm fw-bold" placeholder="(Tự sinh PXC...)" @(Model.Id > 0 ? "readonly" : "") />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Phiếu xuất gốc đã APPROVE (IF_InvOutNo_Root) <span class="text-danger">*</span></label>
+                @if (isPending && Model.Id <= 0)
+                {
+                    <select name="InvOutNoRoot" id="selInvOutRoot" class="form-select form-select-sm" required>
+                        <option value="">-- Chọn phiếu xuất gốc --</option>
+                        @foreach (var r in rootCandidates)
+                        {
+                            <option value="@r.Code" selected="@(string.Equals(Model.InvOutNoRoot, r.Code, StringComparison.OrdinalIgnoreCase))">
+                                @r.Code (@r.FromWarehouse?.Code · KH: @r.CustomerCode · SL: @r.TotalQty)
+                            </option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input name="InvOutNoRoot" id="selInvOutRoot" value="@Model.InvOutNoRoot" class="form-control form-control-sm fw-semibold" required readonly />
+                }
             </div>
             <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Phiếu xuất gốc (Root)</label>
-                <input name="InvOutNoRoot" value="@Model.InvOutNoRoot" class="form-control form-control-sm" placeholder="PX..." @ro />
+                <label class="form-label small fw-semibold mb-1">Kho xuất (cùng kho gốc)</label>
+                <input type="hidden" name="FromWarehouseId" id="hdnFromWhId" value="@Model.FromWarehouseId" />
+                <input id="txtFromWhCode" value="@(Model.FromWarehouse?.Code ?? "")" class="form-control form-control-sm bg-light" readonly placeholder="Tự nạp theo gốc" />
             </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Kho xuất (InvCodeOut) <span class="text-danger">*</span></label>
-                <select name="FromWarehouseId" class="form-select form-select-sm" required @dis>
-                    <option value="">-- Kho xuất --</option>
-                    @foreach (var w in whs) { <option value="@w.Id" selected="@(Model.FromWarehouseId == w.Id)">@w.Code — @w.Name</option> }
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Kho nhận chéo (InvCodeReceive) <span class="text-danger">*</span></label>
-                <select name="ToWarehouseId" class="form-select form-select-sm" required @dis>
-                    <option value="">-- Kho nhận --</option>
-                    @foreach (var w in whs) { <option value="@w.Id" selected="@(Model.ToWarehouseId == w.Id)">@w.Code — @w.Name</option> }
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Mã KH (CustomerCode) <span class="text-danger">*</span></label>
-                <input name="CustomerCode" value="@Model.CustomerCode" class="form-control form-control-sm" required @ro />
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Khách hàng mới (CustomerCode) <span class="text-danger">*</span></label>
+                <input name="CustomerCode" id="txtCustCode" list="dlCustomers" value="@Model.CustomerCode" class="form-control form-control-sm" required @ro placeholder="Chọn hoặc nhập mã KH" />
+                <datalist id="dlCustomers">
+                    @foreach (var c in customers)
+                    {
+                        <option value="@c.CustomerCode">@c.CustomerName</option>
+                    }
+                </datalist>
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Tên khách hàng</label>
-                <input name="PartnerName" value="@Model.PartnerName" class="form-control form-control-sm" @ro />
+                <input name="PartnerName" id="txtCustName" value="@Model.PartnerName" class="form-control form-control-sm" @ro />
             </div>
 
             <div class="col-md-2">
@@ -78,31 +112,57 @@
                 <label class="form-label small fw-semibold mb-1">Biển số xe (CF03)</label>
                 <input name="InvCfCode03" value="@Model.InvCfCode03" class="form-control form-control-sm" @ro />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <label class="form-label small fw-semibold mb-1">Nội dung xuất chéo (Remark)</label>
-                <input name="Note" value="@Model.Note" class="form-control form-control-sm" @ro />
-            </div>
-            @if (Model.Id <= 0)
-            {
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold mb-1">Hàng hóa đầu tiên</label>
-                    <select name="productId" class="form-select form-select-sm">
-                        <option value="">-- Thêm sau --</option>
-                        @foreach (var p in prods.Where(x => x.FlagActive)) { <option value="@p.Id">@p.Code — @p.Name</option> }
-                    </select>
-                </div>
-                <div class="col-md-1">
-                    <label class="form-label small fw-semibold mb-1">SL</label>
-                    <input type="number" min="1" name="qty" value="1" class="form-control form-control-sm text-end" />
-                </div>
-            }
-            <div class="col-md-2 d-flex align-items-end">
-                @if (isPending)
-                {
-                    <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-save me-1"></i>Lưu phiếu chéo</button>
-                }
+                <input name="Note" value="@Model.Note" class="form-control form-control-sm" @ro placeholder="Tách/đổi khách hàng từ phiếu xuất gốc..." />
             </div>
         </div>
+
+        <!-- Bảng Lines tách xuất chéo từ phiếu xuất gốc -->
+        <div class="table-responsive mb-3">
+            <table class="table table-bordered table-sm align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã hàng</th>
+                        <th>Tên hàng hóa</th>
+                        <th>ĐVT</th>
+                        <th class="text-end" style="width:120px">SL tách chéo (Qty)</th>
+                        <th class="text-end">Đơn giá (UPOut)</th>
+                        <th class="text-end">VAT (%)</th>
+                        <th class="text-end">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody id="crossLinesBody">
+                @for (int i = 0; i < Model.Lines.Count; i++)
+                {
+                    var l = Model.Lines[i];
+                    <tr>
+                        <td class="text-center">@(i + 1)</td>
+                        <td class="fw-semibold">@l.Product?.Code<input type="hidden" name="productId" value="@l.ProductId" /></td>
+                        <td>@l.Product?.Name</td>
+                        <td>@l.UnitCode</td>
+                        <td><input type="number" min="0" name="qty" value="@l.Quantity" class="form-control form-control-sm text-end" @ro /></td>
+                        <td class="text-end">@l.UnitPrice.ToString("N0")</td>
+                        <td class="text-end">@l.VatRate.ToString("0.##")</td>
+                        <td class="text-end fw-semibold">@l.ValAfterVat.ToString("N0")</td>
+                    </tr>
+                }
+                @if (Model.Lines.Count == 0)
+                {
+                    <tr id="emptyCrossRow"><td colspan="8" class="text-center text-muted py-3">Chọn phiếu xuất gốc (IF_InvOutNo_Root) phía trên để nạp danh sách hàng cần tách/đổi khách hàng.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (isPending)
+        {
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="submit" class="btn btn-primary btn-sm" id="btnSaveDraft"><i class="bi bi-save me-1"></i>Lưu Nháp</button>
+                <button type="button" class="btn btn-success btn-sm" id="btnSaveAndAppr"><i class="bi bi-lightning-charge me-1"></i>Lưu &amp; Duyệt xuất chéo (SaveAndAppr)</button>
+            </div>
+        }
     </form>
 
     @if (Model.Id > 0)
@@ -117,7 +177,7 @@
         {
             <div class="d-flex gap-2 mt-2">
                 <form asp-action="ApproveExportCross" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
-                    <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Duyệt xuất chéo (APPROVE)</button></form>
+                    <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Duyệt tách xuất chéo (APPROVE)</button></form>
                 <form asp-action="CancelExportCross" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
                     <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Hủy (CANCEL)</button></form>
             </div>
@@ -128,12 +188,9 @@
 <!-- Bộ lọc & Danh sách phiếu xuất chéo -->
 <div class="card"><div class="card-body table-responsive">
     <form method="get" class="row g-2 mb-3 align-items-end">
-        <div class="col-md-3"><label class="form-label small mb-1">Số phiếu / KH (LIKE)</label><input name="Q" value="@filter.Q" class="form-control form-control-sm" /></div>
-        <div class="col-md-2"><label class="form-label small mb-1">Kho xuất (=)</label>
+        <div class="col-md-4"><label class="form-label small mb-1">Số phiếu / Phiếu gốc / KH (LIKE)</label><input name="Q" value="@filter.Q" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Kho xuất (=)</label>
             <select name="FromWarehouseId" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var w in whs) { <option value="@w.Id" selected="@(filter.FromWarehouseId == w.Id)">@w.Code</option> }</select>
-        </div>
-        <div class="col-md-2"><label class="form-label small mb-1">Kho nhận (=)</label>
-            <select name="ToWarehouseId" class="form-select form-select-sm"><option value="">-- Tất cả --</option>@foreach (var w in whs) { <option value="@w.Id" selected="@(filter.ToWarehouseId == w.Id)">@w.Code</option> }</select>
         </div>
         <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input type="date" name="FromDate" value="@(filter.FromDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input type="date" name="ToDate" value="@(filter.ToDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
@@ -142,7 +199,7 @@
 
     <table class="table table-bordered table-hover align-middle mb-0 small">
         <thead class="table-light">
-            <tr><th>STT</th><th>Số phiếu xuất</th><th>Kho xuất</th><th>Kho nhận chéo</th><th>Khách hàng</th><th>Ngày xuất</th><th>Trạng thái</th><th class="text-end">Tổng tiền</th><th>Người tạo</th></tr>
+            <tr><th>STT</th><th>Số phiếu xuất</th><th>Phiếu gốc (Root)</th><th>Kho xuất</th><th>Khách hàng</th><th>Ngày xuất</th><th>Trạng thái</th><th class="text-end">Tổng tiền</th><th>Người tạo</th></tr>
         </thead>
         <tbody>
         @for (int i = 0; i < list.Count; i++)
@@ -152,8 +209,8 @@
             <tr class="@(d.Id == Model.Id ? "table-active" : "")">
                 <td class="text-center">@(i + 1)</td>
                 <td><a href="/InvOut/ExportCross/@d.Id" class="fw-bold">@d.Code</a></td>
+                <td><code>@(d.InvOutNoRoot ?? "—")</code></td>
                 <td>@d.FromWarehouse?.Code</td>
-                <td><span class="badge bg-info text-dark">@d.ToWarehouse?.Code</span></td>
                 <td>@d.CustomerCode — @d.PartnerName</td>
                 <td>@d.Date.ToString("yyyy-MM-dd")</td>
                 <td><span class="badge bg-@dcss">@dst</span></td>
@@ -165,3 +222,55 @@
         </tbody>
     </table>
 </div></div>
+
+<script type="application/json" id="rootCandidatesJson">@Html.Raw(rootJson)</script>
+@section Scripts {
+<script>
+    (function () {
+        var jsonEl = document.getElementById('rootCandidatesJson');
+        var roots = jsonEl ? JSON.parse(jsonEl.textContent || '[]') : [];
+        var selRoot = document.getElementById('selInvOutRoot');
+        var tbody = document.getElementById('crossLinesBody');
+        var hdnWh = document.getElementById('hdnFromWhId');
+        var txtWh = document.getElementById('txtFromWhCode');
+        var btnAppr = document.getElementById('btnSaveAndAppr');
+        var hdnAppr = document.getElementById('hdnSaveAndAppr');
+        var form = document.getElementById('exportCrossForm');
+
+        if (selRoot && selRoot.tagName === 'SELECT') {
+            selRoot.addEventListener('change', function () {
+                var code = selRoot.value;
+                var found = roots.find(function (r) { return r.code === code; });
+                if (!found || !tbody) return;
+                if (hdnWh) hdnWh.value = String(found.fromWarehouseId || '');
+                if (txtWh) txtWh.value = found.warehouseCode || '';
+                while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+                (found.lines || []).forEach(function (l, idx) {
+                    var tr = document.createElement('tr');
+                    var c1 = document.createElement('td'); c1.className = 'text-center'; c1.textContent = String(idx + 1);
+                    var c2 = document.createElement('td'); c2.className = 'fw-semibold'; c2.textContent = l.productCode || '';
+                    var hid = document.createElement('input'); hid.type = 'hidden'; hid.name = 'productId'; hid.value = String(l.productId);
+                    c2.appendChild(hid);
+                    var c3 = document.createElement('td'); c3.textContent = l.productName || '';
+                    var c4 = document.createElement('td'); c4.textContent = l.unitCode || '';
+                    var c5 = document.createElement('td');
+                    var inp = document.createElement('input'); inp.type = 'number'; inp.min = '0'; inp.max = String(l.qtyRoot);
+                    inp.name = 'qty'; inp.value = String(l.qtyRoot); inp.className = 'form-control form-control-sm text-end';
+                    c5.appendChild(inp);
+                    var c6 = document.createElement('td'); c6.className = 'text-end'; c6.textContent = Number(l.upOut || 0).toLocaleString();
+                    var c7 = document.createElement('td'); c7.className = 'text-end'; c7.textContent = String(l.vatRate || 0);
+                    var c8 = document.createElement('td'); c8.className = 'text-end text-muted'; c8.textContent = 'Tối đa ' + String(l.qtyRoot);
+                    tr.append(c1, c2, c3, c4, c5, c6, c7, c8);
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+        if (btnAppr && hdnAppr && form) {
+            btnAppr.addEventListener('click', function () {
+                hdnAppr.value = 'true';
+                form.submit();
+            });
+        }
+    })();
+</script>
+}

@@ -126,8 +126,14 @@ else
                     <td class="text-center text-nowrap">
                         @if (!viewOnly)
                         {
-                            <button type="button" class="btn btn-link text-primary p-0 me-1" title="Sửa nhanh"
-                                onclick="fillLotForm(@l.Id, @l.ProductId, '@(l.ProductLotNoActual ?? l.ProductLotNo)', @l.QtyActual.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(l.InvCodeActual ?? l.InvCodeInit ?? "")', '@(l.ProductionDate?.ToString("yyyy-MM-dd") ?? "")', '@(l.ExpiredDate?.ToString("yyyy-MM-dd") ?? "")')"><i class="bi bi-pencil-square"></i></button>
+                            <button type="button" class="btn btn-link text-primary p-0 me-1 js-edit-lot" title="Sửa nhanh"
+                                data-id="@l.Id"
+                                data-prod-id="@l.ProductId"
+                                data-lot-no="@(l.ProductLotNoActual ?? l.ProductLotNo)"
+                                data-qty="@l.QtyActual.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-inv="@(l.InvCodeActual ?? l.InvCodeInit ?? "")"
+                                data-pdate="@(l.ProductionDate?.ToString("yyyy-MM-dd") ?? "")"
+                                data-edate="@(l.ExpiredDate?.ToString("yyyy-MM-dd") ?? "")"><i class="bi bi-pencil-square"></i></button>
                             <form asp-action="DeleteLot" method="post" class="d-inline">@Html.AntiForgeryToken()
                                 <input type="hidden" name="auditId" value="@Model.Id" /><input type="hidden" name="lotId" value="@l.Id" /><input type="hidden" name="productId" value="@filterProdId" />
                                 <button class="btn btn-link text-danger p-0" title="Xóa / Reset về 0"><i class="bi bi-trash"></i></button>
@@ -170,14 +176,16 @@ else
 
 @section Scripts {
 <script>
-    function fillLotForm(id, prodId, lotNo, qty, inv, pdate, edate) {
-        document.getElementById('lotEditId').value = id;
-        document.getElementById('lotProdId').value = prodId;
-        document.getElementById('lotNoActual').value = lotNo;
-        document.getElementById('lotQtyActual').value = qty;
-        document.getElementById('lotInvActual').value = inv;
-        document.getElementById('lotProdDate').value = pdate;
-        document.getElementById('lotExpDate').value = edate;
-    }
+    document.querySelectorAll('.js-edit-lot').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('lotEditId').value = btn.dataset.id || '';
+            document.getElementById('lotProdId').value = btn.dataset.prodId || '';
+            document.getElementById('lotNoActual').value = btn.dataset.lotNo || '';
+            document.getElementById('lotQtyActual').value = btn.dataset.qty || '0';
+            document.getElementById('lotInvActual').value = btn.dataset.inv || '';
+            document.getElementById('lotProdDate').value = btn.dataset.pdate || '';
+            document.getElementById('lotExpDate').value = btn.dataset.edate || '';
+        });
+    });
 </script>
 }

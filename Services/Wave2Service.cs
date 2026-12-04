@@ -343,6 +343,21 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
         if (doc.Lines.Any(l => l.Qty <= 0 || l.Qty != Math.Truncate(l.Qty)))
             return new(false, "Số lượng trả phải là số nguyên dương.", "ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidValues");
 
+        // Kiểm tra & đối soát Lô/Serial nếu phiếu có khai báo InvCusReturnLots / InvCusReturnSerials
+        var retLots = await db.InvCusReturnLots.Where(x => x.CusReturnId == doc.Id).ToListAsync();
+        var retSerials = await db.InvCusReturnSerials.Where(x => x.CusReturnId == doc.Id).ToListAsync();
+        foreach (var line in doc.Lines)
+        {
+            var pLots = retLots.Where(x => x.ProductId == line.ProductId).ToList();
+            if (pLots.Count > 0 && pLots.Sum(x => x.Qty) != line.Qty)
+                return new(false, $"Tổng SL lô trả ({pLots.Sum(x => x.Qty)}) khác SL dòng hàng {line.Product?.Code} ({line.Qty}).",
+                    "ErridnInventory.myCheck_InvF_InventoryCusReturn_TotalQtyLot_QtyLOTNoEqualQtyDtl");
+            var pSers = retSerials.Where(x => x.ProductId == line.ProductId).ToList();
+            if (pSers.Count > 0 && pSers.Count != line.Qty)
+                return new(false, $"Số lượng Serial trả ({pSers.Count}) khác SL dòng hàng {line.Product?.Code} ({line.Qty}).",
+                    "ErridnInventory.myCheck_InvF_InventoryCusReturn_TotalQtySerial_QtySerialNoEqualQtyDtl");
+        }
+
         // Kiểm liên kết InvF_InventoryOut (RefType=STOCKOUT) + chặn trả vượt SL đã xuất
         if (!string.IsNullOrWhiteSpace(doc.RefNo) && string.Equals(doc.RefType, "STOCKOUT", StringComparison.OrdinalIgnoreCase))
         {
@@ -394,6 +409,62 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
             l.StatusDtl = "APPROVE";
             l.LogLuAt = now;
             l.LogLuBy = actor;
+        }
+        // Đồng bộ tăng tồn Lô & khôi phục/tạo Serial khi duyệt KH trả hàng (ProductInformation -> Balance)
+        var whCode = (await db.Warehouses.AsNoTracking().FirstOrDefaultAsync(w => w.Id == doc.WarehouseId))?.Code ?? "DEFAULT";
+        foreach (var rl in retLots)
+        {
+            var invCode = string.IsNullOrWhiteSpace(rl.InvCodeInActual) ? whCode : rl.InvCodeInActual.Trim();
+            var balLot = await db.InvBalanceLots.FirstOrDefaultAsync(b =>
+                b.WarehouseId == doc.WarehouseId && b.ProductId == rl.ProductId
+                && b.ProductLotNo == rl.ProductLotNo && b.InvCode == invCode);
+            if (balLot == null)
+            {
+                db.InvBalanceLots.Add(new InvBalanceLot
+                {
+                    WarehouseId = doc.WarehouseId, InvCode = invCode, ProductId = rl.ProductId,
+                    ProductLotNo = rl.ProductLotNo, QtyTotalOk = rl.Qty, QtyAvailOk = rl.Qty,
+                    ProductionDate = rl.ProductionDate, ExpiredDate = rl.ExpiredDate,
+                    ValDateExpired = rl.ValDateExpired, UpdatedAt = now, LogLuBy = actor
+                });
+            }
+            else
+            {
+                balLot.QtyTotalOk += rl.Qty;
+                balLot.QtyAvailOk += rl.Qty;
+                balLot.UpdatedAt = now;
+                balLot.LogLuBy = actor;
+            }
+            rl.Status = "APPROVE";
+            rl.LogLuAt = now;
+            rl.LogLuBy = actor;
+        }
+        foreach (var rs in retSerials)
+        {
+            var invCode = string.IsNullOrWhiteSpace(rs.InvCodeInActual) ? whCode : rs.InvCodeInActual.Trim();
+            var balSer = await db.InvBalanceSerials.FirstOrDefaultAsync(b =>
+                b.WarehouseId == doc.WarehouseId && b.ProductId == rs.ProductId && b.SerialNo == rs.SerialNo);
+            if (balSer == null)
+            {
+                db.InvBalanceSerials.Add(new InvBalanceSerial
+                {
+                    WarehouseId = doc.WarehouseId, InvCode = invCode, ProductId = rs.ProductId,
+                    SerialNo = rs.SerialNo, ProductLotNo = rs.ProductLotNo, Status = "AVAILABLE",
+                    RefNoType = "CUSRETURN", RefNoPk = doc.Code, UpdatedAt = now, LogLuBy = actor
+                });
+            }
+            else
+            {
+                balSer.InvCode = invCode;
+                balSer.Status = "AVAILABLE";
+                balSer.RefNoType = "CUSRETURN";
+                balSer.RefNoPk = doc.Code;
+                balSer.UpdatedAt = now;
+                balSer.LogLuBy = actor;
+            }
+            rs.Status = "APPROVE";
+            rs.LogLuAt = now;
+            rs.LogLuBy = actor;
         }
         await db.SaveChangesAsync();
         return new(true, $"Đã duyệt phiếu KH trả hàng {doc.Code} và ghi sổ tăng tồn {doc.PostedDocCode}.");

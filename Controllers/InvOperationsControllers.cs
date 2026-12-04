@@ -147,7 +147,7 @@ public class InvInController(IInvOperationsService inv, IWmsService wms) : Contr
 // MVC 3: XUẤT KHO — Load_Table_InvF_InventoryOutDtl
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3Service w3) : Controller
+public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3Service w3, IWave2Service w2) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -291,8 +291,6 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
     public async Task<IActionResult> GetProductSearchOrder(int? docId, [FromQuery] OrderProductSearchFilter filter)
     {
         var orders = await w3.ListSalesOrdersAsync();
-        if (string.IsNullOrWhiteSpace(filter.RefNo) && orders.Count > 0)
-            filter.RefNo = orders[0].OrderNo;
         var draftDocs = await inv.ListInvOutAsync(null, DocStatus.Draft, null);
         ViewBag.Filter = filter;
         ViewBag.Orders = orders;
@@ -303,20 +301,29 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddOrderProducts(int docId, string refNo, string refType, int[] productId, decimal[] qty)
+    public async Task<IActionResult> AddOrderProducts(int docId, string refNo, string refType, int[] productId, decimal[] qty, string[]? rowOrderNo, string[]? rowOrderType)
     {
         var picks = new List<OrderLinePickReq>();
         for (int i = 0; i < (productId?.Length ?? 0); i++)
         {
             var q = qty != null && i < qty.Length ? qty[i] : 0m;
-            if (productId![i] > 0 && q > 0) picks.Add(new OrderLinePickReq { ProductId = productId[i], Qty = q });
+            if (productId![i] > 0 && q > 0)
+            {
+                picks.Add(new OrderLinePickReq
+                {
+                    ProductId = productId[i],
+                    Qty = q,
+                    OrderNo = rowOrderNo != null && i < rowOrderNo.Length ? rowOrderNo[i] : refNo,
+                    OrderType = rowOrderType != null && i < rowOrderType.Length ? rowOrderType[i] : refType
+                });
+            }
         }
         var r = await w3.AddOrderProductsToInvOutAsync(docId, refNo, refType, picks, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Details), new { id = docId });
     }
 
-    // ── Wave 3 Màn 6: ExportCross (Phiếu xuất chéo) ──
+    // ── Wave 3 Màn 6: ExportCross (Phiếu xuất chéo — tách/đổi KH từ phiếu xuất gốc) ──
 
     /// <summary>Màn 6 Wave 3: Phiếu xuất chéo (port 1:1 ExportCross.cshtml — InvF_InventoryOut).</summary>
     public async Task<IActionResult> ExportCross(int? id, [FromQuery] ExportCrossFilter filter)
@@ -325,8 +332,8 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
         ViewBag.Filter = filter;
         ViewBag.List = list;
         ViewBag.Warehouses = await wms.WarehousesAsync();
-        ViewBag.Products = await wms.ProductsAsync();
-        ViewBag.AllInvOuts = await inv.ListInvOutAsync(null, null, null);
+        ViewBag.RootCandidates = await w3.ListExportCrossRootCandidatesAsync();
+        ViewBag.Customers = (await w2.SearchCustomersAsync(new CustomerFilter { FlagActive = true, PageSize = 200 })).Items;
         StockDoc doc = id.HasValue && id.Value > 0
             ? (await w3.GetExportCrossAsync(id.Value) ?? new StockDoc { Type = DocType.Out, InvType = "XUATCHEO", Date = DateTime.Now })
             : (id == 0 ? new StockDoc { Type = DocType.Out, InvType = "XUATCHEO", Date = DateTime.Now }
@@ -336,18 +343,26 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveExportCross(StockDoc input, int? productId, int? qty, decimal? unitPrice)
+    public async Task<IActionResult> SaveExportCross(StockDoc input, int[]? productId, int[]? qty, bool saveAndAppr = false)
     {
         try
         {
-            List<StockDocLine>? lines = null;
-            if (input.Id <= 0 && productId.HasValue && productId.Value > 0 && (qty ?? 0) > 0)
+            var lines = new List<StockDocLine>();
+            if (productId != null && qty != null)
             {
-                var p = (await wms.ProductsAsync()).FirstOrDefault(x => x.Id == productId.Value);
-                lines = [new StockDocLine { ProductId = productId.Value, Quantity = qty!.Value, UnitPrice = unitPrice ?? p?.SalePrice ?? 0m, VatRate = p?.VatRate ?? 10m }];
+                for (int i = 0; i < productId.Length; i++)
+                {
+                    var q = i < qty.Length ? qty[i] : 0;
+                    if (productId[i] > 0 && q > 0)
+                        lines.Add(new StockDocLine { ProductId = productId[i], Quantity = q });
+                }
             }
-            var saved = await w3.SaveExportCrossAsync(input, lines, Actor());
-            TempData["Success"] = $"Đã lưu phiếu xuất chéo {saved.Code}.";
+            var saved = saveAndAppr
+                ? await w3.SaveAndApprExportCrossAsync(input, lines, Actor())
+                : await w3.SaveExportCrossAsync(input, lines.Count > 0 ? lines : null, Actor());
+            TempData["Success"] = saveAndAppr
+                ? $"Đã lưu & duyệt xuất chéo {saved.Code} thành công."
+                : $"Đã lưu nháp phiếu xuất chéo {saved.Code}.";
             return RedirectToAction(nameof(ExportCross), new { id = saved.Id });
         }
         catch (SkycicBizException ex)
@@ -378,15 +393,16 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
 // MVC 4: XUẤT TRẢ NCC — Load_Table_InvF_InventoryReturnSup
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvReturnSupController(IInvOperationsService inv, IWmsService wms) : Controller
+public class InvReturnSupController(IInvOperationsService inv, IWmsService wms, IWave4Service w4) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
-    public async Task<IActionResult> Index(string? q, InvFormStatus? status, int? warehouseId)
+    /// <summary>Màn 6 Wave 4: Danh sách phiếu xuất trả NCC (port 1:1 BindDataInvFInventoryReturnSup.cshtml — InvF_InventoryReturnSup).</summary>
+    public async Task<IActionResult> Index([FromQuery] ReturnSupSearchFilter filter)
     {
-        ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
+        ViewBag.Filter = filter;
         ViewBag.Warehouses = await wms.WarehousesAsync();
-        return View(await inv.ListReturnSupAsync(q, status, warehouseId));
+        return View(await w4.SearchReturnSupsPagedAsync(filter));
     }
 
     /// <summary>Màn 4: Bảng chi tiết phiếu xuất trả NCC (port 1:1 Load_Table_InvF_InventoryReturnSup.cshtml — InvF_InventoryReturnSupDtl).</summary>
@@ -472,19 +488,27 @@ public class InvReturnSupController(IInvOperationsService inv, IWmsService wms) 
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(int id)
+    public async Task<IActionResult> Approve(int id, string? returnTo)
     {
         var r = await inv.ApproveReturnSupAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(nameof(Details), new { id });
+        return returnTo == "Index" ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel(int id)
+    public async Task<IActionResult> Cancel(int id, string? returnTo)
     {
         var r = await inv.CancelReturnSupAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(nameof(Details), new { id });
+        return returnTo == "Index" ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var r = await w4.DeleteReturnSupAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Index));
     }
 }
 

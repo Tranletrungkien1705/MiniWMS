@@ -157,7 +157,7 @@
                 @for (int p = 1; p <= Model.PageCount; p++)
                 {
                     <li class="page-item @(p == Model.Page ? "active" : "")">
-                        <a class="page-link" href="?docId=@docId&Q=@filter.Q&ProductCode=@filter.ProductCode&ProductGrpCode=@filter.ProductGrpCode&WarehouseId=@filter.WarehouseId&Page=@p">@p</a>
+                        <a class="page-link" href="?docId=@docId&Q=@Uri.EscapeDataString(filter.Q ?? "")&ProductCode=@Uri.EscapeDataString(filter.ProductCode ?? "")&ProductGrpCode=@Uri.EscapeDataString(filter.ProductGrpCode ?? "")&WarehouseId=@filter.WarehouseId&FlagActive=@(filter.FlagActive?.ToString().ToLowerInvariant() ?? "")&PageSize=@filter.PageSize&Page=@p">@p</a>
                     </li>
                 }
             </ul>

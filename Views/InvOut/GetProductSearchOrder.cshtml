@@ -42,6 +42,7 @@
                 <option value="">-- Tất cả --</option>
                 <option value="ORDERSO" selected="@(filter.RefType == "ORDERSO")">ORDERSO</option>
                 <option value="ORDERDL" selected="@(filter.RefType == "ORDERDL")">ORDERDL</option>
+                <option value="ORDERSR" selected="@(filter.RefType == "ORDERSR")">ORDERSR</option>
                 <option value="RO" selected="@(filter.RefType == "RO")">RO</option>
                 <option value="SHIPORDER" selected="@(filter.RefType == "SHIPORDER")">SHIPORDER</option>
             </select>
@@ -112,6 +113,8 @@
                         <td class="text-center">
                             <input type="checkbox" class="ord-chk" data-idx="@i" onchange="syncOrdRow(this)" @(r.QtyInvOutAvail > 0 ? "" : "disabled") />
                             <input type="hidden" name="productId" value="@r.ProductId" />
+                            <input type="hidden" name="rowOrderNo" value="@r.OrderNo" />
+                            <input type="hidden" name="rowOrderType" value="@r.OrderType" />
                         </td>
                         <td class="text-center text-muted">@(i + 1)</td>
                         <td><span class="fw-bold">@r.OrderNo</span> <span class="badge bg-light text-dark border">@r.OrderType</span></td>

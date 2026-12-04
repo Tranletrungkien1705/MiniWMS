@@ -1,0 +1,111 @@
+@model List<CostPriceCalcRow>
+@{
+    ViewData["Title"] = "Tính giá vốn kỳ (Inv_CostPriceHist_Calc)";
+    var f = ViewBag.Filter as CostPriceCalcFilter ?? new CostPriceCalcFilter();
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Tính giá vốn bình quân gia quyền kỳ (port 1:1 BindDataInv_CostPriceHist_Calc.cshtml — Inv_CostPriceHist)</h1>
+        <div class="small text-muted">Công thức chuẩn: <code>UPInvCalc = (TotalValDK + TotalValTK) / (TotalQtyDK + TotalQtyTK)</code> · <code>UPInv = UPInvCalc × ValConvert</code>.</div>
+    </div>
+    <div>
+        <a href="/InvCostPriceHist" class="btn btn-outline-secondary btn-sm">Quay lại Bảng giá vốn</a>
+    </div>
+</div>
+
+<!-- Tham số kỳ tính -->
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Từ ngày (EffectDTimeFrom)</label>
+            <input type="date" name="EffectDTimeFrom" value="@((f.EffectDTimeFrom ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Đến ngày (EffectDTimeTo)</label>
+            <input type="date" name="EffectDTimeTo" value="@((f.EffectDTimeTo ?? DateTime.Today).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Kho tính giá</label>
+            <select name="WarehouseId" class="form-select form-select-sm">
+                <option value="">-- Tất cả kho --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(f.WarehouseId == w.Id)">@w.Code — @w.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã hàng (=)</label>
+            <input name="ProductCode" value="@f.ProductCode" class="form-control form-control-sm" placeholder="Tất cả hoặc PT-..." />
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary btn-sm w-100"><i class="bi bi-calculator me-1"></i>Tính giá vốn</button>
+        </div>
+    </form>
+</div></div>
+
+<!-- Kết quả tính & Lưu vào Inv_CostPriceHist -->
+<div class="card"><div class="card-body table-responsive">
+    <form asp-action="SaveCalc" method="post">
+        @Html.AntiForgeryToken()
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2 small">
+                <label class="fw-semibold mb-0">Ngày hiệu lực lưu giá vốn:</label>
+                <input type="date" name="effectDTimeUtc" value="@((f.EffectDTimeTo ?? DateTime.Today).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width:170px" required />
+            </div>
+            @if (Model.Count > 0)
+            {
+                <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-save me-1"></i>Lưu @Model.Count kết quả vào Lịch sử giá vốn</button>
+            }
+        </div>
+
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Kho (InvCode)</th>
+                    <th>Mã hàng</th>
+                    <th>Tên hàng hóa</th>
+                    <th>ĐVT</th>
+                    <th class="text-end">Tồn ĐK</th>
+                    <th class="text-end">Giá ĐK</th>
+                    <th class="text-end">Trị giá ĐK</th>
+                    <th class="text-end">SL Nhập TK</th>
+                    <th class="text-end">Trị giá TK</th>
+                    <th class="text-end">Giá BQ tính (UPInvCalc)</th>
+                    <th class="text-end fw-bold">Giá vốn mới (UPInv)</th>
+                </tr>
+            </thead>
+            <tbody>
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var r = Model[i];
+                <tr>
+                    <td class="text-center">
+                        @(i + 1)
+                        <input type="hidden" name="warehouseId" value="@r.WarehouseId" />
+                        <input type="hidden" name="invCode" value="@r.InvCode" />
+                        <input type="hidden" name="productId" value="@r.ProductId" />
+                        <input type="hidden" name="upInv" value="@r.UpInv.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                        <input type="hidden" name="remark" value="BQGQ @r.EffectDTimeFrom.ToString("dd/MM")-@r.EffectDTimeTo.ToString("dd/MM/yyyy")" />
+                    </td>
+                    <td><span class="badge bg-light text-dark border">@r.InvCode</span></td>
+                    <td class="fw-bold">@r.ProductCodeUser</td>
+                    <td>@r.ProductName</td>
+                    <td>@r.UnitCode</td>
+                    <td class="text-end">@r.TotalQtyDK.ToString("0.##")</td>
+                    <td class="text-end">@r.UpInvDK.ToString("N0")</td>
+                    <td class="text-end">@r.TotalValDK.ToString("N0")</td>
+                    <td class="text-end text-primary">@r.TotalQtyTK.ToString("0.##")</td>
+                    <td class="text-end text-primary">@r.TotalValTK.ToString("N0")</td>
+                    <td class="text-end">@r.UpInvCalc.ToString("N2")</td>
+                    <td class="text-end fw-bold text-success">@r.UpInv.ToString("N0")</td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="12" class="text-center text-muted py-4">Không có phát sinh hoặc tồn kho trong khoảng thời gian đã chọn.</td></tr>
+            }
+            </tbody>
+        </table>
+    </form>
+</div></div>

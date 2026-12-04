@@ -28,6 +28,11 @@ public class AppDbContext : DbContext
     public DbSet<InvCusReturnSerial> InvCusReturnSerials => Set<InvCusReturnSerial>();
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+    public DbSet<InvCostPriceHist> InvCostPriceHists => Set<InvCostPriceHist>();
+    public DbSet<InvMoveOrd> InvMoveOrds => Set<InvMoveOrd>();
+    public DbSet<InvMoveOrdLine> InvMoveOrdLines => Set<InvMoveOrdLine>();
+    public DbSet<InvMoveOrdLot> InvMoveOrdLots => Set<InvMoveOrdLot>();
+    public DbSet<InvMoveOrdSerial> InvMoveOrdSerials => Set<InvMoveOrdSerial>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -164,6 +169,11 @@ public class AppDbContext : DbContext
         {
             e.HasIndex(x => new { x.OrgId, x.WarehouseId, x.ProductId, x.ProductLotNo, x.InvCode }).IsUnique();
             e.Property(x => x.QtyTotalOk).HasPrecision(18, 2);
+            e.Property(x => x.QtyBlockOk).HasPrecision(18, 2);
+            e.Property(x => x.QtyAvailOk).HasPrecision(18, 2);
+            e.Property(x => x.QtyTotalNg).HasPrecision(18, 2);
+            e.Property(x => x.QtyBlockNg).HasPrecision(18, 2);
+            e.Property(x => x.QtyAvailNg).HasPrecision(18, 2);
             e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
             e.HasQueryFilter(x => x.OrgId == _orgId);
@@ -199,6 +209,48 @@ public class AppDbContext : DbContext
             e.Property(x => x.QtyAppr).HasPrecision(18, 2);
             e.Property(x => x.UpSell).HasPrecision(18, 2);
             e.HasOne(x => x.SalesOrder).WithMany(x => x.Lines).HasForeignKey(x => x.SalesOrderId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvCostPriceHist>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ProductId, x.InvCode, x.EffectDTimeUTC }).IsUnique();
+            e.Property(x => x.UpInv).HasPrecision(18, 2);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvMoveOrd>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
+            e.Ignore(x => x.TotalQty);
+            e.Ignore(x => x.TotalValMove);
+            e.HasOne(x => x.FromWarehouse).WithMany().HasForeignKey(x => x.FromWarehouseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ToWarehouse).WithMany().HasForeignKey(x => x.ToWarehouseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvMoveOrdLine>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.Property(x => x.UpMove).HasPrecision(18, 2);
+            e.Property(x => x.ValMove).HasPrecision(18, 2);
+            e.Property(x => x.VatRate).HasPrecision(18, 2);
+            e.Property(x => x.ValVat).HasPrecision(18, 2);
+            e.Property(x => x.ValAfterVat).HasPrecision(18, 2);
+            e.HasOne(x => x.MoveOrd).WithMany(x => x.Lines).HasForeignKey(x => x.MoveOrdId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvMoveOrdLot>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.HasOne(x => x.MoveOrd).WithMany(x => x.Lots).HasForeignKey(x => x.MoveOrdId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvMoveOrdSerial>(e =>
+        {
+            e.HasOne(x => x.MoveOrd).WithMany(x => x.Serials).HasForeignKey(x => x.MoveOrdId);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });

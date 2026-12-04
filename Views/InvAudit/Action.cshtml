@@ -1,0 +1,190 @@
+@model InvAudit
+@{
+    ViewData["Title"] = Model.Id > 0 ? $"Thực hiện kiểm kê {Model.Code}" : "Thực hiện kiểm kê (Action)";
+    var allAudits = ViewBag.AllAudits as List<InvAudit> ?? [];
+    var prods = ViewBag.Products as List<Product> ?? [];
+    var viewOnly = (ViewBag.ViewOnly as string) == "1";
+    var ro = viewOnly ? "readonly" : "";
+    string StatusText(InvFormStatus s) => s switch { InvFormStatus.Pending => "PENDING", InvFormStatus.Approve => "APPROVE", InvFormStatus.Finish => "FINISH", InvFormStatus.Cancel => "CANCEL", _ => s.ToString() };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Thực hiện kiểm kê kho — Xác nhận Đã kiểm (port 1:1 Action.cshtml — InvF_InvAuditDtl)</h1>
+        <div class="small text-muted">
+            Phiếu: <b>@(Model.Id > 0 ? Model.Code : "—")</b> · Kho: <b>@(Model.Warehouse?.Code ?? "—")</b> · Trạng thái: <span class="badge bg-info text-dark">@StatusText(Model.Status)</span>
+            @if (viewOnly) { <span class="badge bg-secondary ms-1">CHỈ XEM</span> }
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <form method="get" class="d-flex gap-1">
+            <select name="id" class="form-select form-select-sm js-audit-switch" style="width:220px">
+                @foreach (var a in allAudits)
+                {
+                    <option value="@a.Id" selected="@(a.Id == Model.Id)">@a.Code (@a.Warehouse?.Code — @StatusText(a.Status))</option>
+                }
+            </select>
+        </form>
+        <a href="/InvAudit/LoKiemKe/@Model.Id" class="btn btn-outline-secondary btn-sm">Lô KK</a>
+        <a href="/InvAudit/SerialKiemKe/@Model.Id" class="btn btn-outline-secondary btn-sm">Serial KK</a>
+        <a href="/InvAudit/Audit" class="btn btn-outline-primary btn-sm">Danh sách KK</a>
+    </div>
+</div>
+
+@if (Model.Id > 0)
+{
+    @if (!viewOnly)
+    {
+        <!-- Thêm / Quét nhanh hàng hóa vào phiếu kiểm kê -->
+        <div class="card mb-3"><div class="card-body">
+            <form asp-action="AddActionLine" method="post" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="auditId" value="@Model.Id" />
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Chọn hàng hóa hoặc quét mã</label>
+                    <select name="productId" class="form-select form-select-sm">
+                        <option value="0">-- Theo mã bên cạnh --</option>
+                        @foreach (var p in prods.Where(x => x.FlagActive)) { <option value="@p.Id">@p.Code — @p.Name (@p.Uom)</option> }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Quét mã hàng</label>
+                    <input name="productCode" class="form-control form-control-sm" placeholder="PT-..." />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Vị trí thực tế</label>
+                    <input name="invCodeActual" value="@Model.Warehouse?.Code" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">SL thực tế</label>
+                    <input type="number" step="0.01" min="0" name="qtyActual" value="1" class="form-control form-control-sm text-end" required />
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Thêm / Cộng dồn</button>
+                </div>
+            </form>
+        </div></div>
+    }
+
+    <!-- Danh sách chi tiết hàng kiểm kê (InvF_InvAuditDtl) -->
+    <div class="card"><div class="card-body table-responsive">
+        <form asp-action="ExecuteAction" method="post" id="actionForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="auditId" value="@Model.Id" />
+
+            <table class="table table-bordered table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:45px" class="text-center">STT</th>
+                        <th>Mã / Tên hàng</th>
+                        <th>ĐVT</th>
+                        <th>Vị trí HT</th>
+                        <th style="width:140px">Vị trí TT</th>
+                        <th class="text-end">SL HT (QtyInit)</th>
+                        <th class="text-end" style="width:120px">SL TT (QtyActual)</th>
+                        <th class="text-end">Chênh lệch</th>
+                        <th class="text-center">Hành động</th>
+                        <th class="text-center">Đã kiểm (FlagAudit)</th>
+                        <th class="text-end">Giá trị KK</th>
+                        <th class="text-center">Xóa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (int i = 0; i < Model.Lines.Count; i++)
+                {
+                    var l = Model.Lines[i];
+                    var diffCss = l.DiffQty > 0 ? "text-success" : (l.DiffQty < 0 ? "text-danger" : "text-muted");
+                    var actCss = l.InventoryAction switch { "IN" => "success", "OUT" => "danger", "MOVE" => "warning text-dark", _ => "secondary" };
+                    <tr>
+                        <td class="text-center">
+                            @(i + 1)
+                            <input type="hidden" name="lineId" value="@l.Id" />
+                            <input type="hidden" name="productId" value="@l.ProductId" />
+                        </td>
+                        <td><div class="fw-bold">@l.Product?.Code</div><div class="text-muted">@l.Product?.Name</div></td>
+                        <td>@l.UnitCode</td>
+                        <td><code>@l.InvCodeInit</code></td>
+                        <td><input name="invCodeActual" value="@(l.InvCodeActual ?? l.InvCodeInit)" class="form-control form-control-sm" @ro /></td>
+                        <td class="text-end">@l.QtyInit.ToString("0.##")</td>
+                        <td><input type="number" step="0.01" min="0" name="qtyActual" value="@l.QtyActual.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end fw-bold" @ro /></td>
+                        <td class="text-end fw-bold @diffCss">@(l.DiffQty > 0 ? "+" : "")@l.DiffQty.ToString("0.##")</td>
+                        <td class="text-center"><span class="badge bg-@actCss">@l.InventoryAction</span></td>
+                        <td class="text-center">
+                            <input type="hidden" name="flagAudit" id="hdnFlag_@i" value="@(l.FlagAudit ? "true" : "false")" />
+                            <input type="checkbox" class="form-check-input js-flag-chk" data-idx="@i" checked="@l.FlagAudit" @(viewOnly ? "disabled" : "") />
+                            <span class="ms-1 @(l.FlagAudit ? "text-success fw-semibold" : "text-muted")">@(l.FlagAudit ? "Đã kiểm" : "Chưa")</span>
+                        </td>
+                        <td class="text-end">@l.ValAudit.ToString("N0")</td>
+                        <td class="text-center">
+                            @if (!viewOnly)
+                            {
+                                <button type="button" class="btn btn-link text-danger p-0 js-del-line" data-form-id="delLine_@l.Id" title="Xóa / Reset về 0"><i class="bi bi-trash"></i></button>
+                            }
+                            else { <span class="text-muted">·</span> }
+                        </td>
+                    </tr>
+                }
+                @if (Model.Lines.Count == 0)
+                {
+                    <tr><td colspan="12" class="text-center text-muted py-4">Chưa có dòng hàng kiểm kê.</td></tr>
+                }
+                </tbody>
+            </table>
+
+            <div class="d-flex gap-2 mt-3 flex-wrap">
+                @if (!viewOnly)
+                {
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-square me-1"></i>Xác nhận Đã kiểm (FlagAudit)</button>
+                }
+            </div>
+        </form>
+
+        <!-- Forms xóa từng dòng đặt bên ngoài main form -->
+        @if (!viewOnly)
+        {
+            @foreach (var l in Model.Lines)
+            {
+                <form asp-action="DeleteActionLine" method="post" id="delLine_@l.Id" class="d-none">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="auditId" value="@Model.Id" />
+                    <input type="hidden" name="lineId" value="@l.Id" />
+                </form>
+            }
+        }
+
+        <div class="d-flex gap-2 mt-2">
+            @if (Model.Status == InvFormStatus.Pending)
+            {
+                <form asp-action="Approve" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="Action" />
+                    <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Duyệt (APPROVE)</button></form>
+                <form asp-action="Cancel" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="Action" />
+                    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Hủy (CANCEL)</button></form>
+            }
+            else if (Model.Status == InvFormStatus.Approve)
+            {
+                <form asp-action="Finish" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="returnTo" value="Action" />
+                    <button class="btn btn-primary btn-sm"><i class="bi bi-flag-fill me-1"></i>Hoàn tất &amp; Cân bằng tồn (FINISH)</button></form>
+            }
+        </div>
+    </div></div>
+}
+
+@section Scripts {
+<script>
+    document.querySelectorAll('.js-audit-switch').forEach(function (sel) {
+        sel.addEventListener('change', function () { sel.form.submit(); });
+    });
+    document.querySelectorAll('.js-flag-chk').forEach(function (chk) {
+        chk.addEventListener('change', function () {
+            var h = document.getElementById('hdnFlag_' + chk.dataset.idx);
+            if (h) h.value = chk.checked ? 'true' : 'false';
+        });
+    });
+    document.querySelectorAll('.js-del-line').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var f = document.getElementById(btn.dataset.formId);
+            if (f) f.submit();
+        });
+    });
+</script>
+}

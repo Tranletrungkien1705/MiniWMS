@@ -1,0 +1,143 @@
+@model PagedResult<InvMoveOrd>
+@{
+    ViewData["Title"] = "Lệnh điều chuyển kho (InvF_MoveOrd)";
+    var f = ViewBag.Filter as MoveOrdSearchFilter ?? new MoveOrdSearchFilter();
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    string StatusText(InvFormStatus s) => s switch { InvFormStatus.Pending => "PENDING", InvFormStatus.Approve => "APPROVE", InvFormStatus.Cancel => "CANCEL", _ => s.ToString() };
+    string StatusCss(InvFormStatus s) => s switch { InvFormStatus.Pending => "warning text-dark", InvFormStatus.Approve => "success", InvFormStatus.Cancel => "danger", _ => "secondary" };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách lệnh điều chuyển kho (port 1:1 BindDataInvF_MoveOrd.cshtml — InvF_MoveOrd)</h1>
+        <div class="small text-muted">Quản lý lệnh điều chuyển giữa kho / vị trí kho, duyệt tự động chuyển tồn + Lô/Serial.</div>
+    </div>
+    <div>
+        <a href="/InvMoveOrd/Details" class="btn btn-primary btn-sm">+ Tạo lệnh điều chuyển</a>
+    </div>
+</div>
+
+<!-- Bộ lọc canonical -->
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Số lệnh (IF_MONo)</label>
+            <input name="IfMoNo" value="@f.IfMoNo" class="form-control form-control-sm" placeholder="DC..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Kho xuất (InvCodeOut)</label>
+            <select name="FromWarehouseId" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(f.FromWarehouseId == w.Id)">@w.Code — @w.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Kho nhận (InvCodeIn)</label>
+            <select name="ToWarehouseId" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(f.ToWarehouseId == w.Id)">@w.Code — @w.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái</label>
+            <select name="Status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="Pending" selected="@(f.Status == InvFormStatus.Pending)">PENDING</option>
+                <option value="Approve" selected="@(f.Status == InvFormStatus.Approve)">APPROVE</option>
+                <option value="Cancel" selected="@(f.Status == InvFormStatus.Cancel)">CANCEL</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tạo từ ngày</label>
+            <input type="date" name="CreateDTimeFrom" value="@(f.CreateDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tạo đến ngày</label>
+            <input type="date" name="CreateDTimeTo" value="@(f.CreateDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Từ khóa (LIKE)</label>
+            <input name="Q" value="@f.Q" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Số dòng/trang</label>
+            <select name="PageSize" class="form-select form-select-sm">
+                <option value="10" selected="@(f.PageSize == 10)">10</option>
+                <option value="20" selected="@(f.PageSize == 20)">20</option>
+                <option value="50" selected="@(f.PageSize == 50)">50</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Tìm kiếm</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+        <span>Tổng: <b>@Model.TotalCount</b> lệnh điều chuyển · Trang <b>@Model.Page/@Math.Max(1, Model.PageCount)</b></span>
+    </div>
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>STT</th>
+                <th>Số lệnh (IF_MONo)</th>
+                <th>Kho xuất</th>
+                <th>Kho nhận</th>
+                <th class="text-end">Tổng SL</th>
+                <th class="text-end">Giá trị ĐC</th>
+                <th>Loại / Phiếu CK</th>
+                <th>Ngày tạo</th>
+                <th>Trạng thái</th>
+                <th class="text-center">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @for (int i = 0; i < Model.Items.Count; i++)
+        {
+            var m = Model.Items[i];
+            var stt = (Model.Page - 1) * Model.PageSize + i + 1;
+            <tr>
+                <td class="text-center">@stt</td>
+                <td><a href="/InvMoveOrd/Details/@m.Id" class="fw-bold">@m.Code</a><div class="text-muted">@m.Remark</div></td>
+                <td>@m.FromWarehouse?.Code <code class="ms-1">@(m.Lines.FirstOrDefault()?.InvCodeOut ?? m.FromWarehouse?.Code)</code></td>
+                <td>@m.ToWarehouse?.Code <code class="ms-1">@(m.Lines.FirstOrDefault()?.InvCodeIn ?? m.ToWarehouse?.Code)</code></td>
+                <td class="text-end fw-semibold">@m.TotalQty.ToString("0.##")</td>
+                <td class="text-end fw-bold">@m.TotalValMove.ToString("N0")</td>
+                <td><span class="badge bg-light text-dark border">@m.MoveOrdType</span> <code>@(m.PostedDocCode ?? "—")</code></td>
+                <td>@m.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                <td><span class="badge bg-@StatusCss(m.Status)">@StatusText(m.Status)</span></td>
+                <td class="text-center text-nowrap">
+                    <a href="/InvMoveOrd/Details/@m.Id" class="btn btn-outline-secondary btn-sm py-0 px-2">Chi tiết</a>
+                    @if (m.Status == InvFormStatus.Pending)
+                    {
+                        <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@m.Id" /><input type="hidden" name="returnTo" value="Index" />
+                            <button class="btn btn-success btn-sm py-0 px-2">Duyệt</button></form>
+                        <form asp-action="Cancel" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@m.Id" /><input type="hidden" name="returnTo" value="Index" />
+                            <button class="btn btn-outline-warning btn-sm py-0 px-2">Hủy</button></form>
+                    }
+                    @if (m.Status == InvFormStatus.Pending || m.Status == InvFormStatus.Cancel)
+                    {
+                        <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@m.Id" />
+                            <button class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button></form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (Model.Items.Count == 0)
+        {
+            <tr><td colspan="10" class="text-center text-muted py-4">Chưa có lệnh điều chuyển kho nào.</td></tr>
+        }
+        </tbody>
+    </table>
+
+    @if (Model.PageCount > 1)
+    {
+        <nav class="mt-3"><ul class="pagination pagination-sm mb-0">
+            @for (int p = 1; p <= Model.PageCount; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="?IfMoNo=@Uri.EscapeDataString(f.IfMoNo ?? "")&FromWarehouseId=@f.FromWarehouseId&ToWarehouseId=@f.ToWarehouseId&Status=@f.Status&CreateDTimeFrom=@(f.CreateDTimeFrom?.ToString("yyyy-MM-dd"))&CreateDTimeTo=@(f.CreateDTimeTo?.ToString("yyyy-MM-dd"))&Q=@Uri.EscapeDataString(f.Q ?? "")&PageSize=@f.PageSize&Page=@p">@p</a>
+                </li>
+            }
+        </ul></nav>
+    }
+</div></div>

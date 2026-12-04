@@ -102,10 +102,18 @@ public class Wave3Tests
             // Trùng Serial trên cùng phiếu trả -> bị chặn
             var exDup = await Assert.ThrowsAsync<SkycicBizException>(() =>
                 w3.SaveCusReturnSerialAsync(cr.Id, new InvCusReturnSerial { ProductId = p2, SerialNo = "sn-ret-01" }, "kien"));
-            Assert.Equal("ErridnInventory.InvF_InventoryCusReturn_DuplicateSerial", exDup.ErrCode);
+            Assert.Equal("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnInstSerialTbl_SerialNoExistDtl", exDup.ErrCode);
 
-            // Duyệt phiếu KH trả hàng -> khóa thêm Lô mới
+            // Kiểm tra đồng bộ về InvCusReturnLine
+            var crBeforeAppr = await w2.GetCusReturnAsync(cr.Id);
+            Assert.Equal(2, crBeforeAppr!.Lines.Count);
+            Assert.Contains(crBeforeAppr.Lines, l => l.ProductId == p1 && l.FlagLot && (l.LotNo ?? "").Contains("LOT-RET-01"));
+            Assert.Contains(crBeforeAppr.Lines, l => l.ProductId == p2 && l.FlagSerial && (l.SerialNo ?? "").Contains("SN-RET-01"));
+
+            // Duyệt phiếu KH trả hàng -> khóa thêm Lô mới & đồng bộ tồn Lô/Serial
             Assert.True((await w2.ApproveCusReturnAsync(cr.Id, "kien")).Ok);
+            Assert.Contains(await w3.ListBalanceLotsAsync(wh1, p1), l => l.ProductLotNo == "LOT-RET-01" && l.QtyTotalOk == 3m);
+            Assert.Contains(await w3.ListBalanceSerialsAsync(wh1, p2), s => s.SerialNo == "SN-RET-01" && s.Status == "AVAILABLE");
             var exStatus = await Assert.ThrowsAsync<SkycicBizException>(() =>
                 w3.SaveCusReturnLotAsync(cr.Id, new InvCusReturnLot { ProductId = p1, ProductLotNo = "LOT-RET-02", Qty = 1m }, "kien"));
             Assert.Equal("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidStatus", exStatus.ErrCode);
@@ -118,7 +126,7 @@ public class Wave3Tests
         var (db, wms, _, _, w3, conn) = NewEnv();
         using (conn)
         {
-            var (wh1, _, p1, _) = await SeedBase(db, wms);
+            var (wh1, _, p1, p2) = await SeedBase(db, wms);
             var audit = await w3.SaveAuditAsync(new InvAudit { WarehouseId = wh1, Remark = "KK Lô test" }, null, autoPopulateFromStock: true, "kien");
             var lotRow = audit.Lots.Single(l => l.ProductId == p1 && l.ProductLotNo == "LOT-01");
             Assert.Equal(50m, lotRow.QtyInit);
@@ -126,27 +134,34 @@ public class Wave3Tests
             // viewonly = true phải chặn
             var exViewOnly = await Assert.ThrowsAsync<SkycicBizException>(() =>
                 w3.UpsertAuditLotAsync(audit.Id, p1, new InvAuditLotInput { Id = lotRow.Id, QtyActual = 47m }, viewOnly: true, "kien"));
-            Assert.Equal("ErridnInventory.InvF_InvAudit_ViewOnly", exViewOnly.ErrCode);
+            Assert.Equal("ErridnInventory.InvF_InvAudit_CheckDB_StatusNotMatched", exViewOnly.ErrCode);
 
             // Kiểm thực tế thiếu 3 (50 -> 47) => InventoryAction = OUT
             var updated = await w3.UpsertAuditLotAsync(audit.Id, p1, new InvAuditLotInput { Id = lotRow.Id, QtyActual = 47m, InvCodeActual = "KHO-HN-A1" }, viewOnly: false, "kien");
             Assert.Equal("OUT", updated.InventoryAction);
             Assert.Equal(-3m, updated.DiffQty);
 
-            // Duyệt kiểm kê -> tự sinh phiếu xuất điều chỉnh 3 cái, tồn kho thật giảm 50 -> 47!
+            // Duyệt (Approve): chuyển trạng thái Approve, chưa điều chỉnh tồn kho cho tới Finish
             var appr = await w3.ApproveAuditAsync(audit.Id, "kien");
             Assert.True(appr.Ok);
-            var bal = (await wms.BalancesAsync(wh1)).Single(b => b.ProductId == p1).Qty;
-            Assert.Equal(47, bal);
+            Assert.Equal(50, (await wms.BalancesAsync(wh1)).Single(b => b.ProductId == p1).Qty);
 
-            var reloaded = await w3.GetAuditAsync(audit.Id);
-            Assert.Equal(InvFormStatus.Approve, reloaded!.Status);
-            Assert.False(string.IsNullOrWhiteSpace(reloaded.PostedOutDocCode));
+            // Còn dòng FlagAudit = false (p2 chưa kiểm) -> Finish bị chặn với ExistFlagAudit
+            var finBlocked = await w3.FinishAuditAsync(audit.Id, "kien");
+            Assert.False(finBlocked.Ok);
+            Assert.Equal("ErridnInventory.InvF_InvAudit_Finish_InvF_InvAuditDtlTbl_ExistFlagAudit", finBlocked.ErrCode);
 
-            // Finish từ Approve -> Finish
+            // Đánh dấu p2 đã kiểm -> Finish cân bằng tồn thật (50 -> 47)!
+            var w4 = new Wave4Service(db, wms);
+            var line2 = (await w3.GetAuditAsync(audit.Id))!.Lines.Single(l => l.ProductId == p2);
+            await w4.ExecuteAuditActionAsync(audit.Id, [new AuditActionLineInput { LineId = line2.Id, ProductId = p2, QtyActual = line2.QtyInit, FlagAudit = true }], "kien");
+
             var fin = await w3.FinishAuditAsync(audit.Id, "kien");
             Assert.True(fin.Ok);
-            Assert.Equal(InvFormStatus.Finish, (await w3.GetAuditAsync(audit.Id))!.Status);
+            Assert.Equal(47, (await wms.BalancesAsync(wh1)).Single(b => b.ProductId == p1).Qty);
+            var reloaded = await w3.GetAuditAsync(audit.Id);
+            Assert.Equal(InvFormStatus.Finish, reloaded!.Status);
+            Assert.False(string.IsNullOrWhiteSpace(reloaded.PostedOutDocCode));
         }
     }
 
@@ -178,11 +193,13 @@ public class Wave3Tests
             var pxDraft = await inv.SaveInvOutAsync(new StockDoc { FromWarehouseId = wh1, InvType = "XUAT_BAN", CustomerCode = "KH1" }, null, "kien");
             var overRes = await w3.AddOrderProductsToInvOutAsync(pxDraft.Id, "SO-W3-001", "ORDERSO", [new OrderLinePickReq { ProductId = p1, Qty = 9m }], "kien");
             Assert.False(overRes.Ok);
-            Assert.Equal("ErridnInventory.InvF_InventoryOut_OverOrderQty", overRes.ErrCode);
+            Assert.Equal("ErridnInventory.InvF_InventoryOut_SaveX_InvalidValues", overRes.ErrCode);
 
-            // Chọn 8 hợp lệ -> thành công
+            // Chọn 8 hợp lệ -> thành công & có UpInv = CostPrice (100_000)
             var okRes = await w3.AddOrderProductsToInvOutAsync(pxDraft.Id, "SO-W3-001", "ORDERSO", [new OrderLinePickReq { ProductId = p1, Qty = 8m }], "kien");
             Assert.True(okRes.Ok);
+            var pxLoaded = await inv.GetInvOutAsync(pxDraft.Id);
+            Assert.Equal(100_000m, pxLoaded!.Lines.Single().UpInv);
         }
     }
 
@@ -192,7 +209,7 @@ public class Wave3Tests
         var (db, wms, _, _, w3, conn) = NewEnv();
         using (conn)
         {
-            var (wh1, _, _, p2) = await SeedBase(db, wms);
+            var (wh1, _, p1, p2) = await SeedBase(db, wms);
             var audit = await w3.SaveAuditAsync(new InvAudit { WarehouseId = wh1, Remark = "KK Serial test" }, null, autoPopulateFromStock: true, "kien");
 
             // Quét serial tồn hệ thống -> IsChecked=true, InventoryAction=NORMAL
@@ -203,14 +220,20 @@ public class Wave3Tests
             // Quét trùng serial vừa quét -> chặn!
             var exDup = await Assert.ThrowsAsync<SkycicBizException>(() =>
                 w3.ScanAuditSerialAsync(audit.Id, p2, "SN-AQ-001", "KHO-HN-A1", viewOnly: false, "kien"));
-            Assert.Equal("ErridnInventory.InvF_InvAuditInstSerial_DuplicateSerial", exDup.ErrCode);
+            Assert.Equal("ErridnInventory.InvF_InvAudit_SaveX_InvF_InvAuditInstSerialTbl_SerialNoExistDtl", exDup.ErrCode);
 
             // Quét serial mới ngoài hệ thống -> FlagExist=false, InventoryAction=IN
             var sNew = await w3.ScanAuditSerialAsync(audit.Id, p2, "SN-AQ-NEW-99", "KHO-HN-A1", viewOnly: false, "kien");
             Assert.False(sNew.FlagExist);
             Assert.Equal("IN", sNew.InventoryAction);
 
+            // Đánh dấu p1 đã kiểm để đủ điều kiện Finish
+            var w4 = new Wave4Service(db, wms);
+            var line1 = (await w3.GetAuditAsync(audit.Id))!.Lines.Single(l => l.ProductId == p1);
+            await w4.ExecuteAuditActionAsync(audit.Id, [new AuditActionLineInput { LineId = line1.Id, ProductId = p1, QtyActual = line1.QtyInit, FlagAudit = true }], "kien");
+
             Assert.True((await w3.ApproveAuditAsync(audit.Id, "kien")).Ok);
+            Assert.True((await w3.FinishAuditAsync(audit.Id, "kien")).Ok);
             var bals = await w3.ListBalanceSerialsAsync(wh1, p2);
             Assert.Contains(bals, b => b.SerialNo == "SN-AQ-NEW-99" && b.Status == "AVAILABLE");
             Assert.Contains(bals, b => b.SerialNo == "SN-AQ-002" && b.Status == "OUT"); // chưa quét => thiếu (OUT)
@@ -218,32 +241,57 @@ public class Wave3Tests
     }
 
     [Fact]
-    public async Task Wave3_ExportCross_SameWarehouseGuard_PartialUpdate_And_Approve()
+    public async Task Wave3_ExportCross_RootGuards_PartialSplit_And_NoDoubleDeduction()
     {
-        var (db, wms, _, _, w3, conn) = NewEnv();
+        var (db, wms, inv, _, w3, conn) = NewEnv();
         using (conn)
         {
-            var (wh1, wh2, p1, _) = await SeedBase(db, wms);
+            var (wh1, _, p1, _) = await SeedBase(db, wms);
 
-            // Kho nhận trùng Kho xuất -> chặn
-            var exSame = await Assert.ThrowsAsync<SkycicBizException>(() =>
-                w3.SaveExportCrossAsync(new StockDoc { FromWarehouseId = wh1, ToWarehouseId = wh1, CustomerCode = "DL1" }, null, "kien"));
-            Assert.Equal("ErridnInventory.InvF_InventoryOut_ExportCross_SameWarehouse", exSame.ErrCode);
+            // Phiếu xuất gốc đã APPROVE (10 cái -> tồn giảm 50 -> 40)
+            var root = await inv.SaveInvOutAsync(
+                new StockDoc { FromWarehouseId = wh1, InvType = "XUAT_BAN", CustomerCode = "KH-ROOT", PartnerName = "Khách gốc" },
+                [new StockDocLine { ProductId = p1, Quantity = 10, UnitPrice = 180_000m, VatRate = 10m }], "kien");
+            Assert.True((await inv.ApproveInvOutAsync(root.Id, "kien")).Ok);
+            Assert.Equal(40, (await wms.BalancesAsync(wh1)).Single(b => b.ProductId == p1).Qty);
 
-            var pxc = await w3.SaveExportCrossAsync(
-                new StockDoc { FromWarehouseId = wh1, ToWarehouseId = wh2, CustomerCode = "DL1", InvCfCode01 = "XK-01", InvCfCode02 = "CONT-01", InvCfCode03 = "29C-123" },
-                [new StockDocLine { ProductId = p1, Quantity = 6, UnitPrice = 180_000m, VatRate = 10m }], "kien");
-            Assert.Equal("XUATCHEO", pxc.InvType);
-            Assert.Equal(wh2, pxc.ToWarehouseId);
+            // Guard 1: Thiếu IF_InvOutNo_Root -> chặn
+            var exNoRoot = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w3.SaveAndApprExportCrossAsync(new StockDoc { CustomerCode = "DL1" }, [new StockDocLine { ProductId = p1, Quantity = 1 }], "kien"));
+            Assert.Equal("ErridnInventory.InvF_InventoryOut_SaveAndAppr_Cheo_InvalidIF_InvOutNo", exNoRoot.ErrCode);
 
-            // Partial update không wipe các cột CF01..03 và Lines
-            var updated = await w3.SaveExportCrossAsync(new StockDoc { Id = pxc.Id, Note = "Cập nhật ghi chú" }, null, "kien", isPartialUpdate: true);
-            Assert.Equal("XK-01", updated.InvCfCode01);
-            Assert.Single(updated.Lines);
+            // Guard 2: Gắn OrderNo trên xuất chéo -> chặn
+            var exOrder = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w3.SaveAndApprExportCrossAsync(new StockDoc { InvOutNoRoot = root.Code, OrderNo = "SO-01", CustomerCode = "DL1" },
+                    [new StockDocLine { ProductId = p1, Quantity = 2 }], "kien"));
+            Assert.Equal("ErridnInventory.InvF_InventoryOut_SaveAndAppr_Cheo_ExistOrderNoOutCheo", exOrder.ErrCode);
 
-            // Duyệt xuất chéo -> trừ tồn KHO-HN: 50 -> 44
-            Assert.True((await w3.ApproveExportCrossAsync(pxc.Id, "kien")).Ok);
-            Assert.Equal(44, (await wms.BalancesAsync(wh1)).Single(b => b.ProductId == p1).Qty);
+            // Guard 3: Vượt SL phiếu gốc (11 > 10) -> chặn
+            var exOver = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w3.SaveAndApprExportCrossAsync(new StockDoc { InvOutNoRoot = root.Code, CustomerCode = "DL1" },
+                    [new StockDocLine { ProductId = p1, Quantity = 11 }], "kien"));
+            Assert.Equal("ErridnInventory.InvF_InventoryOut_SaveAndAppr_Cheo_InvalidQtyCheoOverQtyRoot", exOver.ErrCode);
+
+            // Tách một phần (4 cái) sang DL-HCM-01 -> sinh phiếu PXC mới đã APPROVE, giảm phiếu gốc 10 -> 6, TỒN KHO KHÔNG TRỪ LẦN 2 (vẫn 40!)
+            var split = await w3.SaveAndApprExportCrossAsync(
+                new StockDoc { InvOutNoRoot = root.Code, CustomerCode = "DL-HCM-01", PartnerName = "ĐL Miền Nam", InvCfCode01 = "XK-01" },
+                [new StockDocLine { ProductId = p1, Quantity = 4 }], "kien");
+            Assert.Equal(DocStatus.Posted, split.Status);
+            Assert.Equal("XUATCHEO", split.InvType);
+            Assert.Equal(wh1, split.FromWarehouseId);
+            Assert.Null(split.ToWarehouseId);
+            Assert.Equal(root.Code, split.InvOutNoRoot);
+            Assert.Equal(4, split.TotalQty);
+            Assert.Equal(6, (await inv.GetInvOutAsync(root.Id))!.TotalQty);
+            Assert.Equal(40, (await wms.BalancesAsync(wh1)).Single(b => b.ProductId == p1).Qty);
+
+            // Chuyển toàn phần 6 còn lại sang khách mới -> cập nhật trực tiếp CustomerCode trên phiếu gốc, tồn vẫn 40
+            var full = await w3.SaveAndApprExportCrossAsync(
+                new StockDoc { InvOutNoRoot = root.Code, CustomerCode = "DL-FULL-02", PartnerName = "ĐL Toàn Phần" },
+                [new StockDocLine { ProductId = p1, Quantity = 6 }], "kien");
+            Assert.Equal(root.Id, full.Id);
+            Assert.Equal("DL-FULL-02", full.CustomerCode);
+            Assert.Equal(40, (await wms.BalancesAsync(wh1)).Single(b => b.ProductId == p1).Qty);
         }
     }
 
