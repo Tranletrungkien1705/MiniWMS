@@ -636,6 +636,83 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+
+        // ── Wave 5 Seed: Phiếu nhập nháp (Lô/Serial/QR), Hồ sơ đính kèm phiếu xuất ──
+        if (!await db.Docs.AnyAsync(d => d.Code == "PN260822-001"))
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN");
+            var pLocDau = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-LOC-DAU");
+            var pAcquy = await db.Products.FirstOrDefaultAsync(p => p.Code == "PT-ACQUY");
+            if (hn != null && pLocDau != null && pAcquy != null)
+            {
+                var pnDraft = new StockDoc
+                {
+                    Type = DocType.In, ToWarehouseId = hn.Id, Code = "PN260822-001", Status = DocStatus.Draft,
+                    Note = "Nhập bổ sung Lọc dầu (Lô) & Ắc quy (Serial + QR)", RefNo = "PO-260822", RefNoSys = "SYS-PO-260822", RefType = "PURCHASE",
+                    InvType = "NHAP_MUA", CustomerCode = "NCC-HTC", PartnerName = "Hyundai Thành Công",
+                    UserDeliver = "Nguyễn Văn Giao", BusinessGroupCode = "CN-MB", FlagQr = true,
+                    CreatedBy = "seed", Date = DateTime.Now
+                };
+                var v1 = 20m * pLocDau.CostPrice;
+                var vat1 = v1 * 0.10m;
+                pnDraft.Lines.Add(new StockDocLine
+                {
+                    ProductId = pLocDau.Id, Quantity = 20, UnitPrice = pLocDau.CostPrice, UnitCode = pLocDau.Uom,
+                    ActualLocation = "KHO-HN-A1", VatRate = 10m, ValBeforeVat = v1, ValVat = vat1,
+                    ValAfterDesc = v1 + vat1, ValAfterVat = v1 + vat1, FlagLot = true, LotNo = "LOT-2608-NEW", StatusDtl = "PENDING"
+                });
+                var v2 = 2m * pAcquy.CostPrice;
+                var vat2 = v2 * 0.10m;
+                pnDraft.Lines.Add(new StockDocLine
+                {
+                    ProductId = pAcquy.Id, Quantity = 2, UnitPrice = pAcquy.CostPrice, UnitCode = pAcquy.Uom,
+                    ActualLocation = "KHO-HN-A1", VatRate = 10m, ValBeforeVat = v2, ValVat = vat2,
+                    ValAfterDesc = v2 + vat2, ValAfterVat = v2 + vat2, FlagSerial = true, SerialNo = "SN-ACQUY-2608-901,SN-ACQUY-2608-902", StatusDtl = "PENDING"
+                });
+                pnDraft.TotalValBeforeVat = v1 + v2;
+                pnDraft.TotalValVat = vat1 + vat2;
+                pnDraft.TotalValAfterDesc = v1 + v2 + vat1 + vat2;
+                pnDraft.TotalValAfterVat = pnDraft.TotalValAfterDesc;
+                db.Docs.Add(pnDraft);
+                await db.SaveChangesAsync();
+
+                db.InvInLots.Add(new InvInLot
+                {
+                    DocId = pnDraft.Id, ProductId = pLocDau.Id, InvCodeInActual = "KHO-HN-A1",
+                    ProductLotNo = "LOT-2608-NEW", Qty = 20m,
+                    ProductionDate = DateTime.Today.AddDays(-10), ExpiredDate = DateTime.Today.AddMonths(24),
+                    ValDateExpired = 730, Remark = "Lô nhập mới T8/2026", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                db.InvInSerials.AddRange(
+                    new InvInSerial { DocId = pnDraft.Id, ProductId = pAcquy.Id, InvCodeInActual = "KHO-HN-A1", SerialNo = "SN-ACQUY-2608-901", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                    new InvInSerial { DocId = pnDraft.Id, ProductId = pAcquy.Id, InvCodeInActual = "KHO-HN-A1", SerialNo = "SN-ACQUY-2608-902", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed" }
+                );
+                db.InvInQrs.Add(new InvInQr
+                {
+                    DocId = pnDraft.Id, ProductId = pAcquy.Id, QrCode = "QR-HYUNDAI-ACQUY-901",
+                    NetworkId = "MINI-WMS", BoxNo = "BOX-01", CanNo = "CAN-01", ProductLotNo = "LOT-AQ-08",
+                    ShiftInCode = "CA-1", UserKcs = "KCS-01", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.InvOutAttachFiles.AnyAsync())
+        {
+            var px = await db.Docs.FirstOrDefaultAsync(d => d.Code == "PX260810-001");
+            if (px != null)
+            {
+                db.InvOutAttachFiles.Add(new InvOutAttachFile
+                {
+                    DocId = px.Id, Idx = 1, AttachFileName = "BB_BanGiao_PX260810-001.pdf",
+                    AttachFilePath = "/uploads/profiles/BB_BanGiao_PX260810-001.pdf",
+                    AttachFileSpec = "application/pdf", FlagIsFilePath = true,
+                    AttachFileDesc = "Biên bản bàn giao phụ tùng xưởng dịch vụ có ký nhận",
+                    FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -1091,7 +1168,68 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE INDEX IF NOT EXISTS ""IX_InvMoveOrdSerials_MoveOrdId"" ON ""InvMoveOrdSerials"" (""MoveOrdId"")"
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvMoveOrdSerials_MoveOrdId"" ON ""InvMoveOrdSerials"" (""MoveOrdId"")",
+            // ── Wave 5 SQLite Tables ──
+            @"CREATE TABLE IF NOT EXISTS ""InvInQrs"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvInQrs"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""DocId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""QrCode"" TEXT NOT NULL DEFAULT '',
+                ""NetworkId"" TEXT NULL,
+                ""BoxNo"" TEXT NULL,
+                ""CanNo"" TEXT NULL,
+                ""ProductLotNo"" TEXT NULL,
+                ""ShiftInCode"" TEXT NULL,
+                ""UserKcs"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvInQrs_Key"" ON ""InvInQrs"" (""OrgId"", ""DocId"", ""QrCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvInLots"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvInLots"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""DocId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""InvCodeInActual"" TEXT NULL,
+                ""ProductLotNo"" TEXT NOT NULL DEFAULT '',
+                ""Qty"" TEXT NOT NULL DEFAULT '0',
+                ""ProductionDate"" TEXT NULL,
+                ""ExpiredDate"" TEXT NULL,
+                ""ValDateExpired"" INTEGER NOT NULL DEFAULT 0,
+                ""Remark"" TEXT NULL,
+                ""Status"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvInLots_Key"" ON ""InvInLots"" (""OrgId"", ""DocId"", ""ProductId"", ""ProductLotNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvInSerials"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvInSerials"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""DocId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""InvCodeInActual"" TEXT NULL,
+                ""SerialNo"" TEXT NOT NULL DEFAULT '',
+                ""Status"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvInSerials_Key"" ON ""InvInSerials"" (""OrgId"", ""DocId"", ""ProductId"", ""SerialNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvOutAttachFiles"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvOutAttachFiles"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""DocId"" INTEGER NOT NULL,
+                ""Idx"" INTEGER NOT NULL DEFAULT 0,
+                ""AttachFilePath"" TEXT NULL,
+                ""AttachFileSpec"" TEXT NULL,
+                ""FlagIsFilePath"" INTEGER NOT NULL DEFAULT 1,
+                ""AttachFileName"" TEXT NOT NULL DEFAULT '',
+                ""AttachFileDesc"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvOutAttachFiles_DocId"" ON ""InvOutAttachFiles"" (""DocId"")"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -1324,6 +1462,16 @@ public static class Seeder
         sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvMoveOrdLots_MoveOrdId\" ON {S}.\"InvMoveOrdLots\" (\"MoveOrdId\")");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvMoveOrdSerials\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"MoveOrdId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeOut\" text, \"InvCodeIn\" text, \"SerialNo\" text NOT NULL DEFAULT '', \"ProductLotNo\" text, \"Status\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
         sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvMoveOrdSerials_MoveOrdId\" ON {S}.\"InvMoveOrdSerials\" (\"MoveOrdId\")");
+
+        // ── Wave 5 Postgres Tables ──
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInQrs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"DocId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"QrCode\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"BoxNo\" text, \"CanNo\" text, \"ProductLotNo\" text, \"ShiftInCode\" text, \"UserKcs\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvInQrs_Key\" ON {S}.\"InvInQrs\" (\"OrgId\", \"DocId\", \"QrCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInLots\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"DocId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeInActual\" text, \"ProductLotNo\" text NOT NULL DEFAULT '', \"Qty\" numeric(18,2) NOT NULL DEFAULT 0, \"ProductionDate\" timestamp, \"ExpiredDate\" timestamp, \"ValDateExpired\" integer NOT NULL DEFAULT 0, \"Remark\" text, \"Status\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvInLots_Key\" ON {S}.\"InvInLots\" (\"OrgId\", \"DocId\", \"ProductId\", \"ProductLotNo\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInSerials\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"DocId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeInActual\" text, \"SerialNo\" text NOT NULL DEFAULT '', \"Status\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvInSerials_Key\" ON {S}.\"InvInSerials\" (\"OrgId\", \"DocId\", \"ProductId\", \"SerialNo\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvOutAttachFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"DocId\" integer NOT NULL, \"Idx\" integer NOT NULL DEFAULT 0, \"AttachFilePath\" text, \"AttachFileSpec\" text, \"FlagIsFilePath\" boolean NOT NULL DEFAULT true, \"AttachFileName\" text NOT NULL DEFAULT '', \"AttachFileDesc\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvOutAttachFiles_DocId\" ON {S}.\"InvOutAttachFiles\" (\"DocId\")");
 
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
     }

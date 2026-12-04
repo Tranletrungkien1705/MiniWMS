@@ -1,0 +1,108 @@
+@model StockDoc
+@{
+    ViewData["Title"] = $"Danh sách Serial nhập kho — {Model.Code}";
+    var allDocs = ViewBag.AllDocs as List<StockDoc> ?? [];
+    var serials = ViewBag.Serials as List<InvInSerial> ?? [];
+    var isPending = Model.Status == DocStatus.Draft;
+    var defaultLoc = Model.ToWarehouse?.Code ?? "KHO-HN-A1";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách Serial hàng nhập kho (port 1:1 Serial.cshtml — InvF_InventoryInInstSerial)</h1>
+        <div class="small text-muted">Phiếu: <b>@Model.Code</b> · Kho: <b>@Model.ToWarehouse?.Code</b> · Trạng thái: <span class="badge bg-info text-dark">@Model.SkycicStatus</span></div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selDocSer" class="form-select form-select-sm" style="width:220px">
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(d.Id == Model.Id)">@d.Code (@d.SkycicStatus)</option> }
+        </select>
+        <a href="/InvIn/Details/@Model.Id" class="btn btn-outline-secondary btn-sm">Chi tiết phiếu</a>
+    </div>
+</div>
+
+@if (Model.Id > 0 && isPending && Model.Lines.Count > 0)
+{
+<div class="card mb-3"><div class="card-body">
+    <h6 class="fw-bold mb-2">Khai báo danh sách Serial theo mặt hàng (số Serial = SL dòng chi tiết)</h6>
+    <form asp-action="SaveSerials" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="docId" value="@Model.Id" />
+        <div class="row g-2 align-items-end mb-2">
+            <div class="col-md-5">
+                <label class="form-label small mb-1">Hàng hóa trong phiếu <span class="text-danger">*</span></label>
+                <select name="productId" class="form-select form-select-sm" required>
+                    @foreach (var l in Model.Lines)
+                    {
+                        <option value="@l.ProductId">@l.Product?.Code — @l.Product?.Name (SL dòng: @l.Quantity)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="button" id="btnAddSerRow" class="btn btn-outline-primary btn-sm">+ Thêm dòng Serial</button>
+                <button type="submit" class="btn btn-primary btn-sm">Lưu danh sách Serial</button>
+            </div>
+        </div>
+        <div id="serRows">
+            <div class="row g-2 mb-2 ser-row">
+                <div class="col-md-4"><input name="serialNo" class="form-control form-control-sm" placeholder="Số Serial *" required /></div>
+                <div class="col-md-3"><input name="invCodeInActual" value="@defaultLoc" class="form-control form-control-sm" placeholder="Vị trí nhập" /></div>
+            </div>
+        </div>
+    </form>
+</div></div>
+}
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr><th>STT</th><th>Hàng hóa</th><th>Số Serial (SerialNo)</th><th>Vị trí nhập (InvCodeInActual)</th><th>Trạng thái</th><th class="text-center">Thao tác</th></tr>
+        </thead>
+        <tbody>
+        @for (int i = 0; i < serials.Count; i++)
+        {
+            var s = serials[i];
+            <tr>
+                <td class="text-center">@(i + 1)</td>
+                <td><code>@s.Product?.Code</code> — @s.Product?.Name</td>
+                <td class="fw-bold">@s.SerialNo</td>
+                <td><code>@s.InvCodeInActual</code></td>
+                <td><span class="badge bg-secondary">@s.Status</span></td>
+                <td class="text-center">
+                    @if (isPending)
+                    {
+                        <form asp-action="DeleteSerial" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="docId" value="@Model.Id" />
+                            <input type="hidden" name="serialId" value="@s.Id" />
+                            <button class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (serials.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Chưa có Serial trên phiếu nhập này.</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selDocSer');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvIn/Serial/' + sel.value; });
+    var btn = document.getElementById('btnAddSerRow');
+    var box = document.getElementById('serRows');
+    if (btn && box) {
+        btn.addEventListener('click', function () {
+            var tpl = box.querySelector('.ser-row');
+            if (!tpl) return;
+            var clone = tpl.cloneNode(true);
+            clone.querySelectorAll('input').forEach(function (inp) {
+                if (inp.name !== 'invCodeInActual') inp.value = '';
+            });
+            box.appendChild(clone);
+        });
+    }
+});
+</script>
+}

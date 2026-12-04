@@ -1,68 +1,207 @@
-@model List<StockDoc>
+@model PagedResult<StockDoc>
 @{
-    ViewData["Title"] = "Danh sách phiếu nhập kho";
+    ViewData["Title"] = "Danh sách phiếu nhập kho (InvF_InventoryIn)";
+    var f = ViewBag.Filter as InvInSearchFilter ?? new InvInSearchFilter();
     var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
-    string? q = ViewBag.Q;
-    DocStatus? status = ViewBag.Status;
-    int? whId = ViewBag.WarehouseId;
+    string BuildPageUrl(int p)
+    {
+        var qs = new List<string> { $"Page={p}", $"PageSize={f.PageSize}" };
+        if (!string.IsNullOrWhiteSpace(f.IfInvInNo)) qs.Add($"IfInvInNo={Uri.EscapeDataString(f.IfInvInNo)}");
+        if (f.WarehouseId.HasValue) qs.Add($"WarehouseId={f.WarehouseId.Value}");
+        if (!string.IsNullOrWhiteSpace(f.InvInType)) qs.Add($"InvInType={Uri.EscapeDataString(f.InvInType)}");
+        if (!string.IsNullOrWhiteSpace(f.CustomerCode)) qs.Add($"CustomerCode={Uri.EscapeDataString(f.CustomerCode)}");
+        if (!string.IsNullOrWhiteSpace(f.RefNo)) qs.Add($"RefNo={Uri.EscapeDataString(f.RefNo)}");
+        if (!string.IsNullOrWhiteSpace(f.InvoiceNo)) qs.Add($"InvoiceNo={Uri.EscapeDataString(f.InvoiceNo)}");
+        if (!string.IsNullOrWhiteSpace(f.BusinessGroupCode)) qs.Add($"BusinessGroupCode={Uri.EscapeDataString(f.BusinessGroupCode)}");
+        if (f.Status.HasValue) qs.Add($"Status={f.Status.Value}");
+        if (f.FlagQr.HasValue) qs.Add($"FlagQr={f.FlagQr.Value}");
+        if (f.CreateDTimeFrom.HasValue) qs.Add($"CreateDTimeFrom={f.CreateDTimeFrom:yyyy-MM-dd}");
+        if (f.CreateDTimeTo.HasValue) qs.Add($"CreateDTimeTo={f.CreateDTimeTo:yyyy-MM-dd}");
+        if (f.ApprDTimeFrom.HasValue) qs.Add($"ApprDTimeFrom={f.ApprDTimeFrom:yyyy-MM-dd}");
+        if (f.ApprDTimeTo.HasValue) qs.Add($"ApprDTimeTo={f.ApprDTimeTo:yyyy-MM-dd}");
+        if (!string.IsNullOrWhiteSpace(f.Q)) qs.Add($"Q={Uri.EscapeDataString(f.Q)}");
+        return "/InvIn?" + string.Join("&", qs);
+    }
 }
+
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h1 class="h5 fw-bold mb-0">Danh sách phiếu nhập kho <span class="badge bg-info text-dark">InvF_InventoryIn</span></h1>
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách &amp; bộ lọc phiếu nhập kho (port 1:1 BindDataInvF_InventoryIn.cshtml — InvF_InventoryIn)</h1>
+        <div class="small text-muted">Tra cứu đa điều kiện, duyệt/hủy/xóa, cập nhật CN, liên kết Lô / Serial / QR xác thực.</div>
+    </div>
     <div class="d-flex gap-2">
-        <a href="/InvIn/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu nhập kho</a>
-        <a href="/InvIn/Info" class="btn btn-outline-primary btn-sm">Thông tin phiếu nhập</a>
-        <a href="/InvIn/Details" class="btn btn-outline-primary btn-sm">Bảng chi tiết nhập</a>
+        <a href="/InvIn/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Tạo mới</a>
+        <a href="/InvIn/Info" class="btn btn-outline-primary btn-sm">Thông tin phiếu</a>
+        <a href="/InvIn/Details" class="btn btn-outline-secondary btn-sm">Chi tiết hàng</a>
     </div>
 </div>
 
-<div class="card mb-3"><div class="card-body py-2">
+<!-- Bộ lọc chuẩn InvF_InventoryIn -->
+<div class="card mb-3"><div class="card-body">
     <form method="get" class="row g-2 align-items-end">
-        <div class="col-md-4"><label class="form-label small mb-1">Tìm kiếm (Số phiếu / NCC / Số HĐ / RefNo / Hợp đồng)</label>
-            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Nhập từ khóa..." /></div>
-        <div class="col-md-3"><label class="form-label small mb-1">Kho nhập</label>
-            <select name="warehouseId" class="form-select form-select-sm">
-                <option value="">-- Tất cả kho --</option>
-                @foreach (var w in whs) { <option value="@w.Id" selected="@(whId == w.Id)">@w.Code — @w.Name</option> }
-            </select></div>
-        <div class="col-md-3"><label class="form-label small mb-1">Trạng thái</label>
-            <select name="status" class="form-select form-select-sm">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Số phiếu (IF_InvInNo)</label>
+            <input name="IfInvInNo" value="@f.IfInvInNo" class="form-control form-control-sm" placeholder="PN..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Kho nhập (InvCodeIn)</label>
+            <select name="WarehouseId" class="form-select form-select-sm">
                 <option value="">-- Tất cả --</option>
-                <option value="0" selected="@(status == DocStatus.Draft)">PENDING (Nháp)</option>
-                <option value="1" selected="@(status == DocStatus.Posted)">APPROVE (Đã duyệt)</option>
-                <option value="2" selected="@(status == DocStatus.Cancelled)">CANCEL (Đã hủy)</option>
-            </select></div>
-        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(f.WarehouseId == w.Id)">@w.Code — @w.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Loại nhập (InvInType)</label>
+            <input name="InvInType" value="@f.InvInType" class="form-control form-control-sm" placeholder="NHAP_MUA..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Mã NCC (CustomerCode)</label>
+            <input name="CustomerCode" value="@f.CustomerCode" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">RefNo / Số HĐ</label>
+            <input name="RefNo" value="@f.RefNo" class="form-control form-control-sm" placeholder="RefNo..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái</label>
+            <select name="Status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="Draft" selected="@(f.Status == DocStatus.Draft)">PENDING (Nháp)</option>
+                <option value="Posted" selected="@(f.Status == DocStatus.Posted)">APPROVE (Đã duyệt)</option>
+                <option value="Cancelled" selected="@(f.Status == DocStatus.Cancelled)">CANCEL (Đã hủy)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Số hóa đơn</label>
+            <input name="InvoiceNo" value="@f.InvoiceNo" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">CN (BusinessGroup)</label>
+            <input name="BusinessGroupCode" value="@f.BusinessGroupCode" class="form-control form-control-sm" placeholder="CN-MB..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tạo từ ngày</label>
+            <input type="date" name="CreateDTimeFrom" value="@(f.CreateDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tạo đến ngày</label>
+            <input type="date" name="CreateDTimeTo" value="@(f.CreateDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Duyệt từ ngày</label>
+            <input type="date" name="ApprDTimeFrom" value="@(f.ApprDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Từ khóa (LIKE)</label>
+            <input name="Q" value="@f.Q" class="form-control form-control-sm" placeholder="Tên NCC, HĐ, ghi chú..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Số dòng/trang</label>
+            <select name="PageSize" class="form-select form-select-sm">
+                <option value="10" selected="@(f.PageSize == 10)">10</option>
+                <option value="20" selected="@(f.PageSize == 20)">20</option>
+                <option value="50" selected="@(f.PageSize == 50)">50</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Tìm kiếm</button></div>
+    </form>
+</div></div>
+
+<!-- Cập nhật CN hàng loạt -->
+<div class="card mb-3"><div class="card-body py-2">
+    <form asp-action="UpdBusinessGroupCode" method="post" id="updBgForm" class="d-flex align-items-center gap-2 flex-wrap small">
+        @Html.AntiForgeryToken()
+        <span class="fw-semibold">Cập nhật CN các phiếu đã chọn:</span>
+        <input name="businessGroupCode" class="form-control form-control-sm" style="width:160px" placeholder="VD: CN-MB" required />
+        <button type="submit" class="btn btn-outline-dark btn-sm">Cập nhật CN</button>
     </form>
 </div></div>
 
 <div class="card"><div class="card-body table-responsive">
-    <table class="table table-hover align-middle mb-0">
-        <thead><tr>
-            <th>Số phiếu nhập</th><th>Loại nhập</th><th>Kho nhập</th><th>Nhà cung cấp</th>
-            <th>Số HĐ</th><th>Số hợp đồng</th><th class="text-end">Tổng SL</th>
-            <th class="text-end">Sau VAT (VNĐ)</th><th>Trạng thái</th><th>Thao tác</th>
-        </tr></thead>
+    <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+        <span>Tổng: <b>@Model.TotalCount</b> phiếu nhập · Trang <b>@Model.Page/@Math.Max(1, Model.PageCount)</b></span>
+    </div>
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center"><input type="checkbox" id="chkAllInvIn" /></th>
+                <th>STT</th><th>CN</th><th>Số phiếu nhập</th><th>Thời gian nhập</th><th>Kho nhập</th><th>Nhà cung cấp</th>
+                <th class="text-end">Tổng SL</th><th class="text-end">Tổng tiền (sau VAT)</th><th>Trạng thái</th>
+                <th>Loại / RefNo</th><th>Số HĐ / Hóa đơn</th><th>FlagQR</th><th class="text-center">Thao tác</th>
+            </tr>
+        </thead>
         <tbody>
-        @foreach (var d in Model)
+        @for (int i = 0; i < Model.Items.Count; i++)
         {
+            var d = Model.Items[i];
+            var stt = (Model.Page - 1) * Model.PageSize + i + 1;
             var (st, scss) = Ui.StatusBadge(d.Status);
             <tr>
-                <td class="fw-semibold">@d.Code</td>
-                <td class="small">@(d.InvType ?? "—")</td>
-                <td class="small">@(d.ToWarehouse?.Code ?? "—")</td>
-                <td class="small">@(d.CustomerCode) @(!string.IsNullOrEmpty(d.PartnerName) ? $"— {d.PartnerName}" : "")</td>
-                <td class="small">@(d.InvoiceNo ?? "—")</td>
-                <td class="small">@(d.InvCfCode01 ?? "—")</td>
+                <td class="text-center"><input type="checkbox" class="chk-invin" value="@d.Id" /></td>
+                <td class="text-center">@stt</td>
+                <td><code>@(d.BusinessGroupCode ?? "—")</code></td>
+                <td><a href="/InvIn/Info/@d.Id" class="fw-bold">@d.Code</a><div class="text-muted">@d.Note</div></td>
+                <td>@(d.ApprovedAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td>@d.ToWarehouse?.Code — @d.ToWarehouse?.Name</td>
+                <td><b>@d.CustomerCode</b> @(string.IsNullOrEmpty(d.PartnerName) ? "" : $"· {d.PartnerName}")</td>
                 <td class="text-end">@d.TotalQty</td>
-                <td class="text-end fw-semibold">@d.TotalValAfterDesc.ToString("N0")</td>
-                <td><span class="badge bg-@scss">@st</span></td>
-                <td class="text-nowrap">
-                    <a href="/InvIn/Info/@d.Id" class="btn btn-outline-primary btn-sm py-0">Thông tin</a>
-                    <a href="/InvIn/Details/@d.Id" class="btn btn-outline-secondary btn-sm py-0">Chi tiết (@d.Lines.Count)</a>
+                <td class="text-end fw-bold">@d.TotalValAfterDesc.ToString("N0")</td>
+                <td><span class="badge bg-@scss">@d.SkycicStatus</span></td>
+                <td><span class="badge bg-light text-dark border">@(d.InvType ?? "—")</span> <code>@(d.RefNo ?? "")</code></td>
+                <td><div>@(d.InvCfCode01 ?? "—")</div><div class="text-muted">@(d.InvoiceNo ?? "")</div></td>
+                <td class="text-center">@(d.FlagQr ? "QR" : "—")</td>
+                <td class="text-center text-nowrap">
+                    <a href="/InvIn/Info/@d.Id" class="btn btn-outline-primary btn-sm py-0 px-1">TT</a>
+                    <a href="/InvIn/Details/@d.Id" class="btn btn-outline-secondary btn-sm py-0 px-1">CT (@d.Lines.Count)</a>
+                    <a href="/InvIn/Lo/@d.Id" class="btn btn-outline-info btn-sm py-0 px-1">Lô</a>
+                    <a href="/InvIn/Serial/@d.Id" class="btn btn-outline-dark btn-sm py-0 px-1">Serial</a>
+                    <a href="/InvIn/QrCode/@d.Id" class="btn btn-outline-secondary btn-sm py-0 px-1">QR</a>
+                    @if (d.Status == DocStatus.Draft)
+                    {
+                        <form asp-action="Approve" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.Id" /><input type="hidden" name="returnTo" value="Index" /><button class="btn btn-success btn-sm py-0 px-1">Duyệt</button></form>
+                        <form asp-action="Cancel" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.Id" /><input type="hidden" name="returnTo" value="Index" /><button class="btn btn-outline-warning btn-sm py-0 px-1">Hủy</button></form>
+                    }
+                    @if (d.Status == DocStatus.Draft || d.Status == DocStatus.Cancelled)
+                    {
+                        <form asp-action="Delete" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.Id" /><button class="btn btn-outline-danger btn-sm py-0 px-1">Xóa</button></form>
+                    }
                 </td>
             </tr>
         }
-        @if (Model.Count == 0) { <tr><td colspan="10" class="text-center text-muted py-4">Không có phiếu nhập kho.</td></tr> }
+        @if (Model.Items.Count == 0) { <tr><td colspan="14" class="text-center text-muted py-4">Không tìm thấy phiếu nhập kho phù hợp.</td></tr> }
         </tbody>
     </table>
+    @if (Model.PageCount > 1)
+    {
+        <nav class="mt-3"><ul class="pagination pagination-sm mb-0">
+            @for (int p = 1; p <= Model.PageCount; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@BuildPageUrl(p)">@p</a></li>
+            }
+        </ul></nav>
+    }
 </div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var all = document.getElementById('chkAllInvIn');
+    if (all) {
+        all.addEventListener('change', function () {
+            document.querySelectorAll('.chk-invin').forEach(function (c) { c.checked = all.checked; });
+        });
+    }
+    var form = document.getElementById('updBgForm');
+    if (form) {
+        form.addEventListener('submit', function () {
+            form.querySelectorAll('input[name="ids"]').forEach(function (e) { e.remove(); });
+            document.querySelectorAll('.chk-invin:checked').forEach(function (c) {
+                var h = document.createElement('input');
+                h.type = 'hidden'; h.name = 'ids'; h.value = c.value;
+                form.appendChild(h);
+            });
+        });
+    }
+});
+</script>
+}

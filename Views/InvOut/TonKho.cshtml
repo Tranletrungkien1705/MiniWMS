@@ -1,0 +1,74 @@
+@model InvOutTonKhoView
+@{
+    ViewData["Title"] = $"Phân bổ tồn kho xuất — {Model.Doc.Code}";
+    var allDocs = ViewBag.AllDocs as List<StockDoc> ?? [];
+    var products = ViewBag.Products as List<Product> ?? [];
+    var isPending = Model.Doc.Status == DocStatus.Draft;
+    var selectedId = Model.SelectedProduct?.Id ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách tồn kho theo vị trí xuất (port 1:1 ShowTonKho.cshtml — InvF_InventoryOutDtl)</h1>
+        <div class="small text-muted">Phiếu: <b>@Model.Doc.Code</b> · Kho xuất: <b>@Model.Doc.FromWarehouse?.Code</b> · Trạng thái: <span class="badge bg-info text-dark">@Model.Doc.SkycicStatus</span></div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selDocTk" class="form-select form-select-sm" style="width:200px">
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(d.Id == Model.Doc.Id)">@d.Code (@d.SkycicStatus)</option> }
+        </select>
+        <select id="selProdTk" class="form-select form-select-sm" style="width:240px">
+            @foreach (var p in products) { <option value="@p.Id" selected="@(p.Id == selectedId)">@p.Code — @p.Name</option> }
+        </select>
+        <a href="/InvOut/Details/@Model.Doc.Id" class="btn btn-outline-secondary btn-sm">Chi tiết phiếu</a>
+    </div>
+</div>
+
+@if (Model.Doc.Id > 0 && Model.SelectedProduct != null)
+{
+<div class="card"><div class="card-body">
+    <div class="mb-2 small">Mã hàng hóa: <b>@Model.SelectedProduct.Code — @Model.SelectedProduct.Name</b> (ĐVT: @Model.SelectedProduct.Uom)</div>
+    <form asp-action="AllocateTonKho" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="docId" value="@Model.Doc.Id" />
+        <input type="hidden" name="productId" value="@Model.SelectedProduct.Id" />
+        <table class="table table-bordered table-sm align-middle small">
+            <thead class="table-light">
+                <tr><th>Vị trí (InvCode)</th><th class="text-end">Số lượng tồn (QtyTotalOK)</th><th class="text-end">Số lượng xuất (QtyOut)</th><th class="text-end">Còn lại sau xuất</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.Locations)
+            {
+                <tr>
+                    <td><input type="hidden" name="invCode" value="@r.InvCode" /><code>@r.InvCode</code></td>
+                    <td class="text-end fw-semibold">@r.QtyTotalOk.ToString("0.##")</td>
+                    <td style="width:180px">
+                        <input type="number" step="1" min="0" max="@r.QtyTotalOk" name="qtyOut" value="@((int)r.QtyAllocated)"
+                               class="form-control form-control-sm text-end" disabled="@(!isPending)" />
+                    </td>
+                    <td class="text-end text-muted">@r.QtyAvailForDoc.ToString("0.##")</td>
+                </tr>
+            }
+            @if (Model.Locations.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-3">Hàng hóa chưa có tồn kho khả dụng tại kho xuất này.</td></tr> }
+            </tbody>
+        </table>
+        @if (isPending && Model.Locations.Count > 0)
+        {
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Lưu phân bổ vị trí xuất</button>
+        }
+    </form>
+</div></div>
+}
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sd = document.getElementById('selDocTk');
+    var sp = document.getElementById('selProdTk');
+    function nav() {
+        if (sd && sd.value) location.href = '/InvOut/TonKho/' + sd.value + (sp && sp.value ? '?productId=' + sp.value : '');
+    }
+    if (sd) sd.addEventListener('change', nav);
+    if (sp) sp.addEventListener('change', nav);
+});
+</script>
+}

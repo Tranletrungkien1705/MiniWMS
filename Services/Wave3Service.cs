@@ -445,6 +445,11 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         line.FlagSerial = serials.Count > 0 || prod.FlagSerial;
         line.SerialNo = serials.Count > 0 ? string.Join(", ", serials.Select(x => x.SerialNo).Distinct()) : null;
 
+        var firstLoc = lots.Select(x => x.InvCodeInActual).Concat(serials.Select(x => x.InvCodeInActual))
+            .FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+        if (!string.IsNullOrWhiteSpace(firstLoc))
+            line.ActualLocation = firstLoc.Trim();
+
         if (lots.Count > 0) line.Qty = lots.Sum(x => x.Qty);
         else if (serials.Count > 0) line.Qty = serials.Count;
 
@@ -626,15 +631,21 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         if (doc.Status != DocStatus.Draft)
             return new(false, "Chỉ thêm hàng từ đơn hàng khi phiếu xuất đang Nháp (PENDING).", "ErridnInventory.InvF_InventoryOut_SaveX_InvalidStatus");
 
-        var effectiveRefNo = string.IsNullOrWhiteSpace(refNo) ? picks.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.OrderNo))?.OrderNo : refNo;
+        var pickOrders = picks.Select(x => x.OrderNo?.Trim()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var effectiveRefNo = !string.IsNullOrWhiteSpace(refNo) ? refNo.Trim() : (pickOrders.Count == 1 ? pickOrders[0] : null);
         var orderRows = await SearchOrderProductsAsync(new OrderProductSearchFilter
         {
-            RefNo = string.IsNullOrWhiteSpace(effectiveRefNo) ? null : effectiveRefNo,
+            RefNo = effectiveRefNo,
             RefType = string.IsNullOrWhiteSpace(refType) ? null : refType,
             WarehouseId = doc.FromWarehouseId
         });
+        if (pickOrders.Count > 0)
+        {
+            var set = new HashSet<string>(pickOrders!, StringComparer.OrdinalIgnoreCase);
+            orderRows = orderRows.Where(r => set.Contains(r.OrderNo)).ToList();
+        }
         if (orderRows.Count == 0)
-            return new(false, $"Không tìm thấy đơn hàng '{effectiveRefNo}' đã duyệt.", "LocalAdapter.Ord_OrderSO_NotFound");
+            return new(false, $"Không tìm thấy đơn hàng '{effectiveRefNo ?? string.Join(",", pickOrders)}' đã duyệt.", "LocalAdapter.Ord_OrderSO_NotFound");
 
         var firstOrder = orderRows[0];
         if (string.IsNullOrWhiteSpace(doc.RefNo))
@@ -1269,6 +1280,58 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             if (!okIn) return new(false, $"Không thể nhập điều chỉnh kiểm kê: {msgIn}", "ErridnInventory.InvF_InvAudit_Finish");
             var dIn = await wms.GetDocAsync(inId);
             audit.PostedInDocCode = dIn?.Code;
+        }
+
+        // Nhánh MOVE (Form.cs:78608-78830): sinh lệnh điều chuyển nội bộ InvMoveOrd gắn InvAudNo
+        var moveAuditLines = audit.Lines
+            .Where(l => string.Equals(l.InventoryAction, "MOVE", StringComparison.OrdinalIgnoreCase) && l.QtyActual > 0)
+            .ToList();
+        if (moveAuditLines.Count > 0)
+        {
+            var whCode = audit.Warehouse?.Code ?? "DEFAULT";
+            var moCode = $"DC-KK-{audit.Code}";
+            var mo = new InvMoveOrd
+            {
+                Code = moCode,
+                MoveOrdType = "AUDIT_MOVE",
+                FromWarehouseId = audit.WarehouseId,
+                ToWarehouseId = audit.WarehouseId,
+                InvAudNo = audit.Code,
+                Status = InvFormStatus.Approve,
+                Remark = $"Điều chuyển vị trí từ kiểm kê {audit.Code}",
+                UserCodeCreate = actor,
+                UserNameCreate = actor,
+                CreatedBy = actor,
+                CreatedAt = now,
+                ApprovedBy = actor,
+                ApprovedAt = now,
+                LogLuAt = now,
+                LogLuBy = actor
+            };
+            foreach (var ml in moveAuditLines)
+            {
+                var up = ml.UpAudit > 0 ? ml.UpAudit : ml.Product.CostPrice;
+                var valMove = Math.Round(ml.QtyActual * up, 2);
+                var valVat = Math.Round(valMove * ml.VatRate / 100m, 2);
+                mo.Lines.Add(new InvMoveOrdLine
+                {
+                    ProductId = ml.ProductId,
+                    InvCodeOut = string.IsNullOrWhiteSpace(ml.InvCodeInit) ? whCode : ml.InvCodeInit.Trim(),
+                    InvCodeIn = string.IsNullOrWhiteSpace(ml.InvCodeActual) ? whCode : ml.InvCodeActual.Trim(),
+                    Qty = ml.QtyActual,
+                    UpMove = up,
+                    ValMove = valMove,
+                    VatRate = ml.VatRate,
+                    ValVat = valVat,
+                    ValAfterVat = valMove + valVat,
+                    UnitCode = ml.UnitCode ?? ml.Product.Uom,
+                    StatusDtl = "APPROVE",
+                    Remark = $"MOVE từ kiểm kê {audit.Code}",
+                    LogLuAt = now,
+                    LogLuBy = actor
+                });
+            }
+            db.InvMoveOrds.Add(mo);
         }
 
         foreach (var lot in audit.Lots)

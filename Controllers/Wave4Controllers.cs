@@ -121,7 +121,7 @@ public class InvCostPriceHistController(IWave4Service w4, IWmsService wms) : Con
 // MVC WAVE 4 (Màn 5): LỆNH ĐIỀU CHUYỂN KHO — InvF_MoveOrd
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvMoveOrdController(IWave4Service w4, IWmsService wms) : Controller
+public class InvMoveOrdController(IWave4Service w4, IWmsService wms, IWave5Service w5) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -202,6 +202,53 @@ public class InvMoveOrdController(IWave4Service w4, IWmsService wms) : Controlle
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Index));
     }
+
+    /// <summary>Màn 9 Wave 5: Danh sách Lô điều chuyển kho (port 1:1 ShowPopupLo.cshtml — InvF_MoveOrdInstLot).</summary>
+    public async Task<IActionResult> Lo(int? id)
+    {
+        var allDocs = (await w4.SearchMoveOrdsPagedAsync(new MoveOrdSearchFilter { PageSize = 50 })).Items;
+        ViewBag.AllDocs = allDocs;
+        var targetId = id.HasValue && id.Value > 0 ? id.Value : (allDocs.FirstOrDefault()?.Id ?? 0);
+        var model = targetId > 0 ? await w5.GetMoveOrdLotsAsync(targetId) : null;
+        model ??= new MoveOrdLotsView(new InvMoveOrd(), [], []);
+        return View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveLots(int moveOrdId, int productId, string[]? productLotNo, decimal[]? qty,
+        string[]? invCodeOut, string[]? invCodeIn)
+    {
+        try
+        {
+            var list = new List<MoveOrdLotInput>();
+            for (int i = 0; i < (productLotNo?.Length ?? 0); i++)
+            {
+                if (!string.IsNullOrWhiteSpace(productLotNo![i]))
+                {
+                    list.Add(new MoveOrdLotInput
+                    {
+                        ProductId = productId,
+                        ProductLotNo = productLotNo[i],
+                        Qty = qty != null && i < qty.Length ? qty[i] : 0m,
+                        InvCodeOut = invCodeOut != null && i < invCodeOut.Length ? invCodeOut[i] : null,
+                        InvCodeIn = invCodeIn != null && i < invCodeIn.Length ? invCodeIn[i] : null
+                    });
+                }
+            }
+            var saved = await w5.SaveMoveOrdLotsAsync(moveOrdId, productId, list, Actor());
+            TempData["Success"] = $"Đã lưu {saved.Count} dòng Lô điều chuyển.";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Lo), new { id = moveOrdId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLot(int moveOrdId, int lotId)
+    {
+        var r = await w5.DeleteMoveOrdLotAsync(moveOrdId, lotId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Lo), new { id = moveOrdId });
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -213,7 +260,7 @@ public class InvMoveOrdController(IWave4Service w4, IWmsService wms) : Controlle
 [Produces("application/json")]
 public class Wave4ApiController(IWave4Service w4, IWave3Service w3, IWmsService wms) : ControllerBase
 {
-    private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "api";
+    private string Actor() => User?.Identity?.Name ?? User?.FindFirst("sub")?.Value ?? "api";
 
     // ── Màn 1 & 2: InvFInvAudit/Audit & Action ──
 
@@ -432,7 +479,7 @@ public class Wave4ApiController(IWave4Service w4, IWave3Service w3, IWmsService 
     {
         Id = id,
         Code = r.IfMoNo ?? "",
-        MoveOrdType = r.MoveOrdType ?? "CHUYEN_KHO",
+        MoveOrdType = r.MoveOrdType ?? (id > 0 ? "" : "CHUYEN_KHO"),
         FromWarehouseId = r.FromWarehouseId,
         ToWarehouseId = r.ToWarehouseId,
         InvAudNo = r.InvAudNo,

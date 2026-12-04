@@ -1,0 +1,82 @@
+@model List<AuditTonKhoNoKKRow>
+@{
+    ViewData["Title"] = "Tồn kho chưa kiểm kê (InvF_InvAudit)";
+    var audit = ViewBag.Audit as InvAudit ?? new InvAudit();
+    var allAudits = ViewBag.AllAudits as List<InvAudit> ?? [];
+    string? productCode = ViewBag.ProductCode;
+    string? invCode = ViewBag.InvCode;
+    var canEdit = audit.Status == InvFormStatus.Pending || audit.Status == InvFormStatus.Approve;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách tồn kho chưa kiểm kê (port 1:1 GetTonKhoNoKK.cshtml — InvF_InvAuditDtl)</h1>
+        <div class="small text-muted">Phiếu: <b>@audit.Code</b> · Kho: <b>@audit.Warehouse?.Code</b> · Trạng thái: <span class="badge bg-info text-dark">@audit.Status.ToString().ToUpperInvariant()</span></div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selAuditNoKK" class="form-select form-select-sm" style="width:220px">
+            @foreach (var a in allAudits) { <option value="@a.Id" selected="@(a.Id == audit.Id)">@a.Code (@a.Status)</option> }
+        </select>
+        <a href="/InvAudit/Action/@audit.Id" class="btn btn-outline-primary btn-sm">Thực hiện kiểm kê</a>
+        <a href="/InvAudit/Audit" class="btn btn-outline-secondary btn-sm">DS Kiểm kê</a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <input type="hidden" name="id" value="@audit.Id" />
+        <div class="col-md-4"><label class="form-label small mb-1">Mã / Tên hàng hóa</label><input name="productCode" value="@productCode" class="form-control form-control-sm" placeholder="PT-..." /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Vị trí (InvCode)</label><input name="invCode" value="@invCode" class="form-control form-control-sm" placeholder="KHO-HN..." /></div>
+        <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc chưa kiểm</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>STT</th><th>Mã hàng hóa</th><th>Tên hàng hóa</th><th>ĐVT</th><th>Vị trí</th>
+                <th class="text-end">Tồn hệ thống (QtyTotalOK)</th><th class="text-end">SL thực tế</th><th>Trạng thái kiểm kê</th><th class="text-center">Xác nhận nhanh</th>
+            </tr>
+        </thead>
+        <tbody>
+        @for (int i = 0; i < Model.Count; i++)
+        {
+            var r = Model[i];
+            <tr>
+                <td class="text-center">@(i + 1)</td>
+                <td><code>@r.ProductCode</code></td>
+                <td>@r.ProductName</td>
+                <td>@r.UnitCode</td>
+                <td><code>@r.InvCode</code></td>
+                <td class="text-end fw-semibold">@r.QtyTotalOk.ToString("0.##")</td>
+                <td class="text-end">@r.QtyActual.ToString("0.##")</td>
+                <td><span class="badge bg-warning text-dark">@r.StatusText</span></td>
+                <td class="text-center text-nowrap">
+                    @if (canEdit)
+                    {
+                        <form asp-action="QuickAddNoKK" method="post" class="d-inline-flex gap-1 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="auditId" value="@audit.Id" />
+                            <input type="hidden" name="productId" value="@r.ProductId" />
+                            <input type="hidden" name="invCodeActual" value="@r.InvCode" />
+                            <input type="number" step="0.01" min="0" name="qtyActual" value="@r.QtyActual.ToString("0.##")" class="form-control form-control-sm text-end" style="width:85px" />
+                            <button class="btn btn-success btn-sm py-0 px-2">Đã kiểm</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="9" class="text-center text-success py-4">Tất cả hàng hóa có tồn trong kho đã được kiểm kê (FlagAudit = 1)!</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selAuditNoKK');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvAudit/TonKhoNoKK/' + sel.value; });
+});
+</script>
+}

@@ -305,13 +305,84 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
 
     public async Task<BizOpResult> ApproveInvInAsync(int docId, string actor)
     {
-        var doc = await db.Docs.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.In);
+        var doc = await db.Docs.Include(d => d.Lines).Include(d => d.ToWarehouse)
+            .FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.In);
         if (doc == null) return new(false, "Không tìm thấy phiếu nhập kho.", "ErridnInventory.InvF_InventoryIn_Appr");
         if (doc.Status != DocStatus.Draft) return new(false, $"Phiếu đang ở trạng thái {doc.SkycicStatus}, không thể duyệt.", "ErridnInventory.InvF_InventoryIn_Appr");
         if (doc.Lines.Count == 0) return new(false, "Phiếu chưa có dòng hàng hóa nhập kho.", "ErridnInventory.InvF_InventoryIn_SaveX_InvFInventoryInDtlTblNotFound");
+
+        var lots = await db.InvInLots.Where(l => l.DocId == docId).ToListAsync();
+        var serials = await db.InvInSerials.Where(s => s.DocId == docId).ToListAsync();
+        foreach (var g in lots.GroupBy(x => x.ProductId))
+        {
+            var lineQty = doc.Lines.Where(l => l.ProductId == g.Key).Sum(l => (decimal)l.Quantity);
+            if (g.Sum(x => x.Qty) != lineQty)
+                return new(false, "Tổng số lượng Lô nhập không khớp số lượng trên chi tiết phiếu.", "ErridnInventory.myCheck_InvF_InventoryIn_TotalQtyLot_QtyLOTNoEqualQtyDtl");
+        }
+        foreach (var g in serials.GroupBy(x => x.ProductId))
+        {
+            var lineQty = doc.Lines.Where(l => l.ProductId == g.Key).Sum(l => (decimal)l.Quantity);
+            if (g.Count() != lineQty)
+                return new(false, "Số lượng Serial nhập không khớp số lượng trên chi tiết phiếu.", "ErridnInventory.myCheck_InvF_InventoryIn_TotalQtySerial_QtySerialNoEqualQtyDtl");
+        }
+
         doc.ApprovedBy = actor;
         var (ok, msg) = await wms.PostDocAsync(docId);
-        return ok ? new(true, msg) : new(false, msg, "ErridnInventory.InvF_InventoryIn_Appr");
+        if (!ok) return new(false, msg, "ErridnInventory.InvF_InventoryIn_Appr");
+
+        var now = DateTime.Now;
+        var whId = doc.ToWarehouseId ?? 0;
+        var defLoc = doc.ToWarehouse?.Code ?? "DEFAULT";
+        if (whId > 0 && (lots.Count > 0 || serials.Count > 0))
+        {
+            foreach (var lot in lots)
+            {
+                var loc = string.IsNullOrWhiteSpace(lot.InvCodeInActual) ? defLoc : lot.InvCodeInActual.Trim();
+                var balLot = await db.InvBalanceLots.FirstOrDefaultAsync(b =>
+                    b.WarehouseId == whId && b.ProductId == lot.ProductId && b.ProductLotNo == lot.ProductLotNo && b.InvCode == loc);
+                if (balLot == null)
+                {
+                    db.InvBalanceLots.Add(new InvBalanceLot
+                    {
+                        WarehouseId = whId, InvCode = loc, ProductId = lot.ProductId, ProductLotNo = lot.ProductLotNo,
+                        QtyTotalOk = lot.Qty, QtyAvailOk = lot.Qty, ProductionDate = lot.ProductionDate,
+                        ExpiredDate = lot.ExpiredDate, ValDateExpired = lot.ValDateExpired, UpdatedAt = now, LogLuBy = actor
+                    });
+                }
+                else
+                {
+                    balLot.QtyTotalOk += lot.Qty;
+                    balLot.QtyAvailOk = Math.Max(0m, balLot.QtyTotalOk - balLot.QtyBlockOk);
+                    balLot.ProductionDate ??= lot.ProductionDate;
+                    balLot.ExpiredDate ??= lot.ExpiredDate;
+                    balLot.UpdatedAt = now;
+                    balLot.LogLuBy = actor;
+                }
+                lot.Status = "APPROVE"; lot.LogLuAt = now; lot.LogLuBy = actor;
+            }
+            foreach (var ser in serials)
+            {
+                var loc = string.IsNullOrWhiteSpace(ser.InvCodeInActual) ? defLoc : ser.InvCodeInActual.Trim();
+                var balSer = await db.InvBalanceSerials.FirstOrDefaultAsync(b =>
+                    b.WarehouseId == whId && b.ProductId == ser.ProductId && b.SerialNo == ser.SerialNo);
+                if (balSer == null)
+                {
+                    db.InvBalanceSerials.Add(new InvBalanceSerial
+                    {
+                        WarehouseId = whId, InvCode = loc, ProductId = ser.ProductId, SerialNo = ser.SerialNo,
+                        Status = "AVAILABLE", RefNoType = "INVIN", RefNoPk = doc.Code, UpdatedAt = now, LogLuBy = actor
+                    });
+                }
+                else
+                {
+                    balSer.InvCode = loc; balSer.Status = "AVAILABLE"; balSer.RefNoType = "INVIN"; balSer.RefNoPk = doc.Code;
+                    balSer.UpdatedAt = now; balSer.LogLuBy = actor;
+                }
+                ser.Status = "APPROVE"; ser.LogLuAt = now; ser.LogLuBy = actor;
+            }
+            await db.SaveChangesAsync();
+        }
+        return new(true, msg);
     }
 
     public async Task<BizOpResult> CancelInvInAsync(int docId, string actor)

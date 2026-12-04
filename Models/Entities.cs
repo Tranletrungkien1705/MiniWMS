@@ -848,3 +848,100 @@ public class InvMoveOrdSerial : IOrgOwned
     public InvMoveOrd MoveOrd { get; set; } = null!;
     public Product Product { get; set; } = null!;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAVE 5 ENTITIES: QR nhập kho (InvF_InventoryInQR), Lô/Serial nhập kho
+// (InvF_InventoryInInstLot / InvF_InventoryInInstSerial), và Hồ sơ xuất kho
+// (InvF_InventoryOutAttachFile)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// <summary>
+/// Mã QR xác thực hàng hóa nhập kho — port 1:1 <c>InvF_InventoryInQR</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInQR.cs &amp; Load_Table_InvF_InventoryInQR.cshtml).
+/// </summary>
+public class InvInQr : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int DocId { get; set; }                               // IF_InvInNo: Khóa phiếu nhập kho
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa
+    public string QrCode { get; set; } = "";                     // QRCode: Mã xác thực
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string? BoxNo { get; set; }                           // BoxNo: Mã hộp
+    public string? CanNo { get; set; }                           // CanNo: Mã thùng
+    public string? ProductLotNo { get; set; }                    // ProductLotNo: Lô sản xuất
+    public string? ShiftInCode { get; set; }                     // ShiftInCode: Ca sản xuất
+    public string? UserKcs { get; set; }                         // UserKCS: Nhân viên KCS
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    public StockDoc Doc { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Chi tiết Lô hàng nhập kho — port 1:1 <c>InvF_InventoryInInstLot</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInInstLot.cs &amp; InvF_InventoryIn/Lo.cshtml).
+/// </summary>
+public class InvInLot : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int DocId { get; set; }                               // IF_InvInNo: Khóa phiếu nhập kho
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa
+    public string? InvCodeInActual { get; set; }                  // InvCodeInActual: Vị trí kho nhập thực tế
+    public string ProductLotNo { get; set; } = "";               // ProductLotNo: Số LOT
+    public decimal Qty { get; set; }                             // Qty: Số lượng lô nhập
+    public DateTime? ProductionDate { get; set; }                // ProductionDate: Ngày sản xuất
+    public DateTime? ExpiredDate { get; set; }                   // ExpiredDate: Ngày hết hạn
+    public int ValDateExpired { get; set; }                      // ValDateExpired: Số ngày còn hạn
+    public string? Remark { get; set; }                          // Remark: Ghi chú lô
+    public string? Status { get; set; } = "PENDING";             // IF_InvInILStatus: Trạng thái dòng lô
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    public StockDoc Doc { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Chi tiết Serial hàng nhập kho — port 1:1 <c>InvF_InventoryInInstSerial</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInInstSerial.cs &amp; InvF_InventoryIn/Serial.cshtml).
+/// </summary>
+public class InvInSerial : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int DocId { get; set; }                               // IF_InvInNo: Khóa phiếu nhập kho
+    public int ProductId { get; set; }                           // ProductCode: Hàng hóa
+    public string? InvCodeInActual { get; set; }                  // InvCodeInActual: Vị trí kho nhập thực tế
+    public string SerialNo { get; set; } = "";                   // SerialNo: Số Serial
+    public string? Status { get; set; } = "PENDING";             // IF_InvInISStatus: Trạng thái serial
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    public StockDoc Doc { get; set; } = null!;
+    public Product Product { get; set; } = null!;
+}
+
+/// <summary>
+/// Tệp đính kèm hồ sơ phiếu xuất kho — port 1:1 <c>InvF_InventoryOutAttachFile</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryOutAttachFile.cs &amp; ShowPopupProFile.cshtml).
+/// </summary>
+public class InvOutAttachFile : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int DocId { get; set; }                               // IF_InvOutNo: Khóa phiếu xuất kho
+    public int Idx { get; set; }                                 // Idx: Thứ tự tệp
+    public string? AttachFilePath { get; set; }                  // AttachFilePath: Đường dẫn tệp
+    public string? AttachFileSpec { get; set; }                  // AttachFileSpec: Mô tả kỹ thuật / phần mở rộng
+    public bool FlagIsFilePath { get; set; } = true;             // FlagIsFilePath: Cờ đường dẫn tệp
+    public string AttachFileName { get; set; } = "";             // AttachFileName: Tên tệp tin
+    public string? AttachFileDesc { get; set; }                  // AttachFileDesc: Ghi chú tệp tin
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hiệu lực
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    public StockDoc Doc { get; set; } = null!;
+}

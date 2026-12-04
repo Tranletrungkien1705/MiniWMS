@@ -8,7 +8,7 @@ namespace MiniWMS.Controllers;
 // MVC WAVE 3 (Màn 3 & 5): KIỂM KÊ KHO — LoKiemKe & SerialKiemKe
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvAuditController(IWave3Service w3, IWmsService wms, IWave4Service w4) : Controller
+public class InvAuditController(IWave3Service w3, IWmsService wms, IWave4Service w4, IWave5Service w5) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -240,6 +240,33 @@ public class InvAuditController(IWave3Service w3, IWmsService wms, IWave4Service
             "Action" => RedirectToAction(nameof(Action), new { id }),
             _ => RedirectToAction(nameof(LoKiemKe), new { id })
         };
+    }
+
+    /// <summary>Màn 10 Wave 5: Tồn kho chưa kiểm kê (port 1:1 GetTonKhoNoKK.cshtml — InvF_InvAuditDtl).</summary>
+    public async Task<IActionResult> TonKhoNoKK(int? id, string? productCode, string? invCode)
+    {
+        var allAudits = await w3.ListAuditsAsync(null, null, null);
+        ViewBag.AllAudits = allAudits;
+        ViewBag.ProductCode = productCode;
+        ViewBag.InvCode = invCode;
+        var audit = id.HasValue && id.Value > 0
+            ? (await w3.GetAuditAsync(id.Value) ?? new InvAudit())
+            : (allAudits.FirstOrDefault() is { } f ? (await w3.GetAuditAsync(f.Id) ?? new InvAudit()) : new InvAudit());
+        ViewBag.Audit = audit;
+        var rows = audit.Id > 0 ? await w5.GetAuditTonKhoNoKKAsync(audit.Id, productCode, invCode) : new List<AuditTonKhoNoKKRow>();
+        return View(rows);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> QuickAddNoKK(int auditId, int productId, string? invCodeActual, decimal qtyActual)
+    {
+        try
+        {
+            var saved = await w5.QuickAddAuditNoKKAsync(auditId, productId, invCodeActual, qtyActual, Actor());
+            TempData["Success"] = $"Đã xác nhận kiểm kê {saved.Product?.Code} (SL thực tế {saved.QtyActual:0.##}).";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(TonKhoNoKK), new { id = auditId });
     }
 }
 

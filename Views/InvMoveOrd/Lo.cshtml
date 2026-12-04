@@ -1,0 +1,121 @@
+@model MoveOrdLotsView
+@{
+    ViewData["Title"] = $"Lô điều chuyển kho — {Model.MoveOrd.Code}";
+    var allDocs = ViewBag.AllDocs as List<InvMoveOrd> ?? [];
+    var isPending = Model.MoveOrd.Status == InvFormStatus.Pending;
+    var defOut = Model.MoveOrd.FromWarehouse?.Code ?? "";
+    var defIn = Model.MoveOrd.ToWarehouse?.Code ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách Lô điều chuyển kho (port 1:1 ShowPopupLo.cshtml — InvF_MoveOrdInstLot)</h1>
+        <div class="small text-muted">Lệnh: <b>@Model.MoveOrd.Code</b> · @defOut → @defIn · Trạng thái: <span class="badge bg-info text-dark">@Model.MoveOrd.Status.ToString().ToUpperInvariant()</span></div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selMoveLo" class="form-select form-select-sm" style="width:220px">
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(d.Id == Model.MoveOrd.Id)">@d.Code (@d.Status)</option> }
+        </select>
+        <a href="/InvMoveOrd/Details/@Model.MoveOrd.Id" class="btn btn-outline-secondary btn-sm">Chi tiết lệnh</a>
+    </div>
+</div>
+
+@if (Model.MoveOrd.Id > 0 && isPending && Model.MoveOrd.Lines.Count > 0)
+{
+<div class="card mb-3"><div class="card-body">
+    <h6 class="fw-bold mb-2">Chọn Lô từ tồn kho xuất (@defOut) gán cho lệnh điều chuyển</h6>
+    <form asp-action="SaveLots" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="moveOrdId" value="@Model.MoveOrd.Id" />
+        <div class="row g-2 align-items-end mb-2">
+            <div class="col-md-5">
+                <label class="form-label small mb-1">Mặt hàng trong lệnh <span class="text-danger">*</span></label>
+                <select name="productId" class="form-select form-select-sm" required>
+                    @foreach (var l in Model.MoveOrd.Lines)
+                    {
+                        <option value="@l.ProductId">@l.Product?.Code — @l.Product?.Name (SL ĐC: @l.Qty.ToString("0.##"))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="button" id="btnAddMoLot" class="btn btn-outline-primary btn-sm">+ Thêm dòng Lô</button>
+                <button type="submit" class="btn btn-primary btn-sm">Lưu Lô điều chuyển</button>
+            </div>
+        </div>
+        <div id="moLotRows">
+            <div class="row g-2 mb-2 mo-lot-row">
+                <div class="col-md-3">
+                    <select name="productLotNo" class="form-select form-select-sm" required>
+                        <option value="">-- Chọn số lô tồn kho --</option>
+                        @foreach (var b in Model.AvailableLots)
+                        {
+                            <option value="@b.ProductLotNo">@b.Product?.Code | @b.InvCode : @b.ProductLotNo (Tồn: @b.QtyTotalOk.ToString("0.##"))</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><input type="number" step="0.01" min="0.01" name="qty" class="form-control form-control-sm" placeholder="SL điều chuyển *" required /></div>
+                <div class="col-md-2"><input name="invCodeOut" value="@defOut" class="form-control form-control-sm" placeholder="Vị trí xuất" /></div>
+                <div class="col-md-2"><input name="invCodeIn" value="@defIn" class="form-control form-control-sm" placeholder="Vị trí nhập" /></div>
+            </div>
+        </div>
+    </form>
+</div></div>
+}
+
+<div class="card"><div class="card-body table-responsive">
+    <h6 class="fw-bold mb-2">Lô đã gán trên lệnh điều chuyển</h6>
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr><th>STT</th><th>Hàng hóa</th><th>Số lô</th><th>Vị trí xuất (InvCodeOut)</th><th>Vị trí nhập (InvCodeIn)</th><th class="text-end">SL điều chuyển</th><th>Trạng thái</th><th class="text-center">Thao tác</th></tr>
+        </thead>
+        <tbody>
+        @for (int i = 0; i < Model.AssignedLots.Count; i++)
+        {
+            var l = Model.AssignedLots[i];
+            <tr>
+                <td class="text-center">@(i + 1)</td>
+                <td><code>@l.Product?.Code</code> — @l.Product?.Name</td>
+                <td class="fw-bold">@l.ProductLotNo</td>
+                <td><code>@l.InvCodeOut</code></td>
+                <td><code>@l.InvCodeIn</code></td>
+                <td class="text-end fw-semibold">@l.Qty.ToString("0.##")</td>
+                <td><span class="badge bg-secondary">@l.Status</span></td>
+                <td class="text-center">
+                    @if (isPending)
+                    {
+                        <form asp-action="DeleteLot" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="moveOrdId" value="@Model.MoveOrd.Id" />
+                            <input type="hidden" name="lotId" value="@l.Id" />
+                            <button class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (Model.AssignedLots.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa khai báo Lô điều chuyển.</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selMoveLo');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvMoveOrd/Lo/' + sel.value; });
+    var btn = document.getElementById('btnAddMoLot');
+    var box = document.getElementById('moLotRows');
+    if (btn && box) {
+        btn.addEventListener('click', function () {
+            var tpl = box.querySelector('.mo-lot-row');
+            if (!tpl) return;
+            var clone = tpl.cloneNode(true);
+            clone.querySelectorAll('input').forEach(function (inp) {
+                if (inp.name === 'qty') inp.value = '';
+            });
+            box.appendChild(clone);
+        });
+    }
+});
+</script>
+}

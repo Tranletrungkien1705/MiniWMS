@@ -8,15 +8,16 @@ namespace MiniWMS.Controllers;
 // MVC 1 & 2: NHẬP KHO — Info_InvF_InventoryIn + Load_Table_InvF_InventoryInDtl
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvInController(IInvOperationsService inv, IWmsService wms) : Controller
+public class InvInController(IInvOperationsService inv, IWmsService wms, IWave5Service w5) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
-    public async Task<IActionResult> Index(string? q, DocStatus? status, int? warehouseId)
+    /// <summary>Màn 1 Wave 5: Danh sách &amp; bộ lọc phiếu nhập kho (port 1:1 BindDataInvF_InventoryIn.cshtml — InvF_InventoryIn).</summary>
+    public async Task<IActionResult> Index([FromQuery] InvInSearchFilter filter)
     {
-        ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
+        ViewBag.Filter = filter;
         ViewBag.Warehouses = await wms.WarehousesAsync();
-        return View(await inv.ListInvInAsync(q, status, warehouseId));
+        return View(await w5.SearchInvInPagedAsync(filter));
     }
 
     /// <summary>Màn 1: Thông tin phiếu nhập kho (port 1:1 Info_InvF_InventoryIn.cshtml — InvF_InventoryIn).</summary>
@@ -131,7 +132,12 @@ public class InvInController(IInvOperationsService inv, IWmsService wms) : Contr
     {
         var r = await inv.ApproveInvInAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(returnTo == "Details" ? nameof(Details) : nameof(Info), new { id });
+        return returnTo switch
+        {
+            "Index" => RedirectToAction(nameof(Index)),
+            "Details" => RedirectToAction(nameof(Details), new { id }),
+            _ => RedirectToAction(nameof(Info), new { id })
+        };
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -139,7 +145,166 @@ public class InvInController(IInvOperationsService inv, IWmsService wms) : Contr
     {
         var r = await inv.CancelInvInAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(returnTo == "Details" ? nameof(Details) : nameof(Info), new { id });
+        return returnTo switch
+        {
+            "Index" => RedirectToAction(nameof(Index)),
+            "Details" => RedirectToAction(nameof(Details), new { id }),
+            _ => RedirectToAction(nameof(Info), new { id })
+        };
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var r = await w5.DeleteInvInAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdBusinessGroupCode(int[]? ids, string businessGroupCode)
+    {
+        var r = await w5.UpdInvInBusinessGroupCodeAsync(ids ?? [], businessGroupCode, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Màn 2 Wave 5: Mã QR xác thực nhập kho (port 1:1 Load_Table_InvF_InventoryInQR.cshtml — InvF_InventoryInQR).</summary>
+    public async Task<IActionResult> QrCode(int? id)
+    {
+        var allDocs = await inv.ListInvInAsync(null, null, null);
+        ViewBag.AllDocs = allDocs;
+        ViewBag.Products = await wms.ProductsAsync();
+        var doc = id.HasValue && id.Value > 0
+            ? await inv.GetInvInAsync(id.Value)
+            : (allDocs.FirstOrDefault(d => d.Status == DocStatus.Draft) ?? allDocs.FirstOrDefault()) is { } f ? await inv.GetInvInAsync(f.Id) : null;
+        doc ??= new StockDoc { Type = DocType.In };
+        ViewBag.Qrs = doc.Id > 0 ? await w5.ListInvInQrAsync(doc.Id) : new List<InvInQr>();
+        return View(doc);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddQrCode(int docId, int productId, string qrCode, string? networkId,
+        string? boxNo, string? canNo, string? productLotNo, string? shiftInCode, string? userKcs)
+    {
+        try
+        {
+            var saved = await w5.AddInvInQrAsync(docId, new InvInQrInput
+            {
+                ProductId = productId, QrCode = qrCode, NetworkId = networkId,
+                BoxNo = boxNo, CanNo = canNo, ProductLotNo = productLotNo, ShiftInCode = shiftInCode, UserKcs = userKcs
+            }, Actor());
+            TempData["Success"] = $"Đã thêm mã QR '{saved.QrCode}'.";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(QrCode), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteQrCode(int docId, int qrId)
+    {
+        var r = await w5.DeleteInvInQrAsync(docId, qrId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(QrCode), new { id = docId });
+    }
+
+    /// <summary>Màn 3 Wave 5: Danh sách Lô nhập kho (port 1:1 Lo.cshtml — InvF_InventoryInInstLot).</summary>
+    public async Task<IActionResult> Lo(int? id)
+    {
+        var allDocs = await inv.ListInvInAsync(null, null, null);
+        ViewBag.AllDocs = allDocs;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        var doc = id.HasValue && id.Value > 0
+            ? await inv.GetInvInAsync(id.Value)
+            : (allDocs.FirstOrDefault(d => d.Status == DocStatus.Draft) ?? allDocs.FirstOrDefault()) is { } f ? await inv.GetInvInAsync(f.Id) : null;
+        doc ??= new StockDoc { Type = DocType.In };
+        ViewBag.Lots = doc.Id > 0 ? await w5.ListInvInLotsAsync(doc.Id) : new List<InvInLot>();
+        return View(doc);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveLots(int docId, int productId, string[]? productLotNo, decimal[]? qty,
+        string[]? invCodeInActual, DateTime?[]? productionDate, DateTime?[]? expiredDate, string[]? remark)
+    {
+        try
+        {
+            var list = new List<InvInLotInput>();
+            for (int i = 0; i < (productLotNo?.Length ?? 0); i++)
+            {
+                if (!string.IsNullOrWhiteSpace(productLotNo![i]))
+                {
+                    list.Add(new InvInLotInput
+                    {
+                        ProductId = productId,
+                        ProductLotNo = productLotNo[i],
+                        Qty = qty != null && i < qty.Length ? qty[i] : 0m,
+                        InvCodeInActual = invCodeInActual != null && i < invCodeInActual.Length ? invCodeInActual[i] : null,
+                        ProductionDate = productionDate != null && i < productionDate.Length ? productionDate[i] : null,
+                        ExpiredDate = expiredDate != null && i < expiredDate.Length ? expiredDate[i] : null,
+                        Remark = remark != null && i < remark.Length ? remark[i] : null
+                    });
+                }
+            }
+            var saved = await w5.SaveInvInLotsAsync(docId, productId, list, Actor());
+            TempData["Success"] = $"Đã lưu {saved.Count} dòng Lô nhập kho.";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Lo), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLot(int docId, int lotId)
+    {
+        var r = await w5.DeleteInvInLotAsync(docId, lotId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Lo), new { id = docId });
+    }
+
+    /// <summary>Màn 4 Wave 5: Danh sách Serial nhập kho (port 1:1 Serial.cshtml — InvF_InventoryInInstSerial).</summary>
+    public async Task<IActionResult> Serial(int? id)
+    {
+        var allDocs = await inv.ListInvInAsync(null, null, null);
+        ViewBag.AllDocs = allDocs;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        var doc = id.HasValue && id.Value > 0
+            ? await inv.GetInvInAsync(id.Value)
+            : (allDocs.FirstOrDefault(d => d.Status == DocStatus.Draft) ?? allDocs.FirstOrDefault()) is { } f ? await inv.GetInvInAsync(f.Id) : null;
+        doc ??= new StockDoc { Type = DocType.In };
+        ViewBag.Serials = doc.Id > 0 ? await w5.ListInvInSerialsAsync(doc.Id) : new List<InvInSerial>();
+        return View(doc);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSerials(int docId, int productId, string[]? serialNo, string[]? invCodeInActual)
+    {
+        try
+        {
+            var list = new List<InvInSerialInput>();
+            for (int i = 0; i < (serialNo?.Length ?? 0); i++)
+            {
+                if (!string.IsNullOrWhiteSpace(serialNo![i]))
+                {
+                    list.Add(new InvInSerialInput
+                    {
+                        ProductId = productId,
+                        SerialNo = serialNo[i],
+                        InvCodeInActual = invCodeInActual != null && i < invCodeInActual.Length ? invCodeInActual[i] : null
+                    });
+                }
+            }
+            var saved = await w5.SaveInvInSerialsAsync(docId, productId, list, Actor());
+            TempData["Success"] = $"Đã lưu {saved.Count} Serial nhập kho.";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Serial), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSerial(int docId, int serialId)
+    {
+        var r = await w5.DeleteInvInSerialAsync(docId, serialId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Serial), new { id = docId });
     }
 }
 
@@ -147,15 +312,16 @@ public class InvInController(IInvOperationsService inv, IWmsService wms) : Contr
 // MVC 3: XUẤT KHO — Load_Table_InvF_InventoryOutDtl
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3Service w3, IWave2Service w2) : Controller
+public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3Service w3, IWave2Service w2, IWave5Service w5) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
-    public async Task<IActionResult> Index(string? q, DocStatus? status, int? warehouseId)
+    /// <summary>Màn 5 Wave 5: Danh sách &amp; bộ lọc phiếu xuất kho (port 1:1 BindDataInFInventoryOut.cshtml — InvF_InventoryOut).</summary>
+    public async Task<IActionResult> Index([FromQuery] InvOutSearchFilter filter)
     {
-        ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
+        ViewBag.Filter = filter;
         ViewBag.Warehouses = await wms.WarehousesAsync();
-        return View(await inv.ListInvOutAsync(q, status, warehouseId));
+        return View(await w5.SearchInvOutPagedAsync(filter));
     }
 
     /// <summary>Màn 3: Bảng chi tiết hàng hóa xuất kho (port 1:1 Load_Table_InvF_InventoryOutDtl.cshtml — InvF_InventoryOutDtl).</summary>
@@ -247,19 +413,79 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(int id)
+    public async Task<IActionResult> Approve(int id, string? returnTo)
     {
         var r = await inv.ApproveInvOutAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(nameof(Details), new { id });
+        return returnTo == "Index" ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel(int id)
+    public async Task<IActionResult> Cancel(int id, string? returnTo)
     {
         var r = await inv.CancelInvOutAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(nameof(Details), new { id });
+        return returnTo == "Index" ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var r = await w5.DeleteInvOutAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Màn 6 Wave 5: Cập nhật hồ sơ &amp; tệp đính kèm xuất kho (port 1:1 ShowPopupProFile.cshtml — InvF_InventoryOutAttachFile).</summary>
+    public async Task<IActionResult> Profile(int? id)
+    {
+        var allDocs = await inv.ListInvOutAsync(null, null, null);
+        ViewBag.AllDocs = allDocs;
+        var targetId = id.HasValue && id.Value > 0 ? id.Value : (allDocs.FirstOrDefault()?.Id ?? 0);
+        var model = targetId > 0 ? (await w5.GetInvOutProfileAsync(targetId) ?? new InvOutProfileView()) : new InvOutProfileView();
+        return View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveProfile(int docId, string? profileStatus, string? remark, List<InvOutAttachFileInput>? files)
+    {
+        try
+        {
+            var validFiles = (files ?? []).Where(f => !string.IsNullOrWhiteSpace(f.AttachFileName)).ToList();
+            var saved = await w5.SaveInvOutProfileAsync(docId, profileStatus, remark, validFiles, Actor());
+            TempData["Success"] = $"Đã cập nhật hồ sơ phiếu xuất {saved.Doc.Code} ({saved.Files.Count} tệp).";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(Profile), new { id = docId });
+    }
+
+    /// <summary>Màn 7 Wave 5: Phân bổ tồn kho theo vị trí xuất (port 1:1 ShowTonKho.cshtml — InvF_InventoryOutDtl).</summary>
+    public async Task<IActionResult> TonKho(int? id, int? productId)
+    {
+        var allDocs = await inv.ListInvOutAsync(null, null, null);
+        ViewBag.AllDocs = allDocs;
+        ViewBag.Products = await wms.ProductsAsync();
+        var targetId = id.HasValue && id.Value > 0
+            ? id.Value
+            : (allDocs.FirstOrDefault(d => d.Status == DocStatus.Draft)?.Id ?? allDocs.FirstOrDefault()?.Id ?? 0);
+        var model = targetId > 0 ? await w5.GetInvOutTonKhoAsync(targetId, productId) : null;
+        model ??= new InvOutTonKhoView(new StockDoc { Type = DocType.Out }, null, []);
+        return View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AllocateTonKho(int docId, int productId, string[]? invCode, decimal[]? qtyOut)
+    {
+        var allocs = new List<InvOutTonKhoAllocInput>();
+        for (int i = 0; i < (invCode?.Length ?? 0); i++)
+        {
+            var q = qtyOut != null && i < qtyOut.Length ? qtyOut[i] : 0m;
+            if (!string.IsNullOrWhiteSpace(invCode![i]) && q > 0)
+                allocs.Add(new InvOutTonKhoAllocInput { InvCode = invCode[i], QtyOut = q });
+        }
+        var r = await w5.AllocateInvOutTonKhoAsync(docId, productId, allocs, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(TonKho), new { id = docId, productId });
     }
 
     // ── Wave 3 Màn 1: Lst_Product (Chọn & tra cứu hàng hóa xuất kho) ──

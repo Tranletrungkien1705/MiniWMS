@@ -33,6 +33,10 @@ public class AppDbContext : DbContext
     public DbSet<InvMoveOrdLine> InvMoveOrdLines => Set<InvMoveOrdLine>();
     public DbSet<InvMoveOrdLot> InvMoveOrdLots => Set<InvMoveOrdLot>();
     public DbSet<InvMoveOrdSerial> InvMoveOrdSerials => Set<InvMoveOrdSerial>();
+    public DbSet<InvInQr> InvInQrs => Set<InvInQr>();
+    public DbSet<InvInLot> InvInLots => Set<InvInLot>();
+    public DbSet<InvInSerial> InvInSerials => Set<InvInSerial>();
+    public DbSet<InvOutAttachFile> InvOutAttachFiles => Set<InvOutAttachFile>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -252,6 +256,33 @@ public class AppDbContext : DbContext
         {
             e.HasOne(x => x.MoveOrd).WithMany(x => x.Serials).HasForeignKey(x => x.MoveOrdId);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInQr>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DocId, x.QrCode }).IsUnique();
+            e.HasOne(x => x.Doc).WithMany().HasForeignKey(x => x.DocId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInLot>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.OrgId, x.DocId, x.ProductId, x.ProductLotNo }).IsUnique();
+            e.HasOne(x => x.Doc).WithMany().HasForeignKey(x => x.DocId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInSerial>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DocId, x.ProductId, x.SerialNo }).IsUnique();
+            e.HasOne(x => x.Doc).WithMany().HasForeignKey(x => x.DocId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvOutAttachFile>(e =>
+        {
+            e.HasOne(x => x.Doc).WithMany().HasForeignKey(x => x.DocId);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

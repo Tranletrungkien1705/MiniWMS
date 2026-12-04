@@ -1,0 +1,138 @@
+@model InvOutProfileView
+@{
+    ViewData["Title"] = $"Hồ sơ phiếu xuất kho — {Model.Doc.Code}";
+    var allDocs = ViewBag.AllDocs as List<StockDoc> ?? [];
+    var files = Model.Files;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Cập nhật hồ sơ &amp; tệp đính kèm xuất kho (port 1:1 ShowPopupProFile.cshtml — InvF_InventoryOutAttachFile)</h1>
+        <div class="small text-muted">Phiếu: <b>@Model.Doc.Code</b> · Trạng thái: <span class="badge bg-info text-dark">@Model.Doc.SkycicStatus</span></div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selDocProf" class="form-select form-select-sm" style="width:220px">
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(d.Id == Model.Doc.Id)">@d.Code (@d.SkycicStatus)</option> }
+        </select>
+        <a href="/InvOut/Details/@Model.Doc.Id" class="btn btn-outline-secondary btn-sm">Chi tiết phiếu</a>
+    </div>
+</div>
+
+@if (Model.Doc.Id > 0)
+{
+<div class="card"><div class="card-body">
+    <form asp-action="SaveProfile" method="post" id="profileForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="docId" value="@Model.Doc.Id" />
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Trạng thái hồ sơ (ProfileStatus)</label>
+                <select name="profileStatus" class="form-select form-select-sm">
+                    <option value="0" selected="@((Model.Doc.ProfileStatus ?? "0") == "0")">0 — Chưa nhận</option>
+                    <option value="1" selected="@(Model.Doc.ProfileStatus == "1")">1 — Đã nhận đủ</option>
+                </select>
+            </div>
+            <div class="col-md-8">
+                <label class="form-label small fw-semibold mb-1">Nội dung xuất (Remark)</label>
+                <input name="remark" value="@Model.Doc.Note" class="form-control form-control-sm" />
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">Danh sách tệp tin đính kèm (InvF_InventoryOutAttachFile)</h6>
+            <button type="button" id="btnAddFileRow" class="btn btn-outline-primary btn-sm">+ Thêm tệp đính kèm</button>
+        </div>
+
+        <table class="table table-bordered table-sm align-middle small">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th><th>Tên tệp (AttachFileName) *</th><th>Đường dẫn (AttachFilePath)</th>
+                    <th>Mô tả tệp (AttachFileDesc)</th><th class="text-center">Hiệu lực</th><th class="text-center">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="fileRows">
+            @for (int i = 0; i < files.Count; i++)
+            {
+                var f = files[i];
+                <tr class="file-row">
+                    <td class="text-center row-stt">@(i + 1)</td>
+                    <td><input name="files[@i].AttachFileName" value="@f.AttachFileName" class="form-control form-control-sm" required /></td>
+                    <td><input name="files[@i].AttachFilePath" value="@f.AttachFilePath" class="form-control form-control-sm" /></td>
+                    <td><input name="files[@i].AttachFileDesc" value="@f.AttachFileDesc" class="form-control form-control-sm" /></td>
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input" name="files[@i].FlagActive" value="true" checked="@f.FlagActive" />
+                        <input type="hidden" name="files[@i].FlagActive" value="false" />
+                    </td>
+                    <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-del-file">Xóa</button></td>
+                </tr>
+            }
+            @if (files.Count == 0)
+            {
+                <tr class="file-row">
+                    <td class="text-center row-stt">1</td>
+                    <td><input name="files[0].AttachFileName" class="form-control form-control-sm" placeholder="VD: BienBan_BanGiao.pdf" /></td>
+                    <td><input name="files[0].AttachFilePath" class="form-control form-control-sm" placeholder="/uploads/..." /></td>
+                    <td><input name="files[0].AttachFileDesc" class="form-control form-control-sm" placeholder="Mô tả tệp..." /></td>
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input" name="files[0].FlagActive" value="true" checked />
+                        <input type="hidden" name="files[0].FlagActive" value="false" />
+                    </td>
+                    <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-del-file">Xóa</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Cập nhật hồ sơ</button>
+    </form>
+</div></div>
+}
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selDocProf');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvOut/Profile/' + sel.value; });
+
+    var tbody = document.getElementById('fileRows');
+    function reindex() {
+        if (!tbody) return;
+        var rows = tbody.querySelectorAll('tr.file-row');
+        rows.forEach(function (tr, idx) {
+            var stt = tr.querySelector('.row-stt');
+            if (stt) stt.textContent = String(idx + 1);
+            tr.querySelectorAll('input').forEach(function (inp) {
+                if (inp.name) inp.name = inp.name.replace(/files\[\d+\]/, 'files[' + idx + ']');
+            });
+        });
+    }
+    if (tbody) {
+        tbody.addEventListener('click', function (e) {
+            if (e.target && e.target.classList.contains('btn-del-file')) {
+                var rows = tbody.querySelectorAll('tr.file-row');
+                if (rows.length > 1) {
+                    e.target.closest('tr').remove();
+                    reindex();
+                } else {
+                    e.target.closest('tr').querySelectorAll('input[type="text"], input:not([type])').forEach(function (i) { i.value = ''; });
+                }
+            }
+        });
+    }
+    var btn = document.getElementById('btnAddFileRow');
+    if (btn && tbody) {
+        btn.addEventListener('click', function () {
+            var tpl = tbody.querySelector('tr.file-row');
+            if (!tpl) return;
+            var clone = tpl.cloneNode(true);
+            clone.querySelectorAll('input').forEach(function (inp) {
+                if (inp.type === 'checkbox') inp.checked = true;
+                else if (inp.type !== 'hidden') inp.value = '';
+            });
+            tbody.appendChild(clone);
+            reindex();
+        });
+    }
+});
+</script>
+}

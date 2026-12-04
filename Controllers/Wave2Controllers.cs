@@ -8,15 +8,16 @@ namespace MiniWMS.Controllers;
 // MVC WAVE 2.1: KHÁCH HÀNG TRẢ HÀNG — Load_Table_InvF_InventoryCusReturnDtl
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvCusReturnController(IWave2Service w2, IInvOperationsService inv, IWmsService wms, IWave3Service w3) : Controller
+public class InvCusReturnController(IWave2Service w2, IInvOperationsService inv, IWmsService wms, IWave3Service w3, IWave5Service w5) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
-    public async Task<IActionResult> Index(string? q, InvFormStatus? status, int? warehouseId)
+    /// <summary>Màn 8 Wave 5: Danh sách &amp; bộ lọc KH trả hàng (port 1:1 BindDataInvF_InventoryCusReturn.cshtml — InvF_InventoryCusReturn).</summary>
+    public async Task<IActionResult> Index([FromQuery] CusReturnSearchFilter filter)
     {
-        ViewBag.Q = q; ViewBag.Status = status; ViewBag.WarehouseId = warehouseId;
+        ViewBag.Filter = filter;
         ViewBag.Warehouses = await wms.WarehousesAsync();
-        return View(await w2.ListCusReturnsAsync(q, status, warehouseId));
+        return View(await w5.SearchCusReturnsPagedAsync(filter));
     }
 
     /// <summary>Màn hình chi tiết KH trả hàng (port 1:1 Load_Table_InvF_InventoryCusReturnDtl.cshtml — InvF_InventoryCusReturnDtl).</summary>
@@ -102,19 +103,27 @@ public class InvCusReturnController(IWave2Service w2, IInvOperationsService inv,
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(int id)
+    public async Task<IActionResult> Approve(int id, string? returnTo)
     {
         var r = await w2.ApproveCusReturnAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(nameof(Details), new { id });
+        return returnTo == "Index" ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel(int id)
+    public async Task<IActionResult> Cancel(int id, string? returnTo)
     {
         var r = await w2.CancelCusReturnAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
-        return RedirectToAction(nameof(Details), new { id });
+        return returnTo == "Index" ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var r = await w5.DeleteCusReturnAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Index));
     }
 
     // ── Wave 3 Màn 2: ProductInformation (Chi tiết hàng hóa + Lô / Serial KH trả hàng) ──
