@@ -1,0 +1,79 @@
+@model MiniWMS.Services.RptWarehouseCardResult
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.RptWarehouseCardFilter ?? new MiniWMS.Services.RptWarehouseCardFilter();
+    var p = Model.Page;
+}
+<!-- port 1:1 BindDataRpt_InvF_WarehouseCard.cshtml — Rpt_InvF_WarehouseCard -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">
+        Tồn đầu kỳ: <strong>@Model.OpeningBalance.ToString("N2")</strong> ·
+        Tồn cuối kỳ: <strong class="text-primary">@Model.ClosingBalance.ToString("N2")</strong>
+        · (@p.TotalCount dòng, trang @p.Page/@p.PageCount)
+    </div>
+</div>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th>Số chứng từ</th>
+                <th>Ngày duyệt</th>
+                <th>Diễn giải</th>
+                <th>Kho</th>
+                <th class="text-end">Số lượng</th>
+                <th class="text-end">Tồn kho</th>
+                <th>Vị trí tồn</th>
+                <th>Số hợp đồng (In01)</th>
+                <th>Nhập.Container (In02)</th>
+                <th>Nhập.Biển số (In03)</th>
+                <th>Code XK (Out01)</th>
+                <th>Xuất.Container (Out02)</th>
+                <th>Xuất.Biển số (Out03)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (p.Items.Count == 0)
+        {
+            <tr><td colspan="13" class="text-center text-muted py-4">Không có phát sinh thẻ kho phù hợp bộ lọc.</td></tr>
+        }
+        else
+        {
+            foreach (var item in p.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@item.DocNo</td>
+                    <td class="small">@item.DateDoc</td>
+                    <td>@item.InventoryActionDesc</td>
+                    <td>@item.InvName</td>
+                    <td class="text-end @(item.QtyTrans >= 0 ? "text-success" : "text-danger")">@item.QtyTrans.ToString("N2")</td>
+                    <td class="text-end fw-semibold">@item.TotalQtyInv.ToString("N2")</td>
+                    <td>@item.ListInvCode</td>
+                    <td>@item.InvFCFInCode01</td>
+                    <td>@item.InvFCFInCode02</td>
+                    <td>@item.InvFCFInCode03</td>
+                    <td>@item.InvFCFOutCode01</td>
+                    <td>@item.InvFCFOutCode02</td>
+                    <td>@item.InvFCFOutCode03</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+@if (p.PageCount > 1)
+{
+    <nav aria-label="Phân trang thẻ kho">
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= p.PageCount; pg++)
+            {
+                <li class="page-item @(pg == p.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Rpt_InvF_WarehouseCard", "Report", new {
+                        f.ProductCodeUser, f.InvCodes,
+                        ApprDTimeUTCFrom = f.ApprDTimeUTCFrom?.ToString("yyyy-MM-dd"),
+                        ApprDTimeUTCTo = f.ApprDTimeUTCTo?.ToString("yyyy-MM-dd"),
+                        Page = pg, PageSize = p.PageSize
+                    })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

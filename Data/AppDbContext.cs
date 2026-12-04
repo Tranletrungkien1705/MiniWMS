@@ -35,6 +35,17 @@ public class AppDbContext : DbContext
     public DbSet<MstInvInType> MstInvInTypes => Set<MstInvInType>();
     public DbSet<MstInvOutType> MstInvOutTypes => Set<MstInvOutType>();
     public DbSet<MstInventory> MstInventories => Set<MstInventory>();
+    // Turbo-B Wave 2
+    public DbSet<MstUnit> MstUnits => Set<MstUnit>();
+    public DbSet<MstCustomerGroup> MstCustomerGroups => Set<MstCustomerGroup>();
+    public DbSet<MstCustomerSource> MstCustomerSources => Set<MstCustomerSource>();
+    public DbSet<MstProductGroup> MstProductGroups => Set<MstProductGroup>();
+    public DbSet<SysUser> SysUsers => Set<SysUser>();
+    public DbSet<MstUserMapInventory> MstUserMapInventories => Set<MstUserMapInventory>();
+    public DbSet<SysGroup> SysGroups => Set<SysGroup>();
+    public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
+    public DbSet<SysObject> SysObjects => Set<SysObject>();
+    public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -210,6 +221,7 @@ public class AppDbContext : DbContext
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         TurboBModelBuilder.Configure(b, _orgId);
+        TurboBWave2ModelBuilder.Configure(b, _orgId);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

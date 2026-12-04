@@ -1,0 +1,161 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.SysGroup>
+@{
+    ViewData["Title"] = "Quản lý Nhóm người dùng";
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+    var selectedGroup = ViewBag.SelectedGroupCode as string ?? "";
+    var sysUsers = ViewBag.SysUsers as List<MiniWMS.Models.SysUser> ?? [];
+    var sysObjects = ViewBag.SysObjects as List<MiniWMS.Models.SysObject> ?? [];
+    var sttStart = (Model.Page - 1) * Model.PageSize + 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Quản lý Nhóm người dùng <span class="badge bg-info text-dark">port 1:1 GetSysUser.cshtml — Sys_Group</span></h1>
+</div>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2" id="sgFormTitle">Thêm / Sửa nhóm người dùng</h6>
+                <form id="sgForm" asp-action="Create" asp-controller="Sys_Group" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Mã nhóm (GroupCode) *</label>
+                        <input id="sgCode" name="GroupCode" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Tên nhóm (GroupName) *</label>
+                        <input id="sgName" name="GroupName" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="form-check mb-3">
+                        <input id="sgActive" class="form-check-input" type="checkbox" name="FlagActive" value="true" checked />
+                        <input type="hidden" name="FlagActive" value="false" />
+                        <label class="form-check-label small" for="sgActive">Hoạt động (FlagActive)</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary flex-fill">Lưu</button>
+                        <button type="button" id="sgResetBtn" class="btn btn-sm btn-outline-secondary">Mới</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <form method="get" asp-action="Index" asp-controller="Sys_Group" class="row g-2 mb-3">
+                    <input type="hidden" name="groupCode" value="@selectedGroup" />
+                    <div class="col-md-8">
+                        <input type="text" name="Q" class="form-control form-control-sm" value="@f.Q" placeholder="Tìm mã / tên nhóm..." />
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lọc</button>
+                    </div>
+                </form>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center">STT</th>
+                                <th>Mã nhóm</th>
+                                <th>Tên nhóm</th>
+                                <th class="text-center">TT</th>
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @{
+                            var idx = sttStart;
+                            foreach (var g in Model.Items)
+                            {
+                                var isSel = string.Equals(g.GroupCode, selectedGroup, StringComparison.OrdinalIgnoreCase);
+                                <tr class="@(isSel ? "table-info" : "")">
+                                    <td class="text-center">@(idx++)</td>
+                                    <td class="fw-semibold">
+                                        <a href="@Url.Action("Index", "Sys_Group", new { groupCode = g.GroupCode, f.Q, Page = Model.Page, PageSize = Model.PageSize })">@g.GroupCode</a>
+                                    </td>
+                                    <td>@g.GroupName</td>
+                                    <td class="text-center">
+                                        @if (g.FlagActive) { <span class="badge bg-success">Active</span> }
+                                        else { <span class="badge bg-secondary">Inactive</span> }
+                                    </td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 js-edit-sg"
+                                                data-code="@g.GroupCode"
+                                                data-name="@g.GroupName"
+                                                data-active="@(g.FlagActive ? "true" : "false")">Sửa</button>
+                                        <form asp-action="Delete" asp-controller="Sys_Group" method="post" class="d-inline js-del-sg" data-code="@g.GroupCode">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="code" value="@g.GroupCode" />
+                                            <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.PageCount > 1)
+                {
+                    <nav aria-label="Phân trang nhóm người dùng">
+                        <ul class="pagination pagination-sm mb-0">
+                            @for (var pg = 1; pg <= Model.PageCount; pg++)
+                            {
+                                <li class="page-item @(pg == Model.Page ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", "Sys_Group", new { groupCode = selectedGroup, f.Q, Page = pg, PageSize = Model.PageSize })">@pg</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="row g-3">
+            <div class="col-12">
+                @await Html.PartialAsync("GetSysUser", sysUsers)
+            </div>
+            <div class="col-12">
+                @await Html.PartialAsync("GetSysObject", sysObjects)
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('sgForm');
+    const title = document.getElementById('sgFormTitle');
+    const codeEl = document.getElementById('sgCode');
+    const nameEl = document.getElementById('sgName');
+    const actEl = document.getElementById('sgActive');
+    const createAction = '@Url.Action("Create", "Sys_Group")';
+    const editAction = '@Url.Action("Edit", "Sys_Group")';
+
+    document.querySelectorAll('.js-edit-sg').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = editAction;
+            title.textContent = 'Sửa nhóm: ' + btn.dataset.code;
+            codeEl.value = btn.dataset.code || '';
+            codeEl.readOnly = true;
+            nameEl.value = btn.dataset.name || '';
+            actEl.checked = btn.dataset.active === 'true';
+        });
+    });
+
+    document.getElementById('sgResetBtn').addEventListener('click', function () {
+        form.action = createAction;
+        title.textContent = 'Thêm / Sửa nhóm người dùng';
+        codeEl.value = '';
+        codeEl.readOnly = false;
+        nameEl.value = '';
+        actEl.checked = true;
+    });
+
+    document.querySelectorAll('.js-del-sg').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!confirm('Xóa nhóm người dùng ' + (f.dataset.code || '') + '?')) e.preventDefault();
+        });
+    });
+})();
+</script>
+}

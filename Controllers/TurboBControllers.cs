@@ -8,7 +8,7 @@ namespace MiniWMS.Controllers;
 // MVC CONTROLLERS — TURBO-B WAVE 1 (10 MÀN HÌNH CANONICAL)
 // ═══════════════════════════════════════════════════════════════════════════
 
-public class ReportController(ITurboBService tb, IWmsService wms) : Controller
+public partial class ReportController(ITurboBService tb, IWmsService wms) : Controller
 {
     /// <summary>Màn 1 Turbo-B: Báo cáo tổng hợp xuất chi tiết (port 1:1 BindData_Rpt_InvF_InventoryOutDtl.cshtml — Rpt_InvF_InventoryOutDtl).</summary>
     public async Task<IActionResult> Rpt_InvF_InventoryOutDtl([FromQuery] RptInvOutDtlFilter filter)

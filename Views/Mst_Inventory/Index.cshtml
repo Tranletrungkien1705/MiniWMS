@@ -156,6 +156,7 @@
             codeEl.value = btn.dataset.code || '';
             codeEl.readOnly = true;
             parentEl.value = btn.dataset.parent || '';
+            parentEl.disabled = true;
             nameEl.value = btn.dataset.name || '';
             lvEl.value = btn.dataset.leveltype || '';
             tpEl.value = btn.dataset.invtype || '';
@@ -176,6 +177,7 @@
         codeEl.value = '';
         codeEl.readOnly = false;
         parentEl.value = '';
+        parentEl.disabled = false;
         nameEl.value = '';
         lvEl.value = '';
         tpEl.value = '';

@@ -1,0 +1,78 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstProductGroup>
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+    var sttStart = (Model.Page - 1) * Model.PageSize + 1;
+}
+<!-- port 1:1 BindDataMst_ProductGroup.cshtml — Mst_ProductGroup -->
+<div class="small text-muted mb-2">@Model.TotalCount nhóm hàng · trang @Model.Page/@Model.PageCount</div>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center">STT</th>
+                <th>Mã nhóm hàng</th>
+                <th>Tên nhóm hàng</th>
+                <th>Mô tả</th>
+                <th>Nhóm hàng cha</th>
+                <th>Nhãn hàng</th>
+                <th class="text-center">FlagFG</th>
+                <th class="text-center">Trạng thái</th>
+                <th class="text-end">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Items.Count == 0)
+        {
+            <tr><td colspan="9" class="text-center text-muted py-4">Chưa có nhóm hàng hóa.</td></tr>
+        }
+        else
+        {
+            var idx = sttStart;
+            foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td class="text-center">@(idx++)</td>
+                    <td class="fw-semibold">@item.ProductGrpCode</td>
+                    <td>@item.ProductGrpName</td>
+                    <td class="small text-muted">@item.ProductGrpDesc</td>
+                    <td>@item.ProductGrpCodeParent</td>
+                    <td>@item.BrandCode</td>
+                    <td class="text-center">@(item.FlagFg ? "FG" : "Sub")</td>
+                    <td class="text-center">
+                        @if (item.FlagActive) { <span class="badge bg-success">Active</span> }
+                        else { <span class="badge bg-secondary">Inactive</span> }
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 js-edit-pg"
+                                data-code="@item.ProductGrpCode"
+                                data-name="@item.ProductGrpName"
+                                data-desc="@item.ProductGrpDesc"
+                                data-parent="@item.ProductGrpCodeParent"
+                                data-brand="@item.BrandCode"
+                                data-fg="@(item.FlagFg ? "true" : "false")"
+                                data-active="@(item.FlagActive ? "true" : "false")">Sửa</button>
+                        <form asp-action="Delete" asp-controller="Mst_ProductGroupSub" method="post" class="d-inline js-del-pg" data-code="@item.ProductGrpCode">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="code" value="@item.ProductGrpCode" />
+                            <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+@if (Model.PageCount > 1)
+{
+    <nav aria-label="Phân trang nhóm hàng hóa">
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= Model.PageCount; pg++)
+            {
+                <li class="page-item @(pg == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Index", "Mst_ProductGroupSub", new { f.Q, f.FlagActive, Page = pg, PageSize = Model.PageSize })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

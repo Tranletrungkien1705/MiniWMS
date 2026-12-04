@@ -139,7 +139,6 @@ public sealed class MstColumnConfigGroupUpdateReq
 
 public sealed class MstInventoryUpdateReq
 {
-    public string? InvCodeParent { get; set; }
     public string? InvLevelType { get; set; }
     public string? InvType { get; set; }
     public string? InvName { get; set; }
@@ -727,13 +726,34 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
                 throw new SkycicBizException("ErridnInventory.Mst_InventoryType_CheckDB_FlagActiveNotMatched", $"Loại kho '{input.InvType}' không hoạt động.");
         }
 
+        var actualBuCode = string.IsNullOrWhiteSpace(input.InvBuCode) ? buCode : input.InvBuCode.Trim();
+        var parentKey = parentCode ?? "";
+
+        // Check trùng tiền tố InvBUCode với InvBUPattern của kho anh em cùng InvCodeParent (MasterData.cs:10404-10479)
+        var siblings = await db.MstInventories
+            .Where(x => (x.InvCodeParent ?? "") == parentKey && x.InvCode.ToUpper() != code)
+            .ToListAsync();
+        foreach (var sib in siblings)
+        {
+            var pat = (sib.InvBuPattern ?? $"{sib.InvBuCode ?? sib.InvCode}%").Trim();
+            var prefix = pat.EndsWith('%') ? pat[..^1] : pat;
+            if (!string.IsNullOrEmpty(prefix) && actualBuCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                throw new SkycicBizException("ErridnInventory.Mst_Inventory_Create_InvalidInvCode",
+                    $"Mã kho '{code}' có tiền tố BU '{actualBuCode}' trùng với kho cùng cấp '{sib.InvCode}'.");
+        }
+
+        // Guard cấp kho > 3 không được phép FlagInOut=true (MasterData.cs:10482-10519)
+        if (level > 3 && input.FlagInOut)
+            throw new SkycicBizException("ErridnInventory.Mst_Inventory_Create_FlagInOutNotMatch",
+                $"Kho cấp {level} (> 3) không được đánh dấu kho nhập/xuất (FlagIn_Out).");
+
         var entity = new MstInventory
         {
             NetworkId = input.NetworkId,
             InvCode = code,
-            InvCodeParent = parentCode ?? "",
-            InvBuCode = string.IsNullOrWhiteSpace(input.InvBuCode) ? buCode : input.InvBuCode.Trim(),
-            InvBuPattern = string.IsNullOrWhiteSpace(input.InvBuPattern) ? $"{buCode}%" : input.InvBuPattern.Trim(),
+            InvCodeParent = parentKey,
+            InvBuCode = actualBuCode,
+            InvBuPattern = string.IsNullOrWhiteSpace(input.InvBuPattern) ? $"{actualBuCode}%" : input.InvBuPattern.Trim(),
             InvLevel = level,
             InvLevelType = input.InvLevelType?.Trim().ToUpperInvariant(),
             InvType = input.InvType?.Trim().ToUpperInvariant(),

@@ -1,0 +1,35 @@
+@model MiniWMS.Models.MstCustomerGroup
+<!-- port 1:1 Mst_CustomerGroup_Info.cshtml — Mst_CustomerGroup -->
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2" id="cgFormTitle">Thêm / Sửa nhóm khách hàng</h6>
+        <form id="cgForm" asp-action="Create" asp-controller="Mst_CustomerGroup" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-2">
+                <label class="form-label small mb-1">Mã nhóm KH (CustomerGrpCode) *</label>
+                <input id="cgCode" name="CustomerGrpCode" class="form-control form-control-sm" value="@Model.CustomerGrpCode" required />
+            </div>
+            <div class="mb-2">
+                <label class="form-label small mb-1">Tên hiển thị (CustomerGrpName) *</label>
+                <input id="cgName" name="CustomerGrpName" class="form-control form-control-sm" value="@Model.CustomerGrpName" required />
+            </div>
+            <div class="mb-2">
+                <label class="form-label small mb-1">Mô tả nhóm KH (CustomerGrpDesc)</label>
+                <input id="cgDesc" name="CustomerGrpDesc" class="form-control form-control-sm" value="@Model.CustomerGrpDesc" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label small mb-1">Nhóm cha (Parent)</label>
+                <input id="cgParent" name="CustomerGrpCodeParent" class="form-control form-control-sm" value="@Model.CustomerGrpCodeParent" />
+            </div>
+            <div class="form-check mb-3">
+                <input id="cgActive" class="form-check-input" type="checkbox" name="FlagActive" value="true" checked />
+                <input type="hidden" name="FlagActive" value="false" />
+                <label class="form-check-label small" for="cgActive">Hoạt động (FlagActive)</label>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill">Lưu</button>
+                <button type="button" id="cgResetBtn" class="btn btn-sm btn-outline-secondary">Mới</button>
+            </div>
+        </form>
+    </div>
+</div>

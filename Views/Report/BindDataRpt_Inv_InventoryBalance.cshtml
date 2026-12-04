@@ -1,0 +1,79 @@
+@model MiniWMS.Services.RptInvBalanceResult
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.RptInvBalanceFilter ?? new MiniWMS.Services.RptInvBalanceFilter();
+    var p = Model.Page;
+    var sttStart = (p.Page - 1) * p.PageSize + 1;
+}
+<!-- port 1:1 BindDataRpt_Inv_InventoryBalance.cshtml — Rpt_Inv_InventoryBalance -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">
+        Tổng giá trị tồn: <strong class="text-danger">@Model.SumTotalValInv.ToString("N0")</strong>
+        · (@p.TotalCount dòng, trang @p.Page/@p.PageCount)
+    </div>
+</div>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center">STT</th>
+                <th>Mã hàng hóa</th>
+                <th>Tên hàng hóa</th>
+                <th>Đơn vị</th>
+                <th>Kho</th>
+                <th>Vị trí</th>
+                <th class="text-end">Số lượng tổng</th>
+                <th class="text-end">SL Available</th>
+                <th class="text-end">SL Block</th>
+                <th class="text-end">Giá trị</th>
+                <th class="text-end">Giá tồn kho</th>
+                <th class="text-end">Tuổi tồn (ngày)</th>
+                <th>Ngày nhập gần nhất</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (p.Items.Count == 0)
+        {
+            <tr><td colspan="13" class="text-center text-muted py-4">Không có dữ liệu tồn kho phù hợp bộ lọc.</td></tr>
+        }
+        else
+        {
+            var idx = sttStart;
+            foreach (var item in p.Items)
+            {
+                <tr>
+                    <td class="text-center">@(idx++)</td>
+                    <td class="fw-semibold">@item.mp_ProductCodeUser</td>
+                    <td>@item.mp_ProductName</td>
+                    <td>@item.mu_UnitName</td>
+                    <td>@item.ListInvCode</td>
+                    <td>@item.ListLocationCode</td>
+                    <td class="text-end">@item.QtyTotalOK.ToString("N2")</td>
+                    <td class="text-end">@item.QtyAvailOK.ToString("N2")</td>
+                    <td class="text-end">@item.QtyBlockOK.ToString("N2")</td>
+                    <td class="text-end fw-semibold">@item.TotalValInv.ToString("N0")</td>
+                    <td class="text-end">@item.UPInv.ToString("N0")</td>
+                    <td class="text-end">@item.StorageDay</td>
+                    <td class="small">@item.DayInLatest?.ToString("yyyy-MM-dd")</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+@if (p.PageCount > 1)
+{
+    <nav aria-label="Phân trang báo cáo tồn kho">
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= p.PageCount; pg++)
+            {
+                <li class="page-item @(pg == p.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Rpt_Inv_InventoryBalance", "Report", new {
+                        ReportDateUTC = f.ReportDateUTC?.ToString("yyyy-MM-dd"),
+                        f.InvCodes, f.ProductCode, f.ProductGroupCode, f.FlagViewInvCode,
+                        Page = pg, PageSize = p.PageSize
+                    })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

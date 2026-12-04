@@ -11,6 +11,7 @@ public static class Seeder
         await MigrateSqliteAsync(db);
         await MigratePostgresAsync(db);
         await TurboBSeeder.SeedAsync(db);
+        await TurboBWave2Seeder.SeedAsync(db);
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {
