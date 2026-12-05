@@ -101,21 +101,19 @@ public class MapUserInNotifyTypeController(IWave6Service w6) : Controller
     }
 }
 
-public class MstBrandController(IWave6Service w6) : Controller
+public partial class MstBrandController : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
-    public Task<IActionResult> Index([FromQuery] BrandSearchFilter filter) => BindDataMstBrand(filter);
-
     /// <summary>Màn 7 Wave 6: Danh mục nhãn hiệu (port 1:1 BindDataMstBrand.cshtml — Mst_Brand).</summary>
-    public async Task<IActionResult> BindDataMstBrand([FromQuery] BrandSearchFilter filter)
+    public async Task<IActionResult> BindDataMstBrand([FromQuery] BrandSearchFilter filter, [FromServices] IWave6Service w6)
     {
         ViewBag.Filter = filter;
         return View("BindDataMstBrand", await w6.SearchBrandsPagedAsync(filter));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(string brandCode, string brandName, string? networkBrandCode, string? remark, bool flagActive = true)
+    public async Task<IActionResult> Save(string brandCode, string brandName, string? networkBrandCode, string? remark, [FromServices] IWave6Service w6, bool flagActive = true)
     {
         try
         {
@@ -131,7 +129,7 @@ public class MstBrandController(IWave6Service w6) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Update(string brandCode, string brandName, string? networkBrandCode, string? remark, bool flagActive = true)
+    public async Task<IActionResult> Update(string brandCode, string brandName, string? networkBrandCode, string? remark, [FromServices] IWave6Service w6, bool flagActive = true)
     {
         try
         {
@@ -147,7 +145,7 @@ public class MstBrandController(IWave6Service w6) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteMulti(string[]? brandCodes)
+    public async Task<IActionResult> DeleteMulti(string[]? brandCodes, [FromServices] IWave6Service w6)
     {
         var r = await w6.DeleteMultiBrandsAsync(brandCodes?.ToList() ?? [], Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
@@ -155,10 +153,10 @@ public class MstBrandController(IWave6Service w6) : Controller
     }
 }
 
-public class ReportController(IWave6Service w6, IWmsService wms) : Controller
+public partial class ReportController
 {
     /// <summary>Màn 8 Wave 6: Báo cáo tồn kho (port 1:1 BindDataRpt_Inv_InventoryBalance.cshtml — Rpt_Inv_InventoryBalance).</summary>
-    public async Task<IActionResult> BindDataRpt_Inv_InventoryBalance([FromQuery] RptBalanceFilter filter)
+    public async Task<IActionResult> BindDataRpt_Inv_InventoryBalance([FromQuery] RptBalanceFilter filter, [FromServices] IWave6Service w6)
     {
         ViewBag.Filter = filter;
         ViewBag.Warehouses = await wms.WarehousesAsync();
@@ -175,7 +173,7 @@ public class ReportController(IWave6Service w6, IWmsService wms) : Controller
     }
 
     /// <summary>Màn 9 Wave 6: Báo cáo tồn kho mở rộng (port 1:1 BindDataRpt_Inv_InventoryBalance_Extend.cshtml — Rpt_Inv_InventoryBalance_Extend).</summary>
-    public async Task<IActionResult> BindDataRpt_Inv_InventoryBalance_Extend([FromQuery] RptBalanceFilter filter)
+    public async Task<IActionResult> BindDataRpt_Inv_InventoryBalance_Extend([FromQuery] RptBalanceFilter filter, [FromServices] IWave6Service w6)
     {
         ViewBag.Filter = filter;
         ViewBag.Warehouses = await wms.WarehousesAsync();
@@ -192,7 +190,7 @@ public class ReportController(IWave6Service w6, IWmsService wms) : Controller
     }
 
     /// <summary>Màn 10 Wave 6: Báo cáo tổng hợp giao hàng theo phiếu xuất (port 1:1 BindDataRpt_MapDeliveryOrder_ByInvFIOut.cshtml — Rpt_MapDeliveryOrder_ByInvFIOut).</summary>
-    public async Task<IActionResult> BindDataRpt_MapDeliveryOrder_ByInvFIOut(DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> BindDataRpt_MapDeliveryOrder_ByInvFIOut(DateTime? dateFrom, DateTime? dateTo, [FromServices] IWave6Service w6)
     {
         var dFrom = dateFrom ?? DateTime.Today.AddDays(-7);
         var dTo = dateTo ?? DateTime.Today.AddDays(7);

@@ -1,0 +1,130 @@
+@model MiniWMS.Services.PagedResultW7<MiniWMS.Services.AuditSearchProductRowDto>
+@{
+    ViewData["Title"] = "Tìm kiếm hàng hóa kiểm kê";
+    var productCode = (ViewBag.ProductCode as string) ?? "";
+    var productGroup = (ViewBag.ProductGroup as string) ?? "";
+    var invBUPattern = (ViewBag.InvBUPattern as string) ?? "";
+    var invAudNo = (ViewBag.IfInvAudNo as string) ?? "";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tìm kiếm hàng hóa kiểm kê kho <span class="badge bg-info text-dark">port 1:1 SearchProduct.cshtml — Mst_ProductUI</span></h1>
+    <a class="btn btn-sm btn-outline-secondary" href="/InvAudit">Quay lại Kiểm kê</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InvFInvAudit/SearchProduct" class="row g-2 align-items-end">
+            <input type="hidden" name="if_invaudno" value="@invAudNo" />
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="productcode">Mã / Tên hàng hóa</label>
+                <input id="productcode" type="text" name="productcode" class="form-control form-control-sm" value="@productCode" placeholder="PT-..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="productgroup">Nhóm hàng hóa</label>
+                <input id="productgroup" type="text" name="productgroup" class="form-control form-control-sm" value="@productGroup" placeholder="Bảo dưỡng / Phanh..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="invBUPattern">BU Pattern kho</label>
+                <input id="invBUPattern" type="text" name="invBUPattern" class="form-control form-control-sm" value="@invBUPattern" placeholder="KHO-HN" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold" for="recordcount">Dòng</label>
+                <select id="recordcount" name="recordcount" class="form-select form-select-sm">
+                    @foreach (var sz in new[] { 10, 20, 50 })
+                    {
+                        <option value="@sz" selected="@(Model.PageSize == sz)">@sz</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tìm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/InvFInvAudit/SearchProduct/AddLines">
+            @Html.AntiForgeryToken()
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Danh sách hàng hóa (@Model.TotalCount)</h6>
+                <div class="d-flex gap-2 align-items-center">
+                    <input type="text" name="if_invaudno" value="@invAudNo" class="form-control form-control-sm" placeholder="Số phiếu kiểm kê (PENDING)" style="width:210px;" />
+                    <button type="submit" class="btn btn-sm btn-success">Thêm vào kiểm kê</button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width:36px">
+                                <input type="checkbox" class="form-check-input" id="check-box-all" />
+                            </th>
+                            <th>Mã hàng hóa</th>
+                            <th>Tên hàng hóa</th>
+                            <th>Nhóm hàng</th>
+                            <th>Đơn vị tính</th>
+                            <th class="text-end">Số lượng tồn</th>
+                            <th>Vị trí tồn lớn nhất</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-tbodyID">
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-3">Không có hàng hóa phù hợp.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input js-audit-prd" name="selectedProducts" value="@item.ProductCode" />
+                                    </td>
+                                    <td class="fw-semibold">@item.ProductCodeUser</td>
+                                    <td>@item.ProductName</td>
+                                    <td>@item.ProductGrpCode</td>
+                                    <td>@item.UnitCode</td>
+                                    <td class="text-end">@item.QtyTotalOK.ToString("0.##")</td>
+                                    <td>@item.InvCodeMax</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-2 d-flex justify-content-between align-items-center" aria-label="Phân trang Audit SearchProduct">
+                <span class="small text-muted">Trang @Model.Page / @Model.TotalPages</span>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="/InvFInvAudit/SearchProduct?productcode=@Uri.EscapeDataString(productCode)&productgroup=@Uri.EscapeDataString(productGroup)&invBUPattern=@Uri.EscapeDataString(invBUPattern)&if_invaudno=@Uri.EscapeDataString(invAudNo)&recordcount=@Model.PageSize&page=@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var chkAll = document.getElementById('check-box-all');
+    if (chkAll) {
+        chkAll.addEventListener('change', function () {
+            document.querySelectorAll('.js-audit-prd').forEach(function (c) {
+                c.checked = chkAll.checked;
+            });
+        });
+    }
+})();
+</script>
+}

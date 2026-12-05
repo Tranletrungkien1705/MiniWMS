@@ -1,0 +1,44 @@
+@model MiniWMS.Services.RptMapDeliveryOrderResult
+@{
+    ViewData["Title"] = "Bản đồ lệnh giao hàng";
+    var f = ViewBag.Filter as MiniWMS.Services.RptMapDeliveryOrderFilter ?? new MiniWMS.Services.RptMapDeliveryOrderFilter();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Bản đồ lệnh giao hàng theo phiếu xuất <span class="badge bg-info text-dark">port 1:1 BindDataRpt_MapDeliveryOrder_ByInvFIOut.cshtml — Rpt_MapDeliveryOrder_ByInvFIOut</span></h1>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Rpt_MapDeliveryOrder_ByInvFIOut" asp-controller="Report" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày từ</label>
+                <input type="date" name="DateFrom" class="form-control form-control-sm" value="@f.DateFrom?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày đến</label>
+                <input type="date" name="DateTo" class="form-control form-control-sm" value="@f.DateTo?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Khu vực</label>
+                <input type="text" name="AreaCode" class="form-control form-control-sm" value="@f.AreaCode" placeholder="Mã khu vực..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Khách hàng</label>
+                <input type="text" name="CustomerCode" class="form-control form-control-sm" value="@f.CustomerCode" placeholder="Mã / tên KH..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Hàng hóa</label>
+                <input type="text" name="ProductCodeUser" class="form-control form-control-sm" value="@f.ProductCodeUser" placeholder="Mã / tên hàng..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @await Html.PartialAsync("_BindDataRpt_MapDeliveryOrder_ByInvFIOutPartial", Model)
+    </div>
+</div>

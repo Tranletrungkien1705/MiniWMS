@@ -1,0 +1,195 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstInventory>
+@{
+    ViewData["Title"] = "Quản lý kho (1:1)";
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+    var levelTypes = ViewBag.LevelTypes as List<MiniWMS.Models.MstInventoryLevelType> ?? [];
+    var invTypes = ViewBag.InvTypes as List<MiniWMS.Models.MstInventoryType> ?? [];
+    var allInvs = ViewBag.AllInventories as List<MiniWMS.Models.MstInventory> ?? [];
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Quản lý kho 1:1 <span class="badge bg-info text-dark">port 1:1 BindDataMst_Inventory.cshtml — Mst_Inventory</span></h1>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2" id="invFormTitle">Tạo / Sửa kho</h6>
+                <form id="invForm" asp-action="Create" asp-controller="Mst_Inventory" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Mã kho *</label>
+                        <input id="invCode" name="InvCode" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Mã kho cha</label>
+                        <select id="invParent" name="InvCodeParent" class="form-select form-select-sm">
+                            <option value="">-- Kho gốc --</option>
+                            @foreach (var x in allInvs)
+                            { <option value="@x.InvCode">@x.InvCode — @x.InvName</option> }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Tên kho *</label>
+                        <input id="invName" name="InvName" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Cấp kho</label>
+                            <select id="invLevelType" name="InvLevelType" class="form-select form-select-sm">
+                                <option value="">-- Chọn --</option>
+                                @foreach (var lv in levelTypes)
+                                { <option value="@lv.InvLevelType">@lv.InvLevelType</option> }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Loại kho</label>
+                            <select id="invType" name="InvType" class="form-select form-select-sm">
+                                <option value="">-- Chọn --</option>
+                                @foreach (var tp in invTypes)
+                                { <option value="@tp.InvType">@tp.InvType</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Địa chỉ</label>
+                        <input id="invAddress" name="InvAddress" class="form-control form-control-sm" />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Người quản lý</label>
+                            <input id="invContact" name="InvContactName" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Điện thoại</label>
+                            <input id="invPhone" name="InvContactPhone" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Email</label>
+                            <input id="invEmail" name="InvContactEmail" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">GLN Code</label>
+                            <input id="invGln" name="GlnCode" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Ghi chú</label>
+                        <input id="invRemark" name="Remark" class="form-control form-control-sm" />
+                    </div>
+                    <div class="d-flex gap-3 mb-3">
+                        <div class="form-check">
+                            <input id="invFlagInOut" class="form-check-input" type="checkbox" name="FlagInOut" value="true" checked />
+                            <input type="hidden" name="FlagInOut" value="false" />
+                            <label class="form-check-label small" for="invFlagInOut">Flag kho nhập/xuất</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="invFlagActive" class="form-check-input" type="checkbox" name="FlagActive" value="true" checked />
+                            <input type="hidden" name="FlagActive" value="false" />
+                            <label class="form-check-label small" for="invFlagActive">Hoạt động</label>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary flex-fill">Lưu</button>
+                        <button type="button" id="invResetBtn" class="btn btn-sm btn-outline-secondary">Mới</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" asp-action="Index" asp-controller="Mst_Inventory" class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <input type="text" name="Q" class="form-control form-control-sm" value="@f.Q" placeholder="Tìm mã / tên / địa chỉ..." />
+                    </div>
+                    <div class="col-md-2">
+                        <select name="FlagActive" class="form-select form-select-sm">
+                            <option value="">Trạng thái</option>
+                            <option value="true" selected="@(f.FlagActive == true)">Active</option>
+                            <option value="false" selected="@(f.FlagActive == false)">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="InvType" class="form-select form-select-sm">
+                            <option value="">-- Loại kho --</option>
+                            @foreach (var tp in invTypes)
+                            { <option value="@tp.InvType" selected="@(f.InvType == tp.InvType)">@tp.InvType</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lọc</button>
+                    </div>
+                </form>
+                @await Html.PartialAsync("BindDataMst_Inventory", Model)
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('invForm');
+    const title = document.getElementById('invFormTitle');
+    const codeEl = document.getElementById('invCode');
+    const parentEl = document.getElementById('invParent');
+    const nameEl = document.getElementById('invName');
+    const lvEl = document.getElementById('invLevelType');
+    const tpEl = document.getElementById('invType');
+    const addrEl = document.getElementById('invAddress');
+    const ctEl = document.getElementById('invContact');
+    const phEl = document.getElementById('invPhone');
+    const emEl = document.getElementById('invEmail');
+    const glnEl = document.getElementById('invGln');
+    const remEl = document.getElementById('invRemark');
+    const ioEl = document.getElementById('invFlagInOut');
+    const actEl = document.getElementById('invFlagActive');
+    const createAction = '@Url.Action("Create", "Mst_Inventory")';
+    const editAction = '@Url.Action("Edit", "Mst_Inventory")';
+
+    document.querySelectorAll('.js-edit-inv').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = editAction;
+            title.textContent = 'Cập nhật kho: ' + btn.dataset.code;
+            codeEl.value = btn.dataset.code || '';
+            codeEl.readOnly = true;
+            parentEl.value = btn.dataset.parent || '';
+            parentEl.disabled = true;
+            nameEl.value = btn.dataset.name || '';
+            lvEl.value = btn.dataset.leveltype || '';
+            tpEl.value = btn.dataset.invtype || '';
+            addrEl.value = btn.dataset.address || '';
+            ctEl.value = btn.dataset.contact || '';
+            phEl.value = btn.dataset.phone || '';
+            emEl.value = btn.dataset.email || '';
+            glnEl.value = btn.dataset.gln || '';
+            remEl.value = btn.dataset.remark || '';
+            ioEl.checked = btn.dataset.flaginout === 'true';
+            actEl.checked = btn.dataset.active === 'true';
+        });
+    });
+
+    document.getElementById('invResetBtn').addEventListener('click', function () {
+        form.action = createAction;
+        title.textContent = 'Tạo / Sửa kho';
+        codeEl.value = '';
+        codeEl.readOnly = false;
+        parentEl.value = '';
+        parentEl.disabled = false;
+        nameEl.value = '';
+        lvEl.value = '';
+        tpEl.value = '';
+        addrEl.value = '';
+        ctEl.value = '';
+        phEl.value = '';
+        emEl.value = '';
+        glnEl.value = '';
+        remEl.value = '';
+        ioEl.checked = true;
+        actEl.checked = true;
+    });
+})();
+</script>
+}

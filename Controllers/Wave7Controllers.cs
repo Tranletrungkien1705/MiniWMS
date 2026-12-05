@@ -8,7 +8,7 @@ namespace MiniWMS.Controllers;
 // MVC WAVE 7: Register, SysUser, Account, ModalCommon, InvInFg
 // ═══════════════════════════════════════════════════════════════════════
 
-public class RegisterController(IWave7Service w7) : Controller
+public partial class RegisterController(IWave7Service w7) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -88,7 +88,6 @@ public class SysUserController(IWave7Service w7) : Controller
     /// <summary>Màn 2 Wave 7: Đổi mật khẩu người dùng (port 1:1 ChangePassword.cshtml — Sys_User).</summary>
     [HttpGet]
     [Route("SysUser/ChangePassword")]
-    [Route("Sys_User/ChangePassword")]
     public async Task<IActionResult> ChangePassword()
     {
         ViewBag.Users = await w7.ListUsersAsync();
@@ -97,7 +96,6 @@ public class SysUserController(IWave7Service w7) : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     [Route("SysUser/ChangePassword")]
-    [Route("Sys_User/ChangePassword")]
     public async Task<IActionResult> ChangePasswordPost(ChangePasswordInput input)
     {
         var r = await w7.ChangePasswordAsync(input, Actor());

@@ -1,0 +1,188 @@
+@model MiniWMS.Services.AuditTemplateViewDto
+@{
+    ViewData["Title"] = "Mẫu cấu hình & Template Kiểm kê kho";
+    var isPending = Model.Status == "PENDING";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Mẫu cấu hình &amp; Template Kiểm kê kho <span class="badge bg-info text-dark">port 1:1 Template.cshtml — InvF_InvAudit</span></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/InvFInvAudit/SearchProduct">Tìm HH kiểm kê</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/InvAudit">Phiếu kiểm kê</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InvFInvAudit/Template" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="selAuditNo">Số phiếu kiểm kê</label>
+                <select id="selAuditNo" name="if_invaudno" class="form-select form-select-sm">
+                    @foreach (var code in Model.AuditCodes)
+                    {
+                        <option value="@code" selected="@(string.Equals(code, Model.IF_InvAudNo, StringComparison.Ordinal))">@code</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tải phiếu KK</button>
+            </div>
+            <div class="col-md-6 text-end small">
+                <span>Trạng thái: <strong class="badge bg-secondary">@Model.Status</strong></span>
+                <span class="ms-3">Kho kiểm kê: <strong>@Model.InvCodeAudit</strong></span>
+                <span class="ms-3">Lô: <strong>@Model.LotCount</strong> · Serial: <strong>@Model.SerialCount</strong></span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Tạo / Cập nhật Mẫu kiểm kê chuẩn (InvFAuditTemplateConfigs)</h6>
+        <form method="post" action="/InvFInvAudit/Template/Save" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="if_invaudno" value="@Model.IF_InvAudNo" />
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="tmplCode">Mã mẫu <span class="text-danger">*</span></label>
+                <input id="tmplCode" type="text" name="templateCode" class="form-control form-control-sm" placeholder="TMPL-KK-01" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="tmplName">Tên mẫu <span class="text-danger">*</span></label>
+                <input id="tmplName" type="text" name="templateName" class="form-control form-control-sm" placeholder="Mẫu kiểm kê kho chính" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="tmplInv">Kho kiểm kê</label>
+                <select id="tmplInv" name="invCodeAudit" class="form-select form-select-sm">
+                    <option value="">-- Giữ kho phiếu --</option>
+                    @foreach (var inv in Model.Inventories)
+                    {
+                        <option value="@inv.InvCode">@inv.InvCode</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="tmplAction">Hành động mặc định</label>
+                <select id="tmplAction" name="defaultInventoryAction" class="form-select form-select-sm">
+                    <option value="NORMAL">NORMAL</option>
+                    <option value="IN">IN</option>
+                    <option value="OUT">OUT</option>
+                    <option value="MOVE">MOVE</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="tmplRemark">Ghi chú mẫu</label>
+                <input id="tmplRemark" type="text" name="remark" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-8 d-flex gap-3 pt-1">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="chkExist" name="defaultFlagExist" value="true" checked />
+                    <input type="hidden" name="defaultFlagExist" value="false" />
+                    <label class="form-check-label small" for="chkExist">FlagExist</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="chkAudit" name="defaultFlagAudit" value="true" />
+                    <input type="hidden" name="defaultFlagAudit" value="false" />
+                    <label class="form-check-label small" for="chkAudit">FlagAudit</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="chkLot" name="includeLot" value="true" checked />
+                    <input type="hidden" name="includeLot" value="false" />
+                    <label class="form-check-label small" for="chkLot">Kèm Lô</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="chkSerial" name="includeSerial" value="true" checked />
+                    <input type="hidden" name="includeSerial" value="false" />
+                    <label class="form-check-label small" for="chkSerial">Kèm Serial</label>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-save me-1"></i>Lưu mẫu kiểm kê</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Danh sách Mẫu kiểm kê (@Model.Templates.Count)</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã mẫu</th>
+                        <th>Tên mẫu</th>
+                        <th>Kho mặc định</th>
+                        <th>InventoryAction</th>
+                        <th>Lô / Serial</th>
+                        <th>Ghi chú</th>
+                        <th class="text-center">Áp dụng vào phiếu @Model.IF_InvAudNo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Templates)
+                    {
+                        <tr>
+                            <td class="fw-semibold"><code>@t.TemplateCode</code></td>
+                            <td>@t.TemplateName</td>
+                            <td>@t.InvCodeAudit</td>
+                            <td><span class="badge bg-info text-dark">@t.DefaultInventoryAction</span></td>
+                            <td>@(t.IncludeLot ? "Lô" : "—") / @(t.IncludeSerial ? "Serial" : "—")</td>
+                            <td>@t.Remark</td>
+                            <td class="text-center">
+                                @if (isPending && !string.IsNullOrEmpty(Model.IF_InvAudNo))
+                                {
+                                    <form method="post" action="/InvFInvAudit/Template/Apply" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="templateCode" value="@t.TemplateCode" />
+                                        <input type="hidden" name="if_invaudno" value="@Model.IF_InvAudNo" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">Áp dụng</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Chỉ áp dụng khi PENDING</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Dòng chi tiết kiểm kê hiện tại (@Model.AuditLines.Count)</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã hàng</th>
+                        <th>Tên hàng hóa</th>
+                        <th>Vị trí thực tế</th>
+                        <th>InventoryAction</th>
+                        <th class="text-end">Tồn hệ thống</th>
+                        <th class="text-end">SL Thực tế</th>
+                        <th>FlagExist</th>
+                        <th>FlagAudit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.AuditLines)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@l.Product.Code</td>
+                            <td>@l.Product.Name</td>
+                            <td>@l.InvCodeActual</td>
+                            <td>@l.InventoryAction</td>
+                            <td class="text-end">@l.QtyInit.ToString("N2")</td>
+                            <td class="text-end">@l.QtyActual.ToString("N2")</td>
+                            <td>@(l.FlagExist ? "1" : "0")</td>
+                            <td>@(l.FlagAudit ? "1" : "0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

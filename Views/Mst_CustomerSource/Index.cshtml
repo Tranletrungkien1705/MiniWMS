@@ -1,0 +1,146 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstCustomerSource>
+@{
+    ViewData["Title"] = "Danh mục Nguồn khách hàng";
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+    var sttStart = (Model.Page - 1) * Model.PageSize + 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Quản lý Nguồn khách hàng <span class="badge bg-info text-dark">port 1:1 Mst_CustomerSource_Info.cshtml — Mst_CustomerSource</span></h1>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        @await Html.PartialAsync("Mst_CustomerSource_Info", new MiniWMS.Models.MstCustomerSource())
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" asp-action="Index" asp-controller="Mst_CustomerSource" class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <input type="text" name="Q" class="form-control form-control-sm" value="@f.Q" placeholder="Tìm mã / tên nguồn khách hàng..." />
+                    </div>
+                    <div class="col-md-3">
+                        <select name="FlagActive" class="form-select form-select-sm">
+                            <option value="">-- Trạng thái --</option>
+                            <option value="true" selected="@(f.FlagActive == true)">Active</option>
+                            <option value="false" selected="@(f.FlagActive == false)">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lọc</button>
+                    </div>
+                </form>
+                <div class="small text-muted mb-2">@Model.TotalCount nguồn · trang @Model.Page/@Model.PageCount</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center">STT</th>
+                                <th>Mã nguồn KH</th>
+                                <th>Tên hiển thị</th>
+                                <th>Mô tả</th>
+                                <th>Nguồn cha</th>
+                                <th class="text-center">Trạng thái</th>
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-4">Chưa có nguồn khách hàng.</td></tr>
+                        }
+                        else
+                        {
+                            var idx = sttStart;
+                            foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td class="text-center">@(idx++)</td>
+                                    <td class="fw-semibold">@item.CustomerSourceCode</td>
+                                    <td>@item.CustomerSourceName</td>
+                                    <td class="small text-muted">@item.CustomerSourceDesc</td>
+                                    <td>@item.CustomerSourceCodeParent</td>
+                                    <td class="text-center">
+                                        @if (item.FlagActive) { <span class="badge bg-success">Active</span> }
+                                        else { <span class="badge bg-secondary">Inactive</span> }
+                                    </td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 js-edit-cs"
+                                                data-code="@item.CustomerSourceCode"
+                                                data-name="@item.CustomerSourceName"
+                                                data-desc="@item.CustomerSourceDesc"
+                                                data-parent="@item.CustomerSourceCodeParent"
+                                                data-active="@(item.FlagActive ? "true" : "false")">Sửa</button>
+                                        <form asp-action="Delete" asp-controller="Mst_CustomerSource" method="post" class="d-inline js-del-cs" data-code="@item.CustomerSourceCode">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="code" value="@item.CustomerSourceCode" />
+                                            <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.PageCount > 1)
+                {
+                    <nav aria-label="Phân trang nguồn khách hàng">
+                        <ul class="pagination pagination-sm mb-0">
+                            @for (var pg = 1; pg <= Model.PageCount; pg++)
+                            {
+                                <li class="page-item @(pg == Model.Page ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", "Mst_CustomerSource", new { f.Q, f.FlagActive, Page = pg, PageSize = Model.PageSize })">@pg</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('csForm');
+    const title = document.getElementById('csFormTitle');
+    const codeEl = document.getElementById('csCode');
+    const nameEl = document.getElementById('csName');
+    const descEl = document.getElementById('csDesc');
+    const parentEl = document.getElementById('csParent');
+    const actEl = document.getElementById('csActive');
+    const createAction = '@Url.Action("Create", "Mst_CustomerSource")';
+    const editAction = '@Url.Action("Edit", "Mst_CustomerSource")';
+
+    document.querySelectorAll('.js-edit-cs').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = editAction;
+            title.textContent = 'Sửa nguồn KH: ' + btn.dataset.code;
+            codeEl.value = btn.dataset.code || '';
+            codeEl.readOnly = true;
+            nameEl.value = btn.dataset.name || '';
+            descEl.value = btn.dataset.desc || '';
+            parentEl.value = btn.dataset.parent || '';
+            actEl.checked = btn.dataset.active === 'true';
+        });
+    });
+
+    document.getElementById('csResetBtn').addEventListener('click', function () {
+        form.action = createAction;
+        title.textContent = 'Thêm / Sửa nguồn khách hàng';
+        codeEl.value = '';
+        codeEl.readOnly = false;
+        nameEl.value = '';
+        descEl.value = '';
+        parentEl.value = '';
+        actEl.checked = true;
+    });
+
+    document.querySelectorAll('.js-del-cs').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!confirm('Xóa nguồn khách hàng ' + (f.dataset.code || '') + '?')) e.preventDefault();
+        });
+    });
+})();
+</script>
+}

@@ -1,0 +1,98 @@
+@model List<MiniWMS.Services.WgInvBalanceRow>
+@{
+    ViewData["Title"] = "Widget Báo cáo tồn kho";
+    var whs = ViewBag.Warehouses as List<MiniWMS.Models.Warehouse> ?? [];
+    var invCodes = (ViewBag.InvCodes as string) ?? "";
+    var q = (ViewBag.Q as string) ?? "";
+    var selectedSet = invCodes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Báo cáo tồn kho (Widget) <span class="badge bg-info text-dark">port 1:1 WG_Rpt_Inv_InventoryBalance.cshtml — Rpt_Inv_InventoryBalance</span></h1>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#PopupMstInventory"><i class="bi bi-list-check me-1"></i>Chọn kho</button>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="WG_Rpt_Inv_InventoryBalance" asp-controller="DashboardRpt" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Kho (csv mã kho, vd: KHO-HN,KHO-HCM)</label>
+                <input type="text" id="txtInvCodesWg" name="invCodes" class="form-control form-control-sm" value="@invCodes" placeholder="@string.Join(",", whs.Select(w => w.Code))" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Tìm sản phẩm</label>
+                <input type="text" id="txtQWg" name="q" class="form-control form-control-sm" value="@q" placeholder="Mã hoặc tên SP..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Lọc</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="card">
+    <div class="card-body" id="wgBalanceTableWrap">
+        @await Html.PartialAsync("BindData_WG_Rpt_Inv_InventoryBalance", Model)
+    </div>
+</div>
+
+<div class="modal fade" id="PopupMstInventory" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Chọn kho</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @foreach (var it in whs)
+                {
+                    var isChecked = selectedSet.Count == 0 || selectedSet.Contains(it.Code);
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input cb_invcode" id="cb_@it.Code" value="@it.Code" checked="@isChecked" />
+                        <input type="hidden" name="cb_fallback_@it.Code" value="false" />
+                        <label class="form-check-label" for="cb_@it.Code">@it.Code — @it.Name</label>
+                    </div>
+                }
+                <div id="wgPopupErr" class="text-danger small d-none">Không có kho nào được chọn.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnApplyWgWh" class="btn btn-sm btn-primary">Chọn</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const btn = document.getElementById('btnApplyWgWh');
+    const errEl = document.getElementById('wgPopupErr');
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+        const chosen = [];
+        document.querySelectorAll('.cb_invcode:checked').forEach(function (el) {
+            chosen.push(el.value);
+        });
+        if (chosen.length === 0) {
+            if (errEl) errEl.classList.remove('d-none');
+            return;
+        }
+        if (errEl) errEl.classList.add('d-none');
+        document.getElementById('txtInvCodesWg').value = chosen.join(',');
+        const body = new URLSearchParams();
+        body.append('lstinvcode', JSON.stringify(chosen));
+        body.append('q', document.getElementById('txtQWg').value || '');
+        const resp = await fetch('@Url.Action("FilterWgInventoryBalance", "DashboardRpt")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString()
+        });
+        const html = await resp.text();
+        document.getElementById('wgBalanceTableWrap').innerHTML = html;
+        const modalEl = document.getElementById('PopupMstInventory');
+        if (window.bootstrap && modalEl) {
+            const m = bootstrap.Modal.getInstance(modalEl);
+            if (m) m.hide();
+        }
+    });
+})();
+</script>
+}

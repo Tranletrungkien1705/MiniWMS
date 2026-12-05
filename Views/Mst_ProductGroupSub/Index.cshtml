@@ -1,0 +1,136 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstProductGroup>
+@{
+    ViewData["Title"] = "Danh mục Nhóm hàng hóa";
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+    var parents = ViewBag.Parents as List<MiniWMS.Models.MstProductGroup> ?? [];
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Quản lý Nhóm hàng hóa <span class="badge bg-info text-dark">port 1:1 BindDataMst_ProductGroup.cshtml — Mst_ProductGroup</span></h1>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2" id="pgFormTitle">Thêm / Sửa nhóm hàng hóa</h6>
+                <form id="pgForm" asp-action="Create" asp-controller="Mst_ProductGroupSub" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Mã nhóm hàng (ProductGrpCode) *</label>
+                        <input id="pgCode" name="ProductGrpCode" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Tên hiển thị (ProductGrpName) *</label>
+                        <input id="pgName" name="ProductGrpName" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Tên mô tả (ProductGrpDesc)</label>
+                        <input id="pgDesc" name="ProductGrpDesc" class="form-control form-control-sm" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Nhóm hàng cha</label>
+                        <select id="pgParent" name="ProductGrpCodeParent" class="form-select form-select-sm">
+                            <option value="">-- Cấp gốc --</option>
+                            @foreach (var par in parents)
+                            {
+                                <option value="@par.ProductGrpCode">@par.ProductGrpCode — @par.ProductGrpDesc</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Nhãn hàng (BrandCode)</label>
+                        <input id="pgBrand" name="BrandCode" class="form-control form-control-sm" placeholder="HYUNDAI" />
+                    </div>
+                    <div class="d-flex gap-3 mb-3">
+                        <div class="form-check">
+                            <input id="pgActive" class="form-check-input" type="checkbox" name="FlagActive" value="true" checked />
+                            <input type="hidden" name="FlagActive" value="false" />
+                            <label class="form-check-label small" for="pgActive">Hoạt động</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="pgFg" class="form-check-input" type="checkbox" name="FlagFg" value="true" />
+                            <input type="hidden" name="FlagFg" value="false" />
+                            <label class="form-check-label small" for="pgFg">Thành phẩm (FlagFG)</label>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary flex-fill">Lưu</button>
+                        <button type="button" id="pgResetBtn" class="btn btn-sm btn-outline-secondary">Mới</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" asp-action="Index" asp-controller="Mst_ProductGroupSub" class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <input type="text" name="Q" class="form-control form-control-sm" value="@f.Q" placeholder="Tìm mã / tên nhóm hàng..." />
+                    </div>
+                    <div class="col-md-3">
+                        <select name="FlagActive" class="form-select form-select-sm">
+                            <option value="">-- Trạng thái --</option>
+                            <option value="true" selected="@(f.FlagActive == true)">Active</option>
+                            <option value="false" selected="@(f.FlagActive == false)">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lọc</button>
+                    </div>
+                </form>
+                @await Html.PartialAsync("BindDataMst_ProductGroup", Model)
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('pgForm');
+    const title = document.getElementById('pgFormTitle');
+    const codeEl = document.getElementById('pgCode');
+    const nameEl = document.getElementById('pgName');
+    const descEl = document.getElementById('pgDesc');
+    const parentEl = document.getElementById('pgParent');
+    const brandEl = document.getElementById('pgBrand');
+    const actEl = document.getElementById('pgActive');
+    const fgEl = document.getElementById('pgFg');
+    const createAction = '@Url.Action("Create", "Mst_ProductGroupSub")';
+    const editAction = '@Url.Action("Edit", "Mst_ProductGroupSub")';
+
+    document.querySelectorAll('.js-edit-pg').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = editAction;
+            title.textContent = 'Sửa nhóm hàng: ' + btn.dataset.code;
+            codeEl.value = btn.dataset.code || '';
+            codeEl.readOnly = true;
+            nameEl.value = btn.dataset.name || '';
+            descEl.value = btn.dataset.desc || '';
+            parentEl.value = btn.dataset.parent || '';
+            brandEl.value = btn.dataset.brand || '';
+            actEl.checked = btn.dataset.active === 'true';
+            fgEl.checked = btn.dataset.fg === 'true';
+        });
+    });
+
+    document.getElementById('pgResetBtn').addEventListener('click', function () {
+        form.action = createAction;
+        title.textContent = 'Thêm / Sửa nhóm hàng hóa';
+        codeEl.value = '';
+        codeEl.readOnly = false;
+        nameEl.value = '';
+        descEl.value = '';
+        parentEl.value = '';
+        brandEl.value = '';
+        actEl.checked = true;
+        fgEl.checked = false;
+    });
+
+    document.querySelectorAll('.js-del-pg').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!confirm('Xóa nhóm hàng ' + (f.dataset.code || '') + '?')) e.preventDefault();
+        });
+    });
+})();
+</script>
+}

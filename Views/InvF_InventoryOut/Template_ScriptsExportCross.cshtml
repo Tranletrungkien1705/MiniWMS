@@ -1,0 +1,151 @@
+@model MiniWMS.Services.ExportCrossTemplateViewDto
+@{
+    ViewData["Title"] = "Điều phối Script Xuất chéo kho";
+    var isPending = Model.Status == "PENDING";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Điều phối Script Xuất chéo kho <span class="badge bg-info text-dark">port 1:1 Template_ScriptsExportCross.cshtml — InvF_InventoryOut</span></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/InvF_InventoryOut/TemplateExportCross?if_invoutno=@Uri.EscapeDataString(Model.IF_InvOutNo)">Template &amp; File đính kèm</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InvF_InventoryOut/Template_ScriptsExportCross" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="selDocScript">Số phiếu xuất kho</label>
+                <select id="selDocScript" name="if_invoutno" class="form-select form-select-sm">
+                    @foreach (var code in Model.OutDocCodes)
+                    {
+                        <option value="@code" selected="@(string.Equals(code, Model.IF_InvOutNo, StringComparison.Ordinal))">@code</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Nạp phiếu</button>
+            </div>
+            <div class="col-md-6 text-end small">
+                <span>Trạng thái: <strong class="badge bg-secondary">@Model.Status</strong></span>
+                <span class="ms-3">Tổng trước giảm: <strong id="lblTotalOut">@Model.TotalValOut.ToString("N0")</strong></span>
+                <span class="ms-3">Sau giảm: <strong id="lblTotalOutAfterDesc" class="text-primary">@Model.TotalValOutAfterDesc.ToString("N0")</strong> đ</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/InvF_InventoryOut/Template_ScriptsExportCross/Save" id="frmExportCrossScripts">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="if_invoutno" value="@Model.IF_InvOutNo" />
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered align-middle mb-0" id="tblExportCrossCalc">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Hàng hóa</th>
+                            <th>Vị trí xuất</th>
+                            <th class="text-end">SL Đặt</th>
+                            <th class="text-end">SL Xuất (QtyOut)</th>
+                            <th class="text-end">SL Còn</th>
+                            <th class="text-end">Đơn giá (UPOUT)</th>
+                            <th class="text-end">Giảm giá</th>
+                            <th class="text-end">Thành tiền sau giảm</th>
+                            <th>Ghi chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Lines.Count == 0)
+                        {
+                            <tr><td colspan="9" class="text-center text-muted py-3">Phiếu xuất chưa có dòng hàng hóa.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var l in Model.Lines)
+                            {
+                                <tr class="js-ec-row">
+                                    <td>
+                                        <input type="hidden" name="productCodes" value="@l.ProductCode" />
+                                        <div class="fw-semibold">@l.ProductCodeUser</div>
+                                        <div class="small text-muted">@l.ProductName</div>
+                                    </td>
+                                    <td>
+                                        <select name="actualLocations" class="form-select form-select-sm">
+                                            @foreach (var inv in Model.Inventories)
+                                            {
+                                                <option value="@inv.InvCode" selected="@(string.Equals(inv.InvCode, l.ActualLocation, StringComparison.Ordinal))">@inv.InvCode</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td class="text-end js-ec-qtyord" data-qtyord="@l.QtyOrder">@l.QtyOrder.ToString("N0")</td>
+                                    <td style="width:110px">
+                                        <input type="number" min="1" name="qtyOuts" class="form-control form-control-sm text-end js-ec-qtyout" value="@l.QtyOut" />
+                                    </td>
+                                    <td class="text-end js-ec-remain">@l.QtyRemain.ToString("N0")</td>
+                                    <td style="width:130px">
+                                        <input type="number" step="0.01" min="0" name="upOuts" class="form-control form-control-sm text-end js-ec-upout" value="@l.UPOut" />
+                                    </td>
+                                    <td style="width:120px">
+                                        <input type="number" step="0.01" min="0" name="upOutDescs" class="form-control form-control-sm text-end js-ec-desc" value="@l.UPOutDesc" />
+                                    </td>
+                                    <td class="text-end fw-semibold js-ec-val">@l.ValOutAfterDesc.ToString("N0")</td>
+                                    <td>
+                                        <input type="text" name="remarks" class="form-control form-control-sm" value="@l.Remark" />
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (isPending && Model.Lines.Count > 0)
+            {
+                <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-calculator me-1"></i>Tính lại &amp; Lưu lưới xuất chéo</button>
+            }
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    function recalcExportCross() {
+        var total = 0;
+        var totalAfter = 0;
+        var rows = document.querySelectorAll('.js-ec-row');
+        rows.forEach(function (row) {
+            var ordCell = row.querySelector('.js-ec-qtyord');
+            var ord = ordCell ? parseFloat(ordCell.getAttribute('data-qtyord') || '0') : 0;
+            var qtyEl = row.querySelector('.js-ec-qtyout');
+            var upEl = row.querySelector('.js-ec-upout');
+            var descEl = row.querySelector('.js-ec-desc');
+            var qty = qtyEl ? parseFloat(qtyEl.value || '0') : 0;
+            var up = upEl ? parseFloat(upEl.value || '0') : 0;
+            var desc = descEl ? parseFloat(descEl.value || '0') : 0;
+            var remain = Math.max(0, ord - qty);
+            var lineTotal = qty * up;
+            var lineAfter = Math.max(0, qty * (up - desc));
+            total += lineTotal;
+            totalAfter += lineAfter;
+            var remEl = row.querySelector('.js-ec-remain');
+            var valEl = row.querySelector('.js-ec-val');
+            if (remEl) remEl.textContent = remain.toLocaleString('en-US');
+            if (valEl) valEl.textContent = lineAfter.toLocaleString('en-US');
+        });
+        var lbl1 = document.getElementById('lblTotalOut');
+        var lbl2 = document.getElementById('lblTotalOutAfterDesc');
+        if (lbl1) lbl1.textContent = total.toLocaleString('en-US');
+        if (lbl2) lbl2.textContent = totalAfter.toLocaleString('en-US');
+    }
+
+    var tbl = document.getElementById('tblExportCrossCalc');
+    if (tbl) {
+        tbl.addEventListener('input', function (ev) {
+            if (ev.target && (ev.target.classList.contains('js-ec-qtyout') || ev.target.classList.contains('js-ec-upout') || ev.target.classList.contains('js-ec-desc'))) {
+                recalcExportCross();
+            }
+        });
+    }
+})();
+</script>
+}

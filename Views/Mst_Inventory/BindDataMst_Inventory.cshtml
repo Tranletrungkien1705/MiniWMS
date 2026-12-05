@@ -1,0 +1,95 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstInventory>
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+    var stt = (Model.Page - 1) * Model.PageSize + 1;
+}
+<!-- port 1:1 BindDataMst_Inventory.cshtml — Mst_Inventory -->
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width:100px">Thao tác</th>
+                <th class="text-center">STT</th>
+                <th>Mã kho</th>
+                <th>Tên kho</th>
+                <th>Mã kho cha</th>
+                <th>Địa chỉ</th>
+                <th>Cấp kho</th>
+                <th>Loại kho</th>
+                <th>Người quản lý</th>
+                <th>Email</th>
+                <th>Điện thoại</th>
+                <th class="text-center">Trạng thái</th>
+                <th class="text-center">Flag N/X</th>
+                <th>BU Pattern</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Items.Count == 0)
+        {
+            <tr><td colspan="14" class="text-center text-muted py-3">Chưa có kho.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 js-edit-inv"
+                                data-code="@item.InvCode"
+                                data-parent="@item.InvCodeParent"
+                                data-name="@item.InvName"
+                                data-address="@item.InvAddress"
+                                data-leveltype="@item.InvLevelType"
+                                data-invtype="@item.InvType"
+                                data-contact="@item.InvContactName"
+                                data-email="@item.InvContactEmail"
+                                data-phone="@item.InvContactPhone"
+                                data-gln="@item.GlnCode"
+                                data-remark="@item.Remark"
+                                data-flaginout="@(item.FlagInOut ? "true" : "false")"
+                                data-active="@(item.FlagActive ? "true" : "false")"
+                                title="Sửa"><i class="bi bi-pencil"></i></button>
+                        <form asp-action="Delete" asp-controller="Mst_Inventory" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="invCode" value="@item.InvCode" />
+                            <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-1" title="Xóa"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                    <td class="text-center">@(stt++)</td>
+                    <td class="fw-semibold">@item.InvCode</td>
+                    <td>@item.InvName</td>
+                    <td>@item.InvCodeParent</td>
+                    <td class="small">@item.InvAddress</td>
+                    <td>@item.InvLevelType</td>
+                    <td>@item.InvType</td>
+                    <td>@item.InvContactName</td>
+                    <td class="small">@item.InvContactEmail</td>
+                    <td class="small">@item.InvContactPhone</td>
+                    <td class="text-center">
+                        @if (item.FlagActive)
+                        { <span class="badge bg-success">Active</span> }
+                        else
+                        { <span class="badge bg-secondary">Inactive</span> }
+                    </td>
+                    <td class="text-center">@(item.FlagInOut ? "1" : "0")</td>
+                    <td class="small text-muted">@item.InvBuPattern</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+@if (Model.PageCount > 1)
+{
+    <nav>
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= Model.PageCount; pg++)
+            {
+                <li class="page-item @(pg == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Index", "Mst_Inventory", new { f.Q, f.FlagActive, f.FlagInOut, f.InvType, f.InvLevelType, Page = pg, PageSize = Model.PageSize })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

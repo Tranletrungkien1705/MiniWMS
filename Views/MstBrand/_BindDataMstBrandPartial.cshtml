@@ -1,0 +1,87 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Models.MstBrand>
+<!-- port 1:1 BindDataMstBrand.cshtml — Mst_Brand -->
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.MstMasterFilter ?? new MiniWMS.Services.MstMasterFilter();
+    var sttStart = (Model.Page - 1) * Model.PageSize + 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">@Model.TotalCount nhãn hàng · trang @Model.Page/@Model.PageCount</div>
+    <form id="brandDeleteMultiForm" asp-action="DeleteMultiTurboB" asp-controller="MstBrand" method="post" class="d-inline">
+        @Html.AntiForgeryToken()
+        <div id="brandDeleteMultiInputs"></div>
+        <button type="button" id="brandDeleteMultiBtn" class="btn btn-xs btn-outline-danger py-1 px-2">
+            <i class="bi bi-trash me-1"></i>Xóa đã chọn
+        </button>
+    </form>
+</div>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width:36px">
+                    <input type="checkbox" id="brandCheckAll" class="form-check-input" title="Chọn tất cả" />
+                </th>
+                <th class="text-center">STT</th>
+                <th>Mã Brand</th>
+                <th>Tên nhãn hàng</th>
+                <th>Mã mạng</th>
+                <th>Ghi chú</th>
+                <th class="text-center">Trạng thái</th>
+                <th class="text-end">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Items.Count == 0)
+        {
+            <tr><td colspan="8" class="text-center text-muted py-4">Chưa có nhãn hàng nào.</td></tr>
+        }
+        else
+        {
+            var idx = sttStart;
+            foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input js-brand-ckb" value="@item.BrandCode" />
+                    </td>
+                    <td class="text-center">@(idx++)</td>
+                    <td class="fw-semibold">@item.BrandCode</td>
+                    <td>@item.BrandName</td>
+                    <td class="small text-muted">@item.NetworkBrandCode</td>
+                    <td class="small text-muted">@item.Remark</td>
+                    <td class="text-center">
+                        @if (item.FlagActive) { <span class="badge bg-success">Sử dụng</span> }
+                        else { <span class="badge bg-secondary">Ngừng</span> }
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 js-edit-brand"
+                                data-code="@item.BrandCode"
+                                data-name="@item.BrandName"
+                                data-netcode="@item.NetworkBrandCode"
+                                data-remark="@item.Remark"
+                                data-active="@(item.FlagActive ? "true" : "false")">Sửa</button>
+                        <form asp-action="Delete" asp-controller="MstBrand" method="post" class="d-inline js-del-brand" data-code="@item.BrandCode">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="code" value="@item.BrandCode" />
+                            <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+@if (Model.PageCount > 1)
+{
+    <nav aria-label="Phân trang nhãn hàng">
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= Model.PageCount; pg++)
+            {
+                <li class="page-item @(pg == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Index", "MstBrand", new { f.Q, f.FlagActive, Page = pg, PageSize = Model.PageSize })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

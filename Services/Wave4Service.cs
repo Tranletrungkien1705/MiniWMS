@@ -489,7 +489,7 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
         if (f.FlagIsCurrent)
         {
             list = list
-                .GroupBy(x => new { x.ProductId, InvCode = x.InvCode.ToUpperInvariant() })
+                .GroupBy(x => new { Key = x.ProductId.HasValue ? $"ID:{x.ProductId}" : $"CD:{x.ProductCode.ToUpperInvariant()}", InvCode = x.InvCode.ToUpperInvariant() })
                 .Select(g => g.OrderByDescending(x => x.EffectDTimeUTC).ThenByDescending(x => x.Id).First())
                 .ToList();
         }
@@ -500,9 +500,9 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
             .ThenByDescending(x => x.EffectDTimeUTC)
             .Select(x => new CostPriceHistRow(
                 x.Id, x.WarehouseId ?? 0, x.InvCode, x.Warehouse?.Name ?? x.InvCode,
-                x.ProductId, x.Product?.Code ?? x.ProductCode,
+                x.ProductId ?? 0, x.Product?.Code ?? x.ProductCode,
                 string.IsNullOrEmpty(x.ProductCodeUser) ? (x.Product?.ProductCodeUser ?? x.Product?.Code ?? x.ProductCode) : x.ProductCodeUser,
-                x.Product?.Name ?? "", x.Product?.Uom ?? "", x.EffectDTimeUTC, x.UpInv, x.Remark, x.CreatedBy, x.LogLuAt, x.LogLuBy))
+                x.Product?.Name ?? x.ProductName ?? "", x.Product?.Uom ?? x.UnitCode ?? "", x.EffectDTimeUTC, x.UpInv, x.Remark, x.CreatedBy ?? "", x.LogLuAt, x.LogLuBy))
             .ToList();
 
         var page = Math.Max(1, f.Page);
@@ -692,7 +692,8 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
 
                 // UPInvDK: giá vốn hiệu lực gần nhất <= fromDate tại kho này
                 var priorHist = histList.FirstOrDefault(h =>
-                    h.ProductId == p.Id && string.Equals(h.InvCode, wh.Code, StringComparison.OrdinalIgnoreCase));
+                    (h.ProductId == p.Id || (h.ProductId == null && string.Equals(h.ProductCode, p.Code, StringComparison.OrdinalIgnoreCase)))
+                    && string.Equals(h.InvCode, wh.Code, StringComparison.OrdinalIgnoreCase));
                 var upInvDk = priorHist?.UpInv ?? 0m;
                 var totalValDk = Math.Round(totalQtyDk * Math.Round(upInvDk / valConvert, 2), 2);
 
@@ -901,10 +902,10 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
 
             var prods = await db.Products.ToDictionaryAsync(p => p.Id);
             var latestCostMap = await db.InvCostPriceHists
-                .Where(h => h.WarehouseId == fromWh.Id)
+                .Where(h => h.WarehouseId == fromWh.Id && h.ProductId.HasValue)
                 .OrderByDescending(h => h.EffectDTimeUTC)
                 .ThenByDescending(h => h.Id)
-                .GroupBy(h => h.ProductId)
+                .GroupBy(h => h.ProductId!.Value)
                 .ToDictionaryAsync(g => g.Key, g => g.First().UpInv);
 
             if (!isNew && mo.Lines.Count > 0)

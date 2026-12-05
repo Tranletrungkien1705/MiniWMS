@@ -1,0 +1,97 @@
+@model MiniWMS.Services.RptInventoryInDtlResult
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.RptInventoryInDtlFilter ?? new MiniWMS.Services.RptInventoryInDtlFilter();
+    var p = Model.Page;
+    var sttStart = (p.Page - 1) * p.PageSize + 1;
+}
+<!-- port 1:1 BindDataRpt_InventoryInDtl.cshtml — Rpt_InventoryInDtl -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">
+        Tổng SL: <strong class="text-primary">@Model.SumQty.ToString("N2")</strong> ·
+        Trước thuế: <strong>@Model.SumValInvIn.ToString("N0")</strong> ·
+        Tiền thuế: <strong>@Model.SumValVAT.ToString("N0")</strong> ·
+        Sau thuế: <strong class="text-danger">@Model.SumValInAfterDesc.ToString("N0")</strong>
+        · (@p.TotalCount dòng, trang @p.Page/@p.PageCount)
+    </div>
+</div>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center">STT</th>
+                <th>Số phiếu</th>
+                <th>Ngày nhập</th>
+                <th>Kho nhập</th>
+                <th>Vị trí nhập</th>
+                <th>Mã NCC</th>
+                <th>Tên nhà cung cấp</th>
+                <th>Nhóm hàng</th>
+                <th>Mã vật tư</th>
+                <th>Tên vật tư</th>
+                <th>ĐVT</th>
+                <th class="text-end">Số lượng</th>
+                <th class="text-end">Đơn giá</th>
+                <th class="text-end">Thuế (%)</th>
+                <th class="text-end">Thành tiền trước thuế</th>
+                <th class="text-end">Tiền thuế</th>
+                <th class="text-end">Thành tiền sau thuế</th>
+                <th>Số hóa đơn</th>
+                <th>Ngày hóa đơn</th>
+                <th>Người nhập</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (p.Items.Count == 0)
+        {
+            <tr><td colspan="20" class="text-center text-muted py-4">Không có dữ liệu nhập kho phù hợp bộ lọc.</td></tr>
+        }
+        else
+        {
+            var idx = sttStart;
+            foreach (var item in p.Items)
+            {
+                <tr>
+                    <td class="text-center">@(idx++)</td>
+                    <td class="fw-semibold">@item.DocNo</td>
+                    <td class="small">@item.ApprDateUTC?.ToString("yyyy-MM-dd")</td>
+                    <td>@item.InvName</td>
+                    <td>@item.LocationCode</td>
+                    <td>@item.CustomerCode</td>
+                    <td>@item.CustomerName</td>
+                    <td>@item.ProductGrpName</td>
+                    <td class="fw-semibold">@item.ProductCodeUser</td>
+                    <td>@item.ProductName</td>
+                    <td>@item.UnitName</td>
+                    <td class="text-end">@item.Qty.ToString("N2")</td>
+                    <td class="text-end">@item.UPIn.ToString("N0")</td>
+                    <td class="text-end">@item.VAT.ToString("N0")</td>
+                    <td class="text-end">@item.ValInvIn.ToString("N0")</td>
+                    <td class="text-end">@item.ValVAT.ToString("N0")</td>
+                    <td class="text-end fw-semibold">@item.ValInAfterDesc.ToString("N0")</td>
+                    <td>@item.InvoiceNo</td>
+                    <td class="small">@item.InvoiceDate?.ToString("yyyy-MM-dd")</td>
+                    <td>@item.CreateBy</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+@if (p.PageCount > 1)
+{
+    <nav aria-label="Phân trang báo cáo tổng hợp nhập">
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= p.PageCount; pg++)
+            {
+                <li class="page-item @(pg == p.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Rpt_InventoryInDtl", "Report", new {
+                        ApprDTimeUTCFrom = f.ApprDTimeUTCFrom?.ToString("yyyy-MM-dd"),
+                        ApprDTimeUTCTo = f.ApprDTimeUTCTo?.ToString("yyyy-MM-dd"),
+                        f.InvCode, f.ProductGroupCode, f.ProductCodeUser,
+                        Page = pg, PageSize = p.PageSize
+                    })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

@@ -18,6 +18,10 @@ public static class Seeder
         await db.Database.EnsureCreatedAsync();
         await MigrateSqliteAsync(db);
         await MigratePostgresAsync(db);
+        await TurboBSeeder.SeedAsync(db);
+        await TurboBWave2Seeder.SeedAsync(db);
+        await TurboBWave3Seeder.SeedAsync(db);
+        await TurboBWave4Seeder.SeedAsync(db);
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {
@@ -518,7 +522,6 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
-
         // ── Wave 4 Seed: Phiếu kiểm kê đang thực hiện (Action), Lịch sử giá vốn, Lệnh điều chuyển kho ──
         if (!await db.InvAudits.AnyAsync(a => a.Code == "KK260820-001"))
         {
@@ -551,7 +554,7 @@ public static class Seeder
             }
         }
 
-        if (!await db.InvCostPriceHists.AnyAsync())
+        if (!await db.InvCostPriceHists.AnyAsync(h => h.Remark == "Giá vốn bình quân gia quyền"))
         {
             var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN");
             var hcm = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HCM");
@@ -566,19 +569,22 @@ public static class Seeder
                     new InvCostPriceHist
                     {
                         WarehouseId = hn.Id, InvCode = "KHO-HN", ProductId = pLocDau.Id, ProductCode = pLocDau.Code, ProductCodeUser = pLocDau.Code,
-                        EffectDTimeUTC = dOld, UpInv = Math.Max(1m, pLocDau.CostPrice - 5_000m),
+                        ProductName = pLocDau.Name, UnitCode = pLocDau.Uom, UnitName = pLocDau.Uom,
+                        EffectDTimeUTC = dOld, UpInv = Math.Max(1m, pLocDau.CostPrice - 5_000m), FlagIsCurrent = false,
                         Remark = "Giá vốn đầu kỳ tháng trước", CreatedBy = "seed", LogLuBy = "seed", LogLuAt = dOld
                     },
                     new InvCostPriceHist
                     {
                         WarehouseId = hn.Id, InvCode = "KHO-HN", ProductId = pLocDau.Id, ProductCode = pLocDau.Code, ProductCodeUser = pLocDau.Code,
-                        EffectDTimeUTC = dCur, UpInv = pLocDau.CostPrice,
-                        Remark = "Cập nhật giá vốn bình quân gia quyền", CreatedBy = "seed", LogLuBy = "seed", LogLuAt = dCur
+                        ProductName = pLocDau.Name, UnitCode = pLocDau.Uom, UnitName = pLocDau.Uom,
+                        EffectDTimeUTC = dCur, UpInv = pLocDau.CostPrice, FlagIsCurrent = true,
+                        Remark = "Giá vốn bình quân gia quyền", CreatedBy = "seed", LogLuBy = "seed", LogLuAt = dCur
                     },
                     new InvCostPriceHist
                     {
                         WarehouseId = hn.Id, InvCode = "KHO-HN", ProductId = pBugi.Id, ProductCode = pBugi.Code, ProductCodeUser = pBugi.Code,
-                        EffectDTimeUTC = dCur, UpInv = pBugi.CostPrice,
+                        ProductName = pBugi.Name, UnitCode = pBugi.Uom, UnitName = pBugi.Uom,
+                        EffectDTimeUTC = dCur, UpInv = pBugi.CostPrice, FlagIsCurrent = true,
                         Remark = "Giá vốn hiện hành Bugi", CreatedBy = "seed", LogLuBy = "seed", LogLuAt = dCur
                     }
                 );
@@ -587,7 +593,8 @@ public static class Seeder
                     db.InvCostPriceHists.Add(new InvCostPriceHist
                     {
                         WarehouseId = hcm.Id, InvCode = "KHO-HCM", ProductId = pAcquy.Id, ProductCode = pAcquy.Code, ProductCodeUser = pAcquy.Code,
-                        EffectDTimeUTC = dCur, UpInv = pAcquy.CostPrice,
+                        ProductName = pAcquy.Name, UnitCode = pAcquy.Uom, UnitName = pAcquy.Uom,
+                        EffectDTimeUTC = dCur, UpInv = pAcquy.CostPrice, FlagIsCurrent = true,
                         Remark = "Giá vốn hiện hành kho HCM", CreatedBy = "seed", LogLuBy = "seed", LogLuAt = dCur
                     });
                 }
@@ -835,14 +842,16 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.MstBrands.AnyAsync())
+        if (!await db.MstBrands.AnyAsync(b => b.BrandCode == "GENESIS"))
         {
-            db.MstBrands.AddRange(
+            var existBrands = (await db.MstBrands.Select(b => b.BrandCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seedBrands = new[]
+            {
                 new MstBrand { BrandCode = "HYUNDAI", NetworkId = "MINI-WMS", BrandName = "Hyundai Genuine", NetworkBrandCode = "HYUNDAI", Remark = "Phụ tùng chính hãng Hyundai", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstBrand { BrandCode = "MOBIS", NetworkId = "MINI-WMS", BrandName = "Hyundai Mobis", NetworkBrandCode = "MOBIS", Remark = "OEM Mobis Korea", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstBrand { BrandCode = "GENESIS", NetworkId = "MINI-WMS", BrandName = "Genesis Motor", NetworkBrandCode = "GENESIS", Remark = "Dòng xe sang Genesis", FlagActive = false, LogLuAt = DateTime.Now, LogLuBy = "seed" }
-            );
-            await db.SaveChangesAsync();
+            }.Where(b => !existBrands.Contains(b.BrandCode)).ToList();
+            if (seedBrands.Count > 0) { db.MstBrands.AddRange(seedBrands); await db.SaveChangesAsync(); }
         }
 
         if (!await db.Products.AnyAsync(p => p.Code == "CB-BAO-DUONG-10K"))
@@ -939,13 +948,16 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.SysUsers.AnyAsync())
+        if (!await db.SysUsers.AnyAsync(u => u.UserCode == "kien.nguyen@hyundai.vn"))
         {
-            db.SysUsers.AddRange(
+            var existUsers = (await db.SysUsers.Select(u => u.UserCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seedUsers = new[]
+            {
                 new SysUser
                 {
                     UserCode = "kien.nguyen@hyundai.vn", NetworkID = "NET-MINIWMS-01", UserName = "Nguyễn Trung Kiên",
-                    UserPasswordHash = HashPassword("Skycic@123"), PhoneNo = "0904556677", EMail = "kien.nguyen@hyundai.vn",
+                    UserPasswordHash = HashPassword("Skycic@123"), UserPassword = TurboBWave4Seeder.HashPassword("Skycic@123"),
+                    PhoneNo = "0904556677", EMail = "kien.nguyen@hyundai.vn",
                     Mst = "0100100100", OrganCode = "0100100100", DepartmentCode = "IT", Position = "Quản trị hệ thống",
                     FlagSysAdmin = "1", FlagNNTAdmin = "1", OrgIdRef = "ORG-HTV-01", FlagActive = true,
                     LogLuAt = DateTime.Now, LogLuBy = "seed"
@@ -953,17 +965,21 @@ public static class Seeder
                 new SysUser
                 {
                     UserCode = "lan.tran@hyundai.vn", NetworkID = "NET-MINIWMS-01", UserName = "Trần Ngọc Lan",
-                    UserPasswordHash = HashPassword("Skycic@123"), PhoneNo = "0988111222", EMail = "lan.tran@hyundai.vn",
+                    UserPasswordHash = HashPassword("Skycic@123"), UserPassword = TurboBWave4Seeder.HashPassword("Skycic@123"),
+                    PhoneNo = "0988111222", EMail = "lan.tran@hyundai.vn",
                     Mst = "0100100100", OrganCode = "0100100100", DepartmentCode = "KHO", Position = "Thủ kho trưởng",
                     FlagNNTAdmin = "0", OrgIdRef = "ORG-HTV-01", FlagActive = true,
                     LogLuAt = DateTime.Now, LogLuBy = "seed"
-                });
-            await db.SaveChangesAsync();
+                }
+            }.Where(u => !existUsers.Contains(u.UserCode)).ToList();
+            if (seedUsers.Count > 0) { db.SysUsers.AddRange(seedUsers); await db.SaveChangesAsync(); }
         }
 
-        if (!await db.OsInosPackages.AnyAsync())
+        if (!await db.OsInosPackages.AnyAsync(p => p.PackageCode == "PKG-STARTER"))
         {
-            db.OsInosPackages.AddRange(
+            var existPkgs = (await db.OsInosPackages.Select(p => p.PackageCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seedPkgs = new[]
+            {
                 new OsInosPackage
                 {
                     PackageCode = "PKG-STARTER", Name = "Gói Kho Chuẩn (Starter)", LicenseType = "YEARLY",
@@ -984,8 +1000,9 @@ public static class Seeder
                     Subscription = "12 tháng", Price = 15_000_000m, IsDiscountable = false, FlagActive = true,
                     Description = "Tích hợp ERP/DMS, phân quyền đa Network & SLA 24/7",
                     LogLuAt = DateTime.Now, LogLuBy = "seed"
-                });
-            await db.SaveChangesAsync();
+                }
+            }.Where(p => !existPkgs.Contains(p.PackageCode)).ToList();
+            if (seedPkgs.Count > 0) { db.OsInosPackages.AddRange(seedPkgs); await db.SaveChangesAsync(); }
         }
 
         if (!await db.InosDiscountCodes.AnyAsync())
@@ -1069,28 +1086,32 @@ public static class Seeder
         }
 
         // ── Wave 8 Seed Data (11 màn LoadData, AdminBase, CusReturn/LoadProduct, InvIn/LoadQRCode, Sys_Group, Mst_UserMapInventory) ──
-        if (!await db.MstProvinces.AnyAsync())
+        if (!await db.MstProvinces.AnyAsync(p => p.ProvinceCode == "HN"))
         {
-            db.MstProvinces.AddRange(
+            var existProvs = (await db.MstProvinces.Select(p => p.ProvinceCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seedProvs = new[]
+            {
                 new MstProvince { ProvinceCode = "HN", ProvinceName = "Thành phố Hà Nội", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstProvince { ProvinceCode = "HCM", ProvinceName = "Thành phố Hồ Chí Minh", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstProvince { ProvinceCode = "NB", ProvinceName = "Tỉnh Ninh Bình", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstProvince { ProvinceCode = "DN", ProvinceName = "Thành phố Đà Nẵng", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
-            );
-            await db.SaveChangesAsync();
+            }.Where(p => !existProvs.Contains(p.ProvinceCode)).ToList();
+            if (seedProvs.Count > 0) { db.MstProvinces.AddRange(seedProvs); await db.SaveChangesAsync(); }
         }
 
-        if (!await db.MstDistricts.AnyAsync())
+        if (!await db.MstDistricts.AnyAsync(d => d.DistrictCode == "CG"))
         {
-            db.MstDistricts.AddRange(
+            var existDists = (await db.MstDistricts.Select(d => d.DistrictCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seedDists = new[]
+            {
                 new MstDistrict { DistrictCode = "CG", ProvinceCode = "HN", DistrictName = "Quận Cầu Giấy", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstDistrict { DistrictCode = "HK", ProvinceCode = "HN", DistrictName = "Quận Hoàn Kiếm", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstDistrict { DistrictCode = "Q1", ProvinceCode = "HCM", DistrictName = "Quận 1", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstDistrict { DistrictCode = "Q12", ProvinceCode = "HCM", DistrictName = "Quận 12", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstDistrict { DistrictCode = "TB", ProvinceCode = "HCM", DistrictName = "Quận Tân Bình", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new MstDistrict { DistrictCode = "GV", ProvinceCode = "NB", DistrictName = "Huyện Gia Viễn", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
-            );
-            await db.SaveChangesAsync();
+            }.Where(d => !existDists.Contains(d.DistrictCode)).ToList();
+            if (seedDists.Count > 0) { db.MstDistricts.AddRange(seedDists); await db.SaveChangesAsync(); }
         }
 
         if (!await db.MstWards.AnyAsync())
@@ -1118,18 +1139,22 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.SysGroups.AnyAsync())
+        if (!await db.SysGroups.AnyAsync(g => g.GroupCode == "GRP-ADMIN"))
         {
-            db.SysGroups.AddRange(
+            var existGroups = (await db.SysGroups.Select(g => g.GroupCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seedGroups = new[]
+            {
                 new SysGroup { GroupCode = "GRP-ADMIN", GroupName = "Nhóm Quản trị hệ thống", Mst = "0100100100", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new SysGroup { GroupCode = "GRP-KHO", GroupName = "Nhóm Thủ kho & Điều phối", Mst = "0100100100", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
-            );
-            await db.SaveChangesAsync();
+            }.Where(g => !existGroups.Contains(g.GroupCode)).ToList();
+            if (seedGroups.Count > 0) { db.SysGroups.AddRange(seedGroups); await db.SaveChangesAsync(); }
         }
 
-        if (!await db.SysObjects.AnyAsync())
+        if (!await db.SysObjects.AnyAsync(o => o.ObjectCode == "MENU_INV_IN"))
         {
-            db.SysObjects.AddRange(
+            var existObjs = (await db.SysObjects.Select(o => o.ObjectCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seedObjs = new[]
+            {
                 new SysObject { ObjectCode = "MENU_INV_IN", ObjectName = "Quản lý phiếu nhập kho", ServiceCode = "INV", ObjectType = "MENU", FlagExecModal = false, FlagActive = true, FunctionCodesCsv = "FUNC_INV_IN_GET,FUNC_INV_IN_SAVE,FUNC_INV_IN_APPR", LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new SysObject { ObjectCode = "MENU_INV_OUT", ObjectName = "Quản lý phiếu xuất kho", ServiceCode = "INV", ObjectType = "MENU", FlagExecModal = false, FlagActive = true, FunctionCodesCsv = "FUNC_INV_OUT_GET,FUNC_INV_OUT_SAVE,FUNC_INV_OUT_APPR", LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new SysObject { ObjectCode = "MENU_SYS_GROUP", ObjectName = "Quản trị nhóm người dùng", ServiceCode = "SYS", ObjectType = "MENU", FlagExecModal = false, FlagActive = true, FunctionCodesCsv = "FUNC_SYS_GROUP_GET,FUNC_SYS_GROUP_SAVE", LogLuAt = DateTime.Now, LogLuBy = "seed" },
@@ -1148,11 +1173,11 @@ public static class Seeder
                 new SysObject { ObjectCode = "FUNC_SYS_GROUP_GET", ObjectName = "API Xem nhóm ND", ServiceCode = "SYS", ObjectType = "FUNC", ParentMenuCode = "MENU_SYS_GROUP", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new SysObject { ObjectCode = "FUNC_SYS_GROUP_SAVE", ObjectName = "API Lưu nhóm ND", ServiceCode = "SYS", ObjectType = "FUNC", ParentMenuCode = "MENU_SYS_GROUP", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
                 new SysObject { ObjectCode = "FUNC_MST_PRODUCT_GET", ObjectName = "API Tra cứu hàng hóa", ServiceCode = "MST", ObjectType = "FUNC", ParentMenuCode = "MENU_MST_PRODUCT", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
-            );
-            await db.SaveChangesAsync();
+            }.Where(o => !existObjs.Contains(o.ObjectCode)).ToList();
+            if (seedObjs.Count > 0) { db.SysObjects.AddRange(seedObjs); await db.SaveChangesAsync(); }
         }
 
-        if (!await db.SysUserInGroups.AnyAsync())
+        if (!await db.SysUserInGroups.AnyAsync(x => x.GroupCode == "GRP-ADMIN" && x.UserCode == "kien.nguyen@hyundai.vn"))
         {
             db.SysUserInGroups.AddRange(
                 new SysUserInGroup { GroupCode = "GRP-ADMIN", UserCode = "kien.nguyen@hyundai.vn", Mst = "0100100100", LogLuAt = DateTime.Now, LogLuBy = "seed" },
@@ -1161,7 +1186,7 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.SysAccesses.AnyAsync())
+        if (!await db.SysAccesses.AnyAsync(x => x.GroupCode == "GRP-ADMIN"))
         {
             var adminCodes = new[]
             {
@@ -1183,7 +1208,7 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.MstUserMapInventories.AnyAsync())
+        if (!await db.MstUserMapInventories.AnyAsync(x => x.UserCode == "kien.nguyen@hyundai.vn" && x.InvCode == "KHO-HN"))
         {
             db.MstUserMapInventories.AddRange(
                 new MstUserMapInventory { OrgIdRef = "ORG-HTV-01", UserCode = "kien.nguyen@hyundai.vn", InvCode = "KHO-HN", Remark = "Quản lý toàn quyền kho HN", LogLuAt = DateTime.Now, LogLuBy = "seed" },
@@ -1344,6 +1369,10 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+        await TurboBWave5Seeder.SeedAsync(db);
+        await TurboBWave6Seeder.SeedAsync(db);
+        await TurboBWave7Seeder.SeedAsync(db);
+        await TurboBWave8Seeder.SeedAsync(db);
     }
 
     /// <summary>
@@ -1706,17 +1735,24 @@ public static class Seeder
             @"CREATE TABLE IF NOT EXISTS ""InvCostPriceHists"" (
                 ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvCostPriceHists"" PRIMARY KEY AUTOINCREMENT,
                 ""OrgId"" TEXT NOT NULL,
-                ""ProductId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NULL,
                 ""ProductCode"" TEXT NOT NULL DEFAULT '',
-                ""ProductCodeUser"" TEXT NOT NULL DEFAULT '',
+                ""ProductCodeUser"" TEXT NULL DEFAULT '',
+                ""ProductName"" TEXT NULL,
+                ""UnitCode"" TEXT NULL,
+                ""UnitName"" TEXT NULL,
                 ""WarehouseId"" INTEGER NULL,
                 ""InvCode"" TEXT NOT NULL DEFAULT 'I',
+                ""NetworkID"" TEXT NULL,
                 ""EffectDTimeUTC"" TEXT NOT NULL,
                 ""UpInv"" TEXT NOT NULL DEFAULT '0',
                 ""FormNo"" TEXT NULL,
+                ""CalcPeriodName"" TEXT NULL,
+                ""FlagAllProduct"" INTEGER NOT NULL DEFAULT 0,
+                ""FlagIsCurrent"" INTEGER NOT NULL DEFAULT 1,
                 ""Remark"" TEXT NULL,
-                ""CreatedAt"" TEXT NOT NULL,
-                ""CreatedBy"" TEXT NOT NULL DEFAULT '',
+                ""CreatedAt"" TEXT NOT NULL DEFAULT '2026-01-01 00:00:00',
+                ""CreatedBy"" TEXT NULL DEFAULT '',
                 ""UpdatedAt"" TEXT NULL,
                 ""UpdatedBy"" TEXT NULL,
                 ""UpdDTimeUTC"" TEXT NULL,
@@ -1724,7 +1760,8 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvCostPriceHists_Key"" ON ""InvCostPriceHists"" (""OrgId"", ""ProductId"", ""InvCode"", ""EffectDTimeUTC"")",
+            @"DROP INDEX IF EXISTS ""IX_InvCostPriceHists_Key""",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvCostPriceHists_Key"" ON ""InvCostPriceHists"" (""OrgId"", ""ProductId"", ""InvCode"", ""EffectDTimeUTC"")",
             @"CREATE TABLE IF NOT EXISTS ""InvMoveOrds"" (
                 ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvMoveOrds"" PRIMARY KEY AUTOINCREMENT,
                 ""OrgId"" TEXT NOT NULL,
@@ -2553,7 +2590,14 @@ public static class Seeder
         });
         await EnsureCols("SysUsers", new[]
         {
+            ("UserPassword", "TEXT NULL"), ("SysOrgId", "TEXT NULL"),
             ("LastLoginAt", "TEXT NULL"), ("LastLoginIp", "TEXT NULL"), ("FailedLoginCount", "INTEGER NOT NULL DEFAULT 0")
+        });
+        await EnsureCols("InvCostPriceHists", new[]
+        {
+            ("ProductName", "TEXT NULL"), ("UnitCode", "TEXT NULL"), ("UnitName", "TEXT NULL"),
+            ("NetworkID", "TEXT NULL"), ("CalcPeriodName", "TEXT NULL"),
+            ("FlagAllProduct", "INTEGER NOT NULL DEFAULT 0"), ("FlagIsCurrent", "INTEGER NOT NULL DEFAULT 1")
         });
         // ── Wave 10 EnsureCols ──
         await EnsureCols("InvOutFgs", new[]
@@ -2670,8 +2714,18 @@ public static class Seeder
         Add("InvCusReturnSerials", "ProductCodeRoot", "text"); Add("InvCusReturnSerials", "Status", "text");
 
         // ── Wave 4 Postgres Tables ──
-        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvCostPriceHists\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ProductId\" integer NOT NULL, \"ProductCode\" text NOT NULL DEFAULT '', \"ProductCodeUser\" text NOT NULL DEFAULT '', \"WarehouseId\" integer, \"InvCode\" text NOT NULL DEFAULT 'I', \"EffectDTimeUTC\" timestamp NOT NULL, \"UpInv\" numeric(18,2) NOT NULL DEFAULT 0, \"FormNo\" text, \"Remark\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text NOT NULL DEFAULT '', \"UpdatedAt\" timestamp, \"UpdatedBy\" text, \"UpdDTimeUTC\" timestamp, \"UpdBy\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
-        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvCostPriceHists_Key\" ON {S}.\"InvCostPriceHists\" (\"OrgId\", \"ProductId\", \"InvCode\", \"EffectDTimeUTC\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvCostPriceHists\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ProductId\" integer, \"ProductCode\" text NOT NULL DEFAULT '', \"ProductCodeUser\" text DEFAULT '', \"ProductName\" text, \"UnitCode\" text, \"UnitName\" text, \"WarehouseId\" integer, \"InvCode\" text NOT NULL DEFAULT 'I', \"NetworkID\" text, \"EffectDTimeUTC\" timestamp NOT NULL, \"UpInv\" numeric(18,2) NOT NULL DEFAULT 0, \"FormNo\" text, \"CalcPeriodName\" text, \"FlagAllProduct\" boolean NOT NULL DEFAULT false, \"FlagIsCurrent\" boolean NOT NULL DEFAULT true, \"Remark\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text DEFAULT '', \"UpdatedAt\" timestamp, \"UpdatedBy\" text, \"UpdDTimeUTC\" timestamp, \"UpdBy\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"DROP INDEX IF EXISTS {S}.\"IX_InvCostPriceHists_Key\"");
+        sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvCostPriceHists_Key\" ON {S}.\"InvCostPriceHists\" (\"OrgId\", \"ProductId\", \"InvCode\", \"EffectDTimeUTC\")");
+        Add("InvCostPriceHists", "ProductName", "text");
+        Add("InvCostPriceHists", "UnitCode", "text");
+        Add("InvCostPriceHists", "UnitName", "text");
+        Add("InvCostPriceHists", "NetworkID", "text");
+        Add("InvCostPriceHists", "CalcPeriodName", "text");
+        Add("InvCostPriceHists", "FlagAllProduct", "boolean NOT NULL DEFAULT false");
+        Add("InvCostPriceHists", "FlagIsCurrent", "boolean NOT NULL DEFAULT true");
+        Add("SysUsers", "UserPassword", "text");
+        Add("SysUsers", "SysOrgId", "text");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvMoveOrds\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Code\" text NOT NULL DEFAULT '', \"MoveOrdType\" text NOT NULL DEFAULT 'CHUYEN_KHO', \"FromWarehouseId\" integer NOT NULL, \"ToWarehouseId\" integer NOT NULL, \"InvAudNo\" text, \"Status\" integer NOT NULL DEFAULT 0, \"Remark\" text, \"UserCodeCreate\" text, \"UserNameCreate\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text NOT NULL DEFAULT '', \"UpdatedAt\" timestamp, \"UpdatedBy\" text, \"ApprovedAt\" timestamp, \"ApprovedBy\" text, \"CancelledAt\" timestamp, \"CancelledBy\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text, \"PostedDocCode\" text)");
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvMoveOrds_OrgId_Code\" ON {S}.\"InvMoveOrds\" (\"OrgId\", \"Code\")");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvMoveOrdLines\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"MoveOrdId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"InvCodeOut\" text, \"InvCodeIn\" text, \"Qty\" numeric(18,2) NOT NULL DEFAULT 0, \"UpMove\" numeric(18,2) NOT NULL DEFAULT 0, \"ValMove\" numeric(18,2) NOT NULL DEFAULT 0, \"VatRate\" numeric(18,2) NOT NULL DEFAULT 0, \"ValVat\" numeric(18,2) NOT NULL DEFAULT 0, \"ValAfterVat\" numeric(18,2) NOT NULL DEFAULT 0, \"UnitCode\" text, \"StatusDtl\" text, \"Remark\" text, \"FlagLot\" boolean NOT NULL DEFAULT false, \"FlagSerial\" boolean NOT NULL DEFAULT false, \"LogLuAt\" timestamp, \"LogLuBy\" text)");

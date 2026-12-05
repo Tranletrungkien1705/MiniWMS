@@ -1,0 +1,234 @@
+@model MiniWMS.Services.CustomerAdditionalInfoResult
+@{
+    ViewData["Title"] = "Thông tin bổ sung khách hàng";
+    var view = (ViewBag.View as string) ?? "edit";
+    var isDisabled = view == "detail";
+    var cust = Model.Customer;
+    var govTypes = Model.GovIDTypes ?? [];
+    var dynFields = Model.DynamicFields ?? [];
+    var dynDict = Model.CustomDataDict ?? [];
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Thông tin bổ sung khách hàng <span class="badge bg-info text-dark">port 1:1 AdditionalInformation.cshtml — Mst_Customer</span></h1>
+    <form method="get" action="/Mst_Customer/AdditionalInformation" class="d-flex gap-2">
+        <select name="customerCode" class="form-select form-select-sm js-auto-submit" style="min-width:240px;">
+            @foreach (var item in Model.Customers)
+            {
+                <option value="@item.CustomerCode" selected="@(cust != null && item.CustomerCode == cust.CustomerCode)">@item.CustomerCode — @item.CustomerName</option>
+            }
+        </select>
+        <select name="view" class="form-select form-select-sm js-auto-submit">
+            <option value="edit" selected="@(view == "edit")">Sửa</option>
+            <option value="create" selected="@(view == "create")">Tạo mới</option>
+            <option value="detail" selected="@(view == "detail")">Chỉ xem</option>
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Nạp</button>
+    </form>
+</div>
+
+@if (cust == null)
+{
+    <div class="alert alert-warning">Chưa có khách hàng nào trong danh mục.</div>
+}
+else
+{
+<form method="post" action="/Mst_Customer/AdditionalInformation" id="formAdditionalInfo">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="customerCode" value="@cust.CustomerCode" />
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold bg-white">Thông tin đại diện &amp; liên hệ (@cust.CustomerCode — @cust.CustomerName)</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label small">Người đại diện</label>
+                    <input type="text" name="representName" id="RepresentName" class="form-control form-control-sm" value="@cust.RepresentName" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Chức vụ</label>
+                    <input type="text" name="representPosition" id="RepresentPosition" class="form-control form-control-sm" value="@cust.RepresentPosition" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Số giấy tờ</label>
+                    <input type="text" name="govIdCardNo" id="GovIDCardNo" class="form-control form-control-sm" value="@cust.GovIdCardNo" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Loại giấy tờ</label>
+                    <select id="GovIDType" name="govIdType" class="form-select form-select-sm" disabled="@isDisabled">
+                        <option value="">-- Lựa chọn --</option>
+                        @foreach (var g in govTypes)
+                        {
+                            <option value="@g.GovIDType" selected="@(string.Equals(cust.GovIdType, g.GovIDType, StringComparison.OrdinalIgnoreCase))">@g.GovIDType — @g.GovIDTypeName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Số tài khoản</label>
+                    <input type="text" name="bankAccountNo" id="BankAccountNo" class="form-control form-control-sm" value="@cust.BankAccountNo" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Tên ngân hàng</label>
+                    <input type="text" name="bankName" id="BankName" class="form-control form-control-sm" value="@cust.BankName" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Người liên hệ</label>
+                    <input type="text" name="contactName" id="ContactName" class="form-control form-control-sm" value="@cust.ContactName" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">ĐT liên hệ</label>
+                    <input type="text" name="contactPhone" id="ContactPhone" class="form-control form-control-sm" value="@cust.ContactPhone" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Email liên hệ</label>
+                    <input type="text" name="contactEmail" id="ContactEmail" class="form-control form-control-sm" value="@cust.ContactEmail" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Fax</label>
+                    <input type="text" name="fax" id="Fax" class="form-control form-control-sm" value="@cust.Fax" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Ngày sinh/Ngày thành lập</label>
+                    <input type="date" name="customerDateOfBirth" id="CustomerDateOfBirth" class="form-control form-control-sm" value="@cust.CustomerDateOfBirth" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Facebook</label>
+                    <input type="text" name="facebook" id="Facebook" class="form-control form-control-sm" value="@cust.Facebook" disabled="@isDisabled" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+            <span>Thông tin xuất hóa đơn</span>
+            <button type="button" class="btn btn-xs btn-outline-secondary js-toggle-panel" data-target="#invoiceSection">Ẩn/Hiện</button>
+        </div>
+        <div class="card-body" id="invoiceSection">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label small">Người mua hàng</label>
+                    <input type="text" name="invoiceCustomerName" id="InvoiceCustomerName" class="form-control form-control-sm" value="@cust.InvoiceCustomerName" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Tên tổ chức</label>
+                    <input type="text" name="invoiceOrgName" id="InvoiceOrgName" class="form-control form-control-sm" value="@cust.InvoiceOrgName" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">MST</label>
+                    <input type="text" name="mst" id="MST" class="form-control form-control-sm" value="@cust.Mst" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small">Địa chỉ nhận HĐ</label>
+                    <input type="text" name="invoiceCustomerAddress" id="InvoiceCustomerAddress" class="form-control form-control-sm" value="@cust.InvoiceCustomerAddress" disabled="@isDisabled" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small">Email nhận HĐ</label>
+                    <input type="text" name="invoiceEmailSend" id="InvoiceEmailSend" class="form-control form-control-sm" value="@cust.InvoiceEmailSend" disabled="@isDisabled" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+            <span>Thông tin bổ sung (Trường động)</span>
+            @if (!isDisabled)
+            {
+                <button type="button" id="btnAddDynRow" class="btn btn-sm btn-outline-primary">More information</button>
+            }
+        </div>
+        <div class="card-body">
+            <table class="table table-sm table-bordered mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:32%">Trường thông tin</th>
+                        <th>Giá trị</th>
+                        @if (!isDisabled) { <th style="width:70px" class="text-center">Xóa</th> }
+                    </tr>
+                </thead>
+                <tbody id="tbody-information">
+                    @foreach (var kv in dynDict)
+                    {
+                        <tr class="trdata">
+                            <td>
+                                <select name="dynKeys" class="form-select form-select-sm" disabled="@isDisabled">
+                                    <option value="">-- Lựa chọn --</option>
+                                    @foreach (var f in dynFields)
+                                    {
+                                        <option value="@f.Code" selected="@(string.Equals(kv.Key, f.Code, StringComparison.OrdinalIgnoreCase))">@f.Title (@f.Code)</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" name="dynValues" class="form-control form-control-sm" value="@kv.Value" disabled="@isDisabled" />
+                            </td>
+                            @if (!isDisabled)
+                            {
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger js-del-dyn">Xóa</button>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (!isDisabled)
+    {
+        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save me-1"></i>Lưu thông tin bổ sung</button>
+    }
+</form>
+
+<template id="tplDynRow">
+    <tr class="trdata">
+        <td>
+            <select name="dynKeys" class="form-select form-select-sm">
+                <option value="">-- Lựa chọn --</option>
+                @foreach (var f in dynFields)
+                {
+                    <option value="@f.Code">@f.Title (@f.Code)</option>
+                }
+            </select>
+        </td>
+        <td><input type="text" name="dynValues" class="form-control form-control-sm" placeholder="Nhập giá trị..." /></td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger js-del-dyn">Xóa</button></td>
+    </tr>
+</template>
+}
+
+@section Scripts {
+<script>
+(function () {
+    document.querySelectorAll('.js-auto-submit').forEach(function (el) {
+        el.addEventListener('change', function () {
+            if (el.form) el.form.submit();
+        });
+    });
+    document.querySelectorAll('.js-toggle-panel').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const target = document.querySelector(btn.getAttribute('data-target') || '');
+            if (target) target.classList.toggle('d-none');
+        });
+    });
+    const addBtn = document.getElementById('btnAddDynRow');
+    const tbody = document.getElementById('tbody-information');
+    const tpl = document.getElementById('tplDynRow');
+    if (addBtn && tbody && tpl) {
+        addBtn.addEventListener('click', function () {
+            tbody.appendChild(tpl.content.cloneNode(true));
+        });
+    }
+    if (tbody) {
+        tbody.addEventListener('click', function (e) {
+            const btn = e.target.closest('.js-del-dyn');
+            if (btn) {
+                const tr = btn.closest('tr');
+                if (tr) tr.remove();
+            }
+        });
+    }
+})();
+</script>
+}

@@ -1,0 +1,127 @@
+@{
+    ViewData["Title"] = "Đăng ký ngừng sử dụng dịch vụ";
+    var history = ViewBag.History as List<MiniWMS.Models.SysStopServiceRequest> ?? [];
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Đăng ký ngừng sử dụng dịch vụ <span class="badge bg-info text-dark">port 1:1 StopService.cshtml — Sys_User</span></h1>
+    <a href="@Url.Action("ShowPopupChangePasswordCheckOld", "Sys_User")" class="btn btn-sm btn-outline-secondary">Đổi mật khẩu</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form id="manageFormStopService" method="post" asp-action="StopService" asp-controller="Sys_User">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Mã người dùng</label>
+                            <input type="text" name="userCode" class="form-control form-control-sm" value="ADMIN" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Network ID</label>
+                            <input type="text" name="networkId" class="form-control form-control-sm" value="NET-HTC-01" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">MST đơn vị</label>
+                            <input type="text" name="mst" class="form-control form-control-sm" value="0100109106" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Lý do ngừng dịch vụ <span class="text-danger">*</span></label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input js-reason-radio" type="radio" name="lydo" id="lydo1" value="1" checked />
+                            <label class="form-check-label" for="lydo1">Đường truyền mạng không đảm bảo</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input js-reason-radio" type="radio" name="lydo" id="lydo2" value="2" />
+                            <label class="form-check-label" for="lydo2">Thời gian giao dịch quá lâu</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input js-reason-radio" type="radio" name="lydo" id="lydo3" value="3" />
+                            <label class="form-check-label" for="lydo3">Dịch vụ không đáp ứng được yêu cầu</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input js-reason-radio" type="radio" name="lydo" id="lydo4" value="4" />
+                            <label class="form-check-label" for="lydo4">Lý do khác</label>
+                        </div>
+                        <textarea id="lydoKhac" name="lydoKhac" rows="3" class="form-control form-control-sm mt-2" placeholder="Nhập chi tiết lý do khác (bắt buộc nếu chọn Lý do khác)..."></textarea>
+                    </div>
+                    <div id="stopServiceErr" class="alert alert-danger py-2 small d-none"></div>
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-stop-circle me-1"></i>Tiếp tục</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Lịch sử yêu cầu ngừng dịch vụ (@history.Count)</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>UserCode</th>
+                                <th>Mã lý do</th>
+                                <th>Nội dung lý do</th>
+                                <th>Chi tiết khác</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @if (history.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-3">Chưa có yêu cầu ngừng dịch vụ nào.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var h in history)
+                            {
+                                <tr>
+                                    <td>@h.Id</td>
+                                    <td class="fw-semibold">@h.UserCode</td>
+                                    <td>@h.ReasonCode</td>
+                                    <td>@h.ReasonText</td>
+                                    <td class="small">@h.OtherReasonDetail</td>
+                                    <td><span class="badge bg-warning text-dark">@h.ServiceStopStatus</span></td>
+                                </tr>
+                            }
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('manageFormStopService');
+    const errBox = document.getElementById('stopServiceErr');
+    const otherTxt = document.getElementById('lydoKhac');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+        const checked = form.querySelector('input[name="lydo"]:checked');
+        if (!checked) {
+            e.preventDefault();
+            errBox.textContent = 'Vui lòng chọn lý do ngừng dịch vụ!';
+            errBox.classList.remove('d-none');
+            return;
+        }
+        if (checked.value === '4' && !(otherTxt.value || '').trim()) {
+            e.preventDefault();
+            errBox.textContent = 'Vui lòng nhập nội dung chi tiết khi chọn Lý do khác!';
+            errBox.classList.remove('d-none');
+            otherTxt.focus();
+            return;
+        }
+        errBox.classList.add('d-none');
+    });
+})();
+</script>
+}

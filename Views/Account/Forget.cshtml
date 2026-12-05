@@ -1,0 +1,56 @@
+@{
+    ViewData["Title"] = "Tạo lại mật khẩu";
+    var res = ViewBag.ForgetResult as MiniWMS.Services.ForgetPasswordResult;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tạo lại mật khẩu <span class="badge bg-info text-dark">port 1:1 Forget.cshtml — Sys_User</span></h1>
+    <a href="/Sys_User/ShowPopupChangePasswordCheckOld" class="btn btn-sm btn-outline-secondary">Đổi mật khẩu</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form id="manageForm" method="post" action="/Account/Forget">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="RedirectUrl" id="RedirectUrl" value="@ViewBag.RedirectUrl" />
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control form-control-sm" placeholder="admin@htc.vn" value="@(res?.Email ?? "")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mã số thuế <span class="text-danger">*</span></label>
+                        <input type="text" name="mst" class="form-control form-control-sm" placeholder="0100109106" value="@(res?.Mst ?? "0100109106")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                        <input type="password" name="newPassword" class="form-control form-control-sm" placeholder="Để trống sẽ cấp mật khẩu mặc định" />
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary">Reset</button>
+                        <a href="/Home/About" class="btn btn-sm btn-outline-primary">Login / Trang chủ</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Hướng dẫn dịch vụ Skycic Inventory</h6>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item px-0"><strong>Đăng ký sử dụng dịch vụ:</strong> Đăng ký tài khoản mới &amp; kích hoạt tại <a href="/Register/ActiveAccount">/Register/ActiveAccount</a>.</li>
+                    <li class="list-group-item px-0"><strong>Khởi tạo Network:</strong> Sau thanh toán VNPay tại <a href="/Register/ShowPopupGenNetwork">/Register/ShowPopupGenNetwork</a>.</li>
+                    <li class="list-group-item px-0"><strong>Tra cứu &amp; Khôi phục:</strong> Nhập đúng Email + MST đã đăng ký trên bảng <code>SysUsers</code> để cấp lại mật khẩu.</li>
+                </ul>
+                @if (res != null && res.Success)
+                {
+                    <div class="alert alert-success mt-3 mb-0 small">
+                        Đã cấp lại mật khẩu cho <strong>@res.UserCode</strong> — Mã xác thực: <code>@res.VerificationCode</code>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

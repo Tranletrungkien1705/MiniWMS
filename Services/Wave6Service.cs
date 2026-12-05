@@ -1167,7 +1167,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
             .Where(l => prodIds.Contains(l.ProductId) && l.Doc.Status == DocStatus.Draft && l.Doc.Type == DocType.Out)
             .ToListAsync();
         var costHists = await db.InvCostPriceHists
-            .Where(h => prodIds.Contains(h.ProductId) && h.EffectDTimeUTC <= rptDate)
+            .Where(h => h.ProductId.HasValue && prodIds.Contains(h.ProductId.Value) && h.EffectDTimeUTC <= rptDate)
             .OrderByDescending(h => h.EffectDTimeUTC)
             .ToListAsync();
 

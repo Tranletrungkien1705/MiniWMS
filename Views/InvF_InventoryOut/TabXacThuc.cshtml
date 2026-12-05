@@ -1,0 +1,161 @@
+@model MiniWMS.Services.TabXacThucViewDto
+@{
+    ViewData["Title"] = "Xác thực mã QR xuất kho";
+    var qrFilter = (ViewBag.QrFilter as string) ?? "";
+    var prodFilter = (ViewBag.ProductFilter as string) ?? "";
+    var isPending = Model.Status == "PENDING";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Xác thực mã QR xuất kho <span class="badge bg-info text-dark">port 1:1 TabXacThuc.cshtml — InvF_InventoryOutQR</span></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/InvOut/Details">Chi tiết xuất kho</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InvF_InventoryOut/TabXacThuc" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="if_invoutno">Số phiếu xuất</label>
+                <select id="if_invoutno" name="if_invoutno" class="form-select form-select-sm js-auto-submit">
+                    @foreach (var code in Model.OutDocCodes)
+                    {
+                        <option value="@code" selected="@(string.Equals(code, Model.IF_InvOutNo, StringComparison.OrdinalIgnoreCase))">@code</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="qrCodeFilter">Mã QR / Hộp / Thùng</label>
+                <input id="qrCodeFilter" type="text" name="qrCode" class="form-control form-control-sm" value="@qrFilter" placeholder="Quét hoặc nhập mã QR, BoxNo, CanNo..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="productFilter">Hàng hóa</label>
+                <select id="productFilter" name="productCode" class="form-select form-select-sm">
+                    <option value="">-- Tất cả hàng hóa --</option>
+                    @foreach (var p in Model.Products)
+                    {
+                        <option value="@p.Code" selected="@(string.Equals(p.Code, prodFilter, StringComparison.OrdinalIgnoreCase))">@p.Code — @p.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tra cứu QR</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (isPending && !string.IsNullOrEmpty(Model.IF_InvOutNo))
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="fw-bold mb-2">Quét / Thêm mã xác thực QR (Trạng thái: @Model.Status)</h6>
+            <form method="post" action="/InvF_InventoryOut/TabXacThuc/Add" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="if_invoutno" value="@Model.IF_InvOutNo" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold" for="QRNoSearch">Mã xác thực QRCode <span class="text-danger">*</span></label>
+                    <input id="QRNoSearch" type="text" name="qrCode" class="form-control form-control-sm" placeholder="VD: QR-HYUNDAI-001" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold" for="addProductCode">Hàng hóa <span class="text-danger">*</span></label>
+                    <select id="addProductCode" name="productCode" class="form-select form-select-sm" required>
+                        @foreach (var p in Model.Products)
+                        {
+                            <option value="@p.Code">@p.Code — @p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold" for="addQrType">Loại QR</label>
+                    <select id="addQrType" name="qrType" class="form-select form-select-sm">
+                        <option value="TEM">TEM</option>
+                        <option value="BOX">BOX</option>
+                        <option value="CARTON">CARTON</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold" for="addBoxNo">Mã hộp (BoxNo)</label>
+                    <input id="addBoxNo" type="text" name="boxNo" class="form-control form-control-sm" placeholder="BOX-01" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold" for="addCanNo">Mã thùng (CanNo)</label>
+                    <input id="addCanNo" type="text" name="canNo" class="form-control form-control-sm" placeholder="CAN-01" />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-qr-code-scan me-1"></i>Quét &amp; Lưu mã xác thực</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Danh sách mã xác thực xuất kho (@Model.Items.Count)</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Số phiếu xuất</th>
+                        <th>QRCode</th>
+                        <th>Loại QR</th>
+                        <th>Mã hàng hóa</th>
+                        <th>Tên hàng hóa</th>
+                        <th>Mã hộp (BoxNo)</th>
+                        <th>Mã thùng (CanNo)</th>
+                        <th>Người cập nhật</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="table-tbodyIDXacThuc">
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="9" class="text-center text-muted py-3">Chưa có mã QR xác thực nào cho phiếu xuất này.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.IF_InvOutNo</td>
+                                <td><code>@item.QRCode</code></td>
+                                <td><span class="badge bg-secondary">@item.QRType</span></td>
+                                <td>@(item.mp_ProductCodeUser ?? item.ProductCode)</td>
+                                <td>@item.mp_ProductName</td>
+                                <td>@item.BoxNo</td>
+                                <td>@item.CanNo</td>
+                                <td>@item.LogLUBy</td>
+                                <td class="text-center">
+                                    @if (isPending)
+                                    {
+                                        <form method="post" action="/InvF_InventoryOut/TabXacThuc/Delete" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="hidden" name="if_invoutno" value="@Model.IF_InvOutNo" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0">Xóa</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Đã khóa</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.js-auto-submit').forEach(function (el) {
+    el.addEventListener('change', function () {
+        if (el.form) el.form.submit();
+    });
+});
+</script>
+}

@@ -1,0 +1,197 @@
+@model MiniWMS.Services.ExportCrossTableViewDto
+@{
+    ViewData["Title"] = "Bảng chi tiết Xuất chéo kho";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Bảng chi tiết Xuất chéo kho <span class="badge bg-info text-dark">port 1:1 Load_Table_InvF_InventoryOutDtlExportCross.cshtml — InvF_InventoryOutCover</span></h1>
+    <form method="get" action="/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross" class="d-flex gap-2">
+        <select name="if_invoutno" class="form-select form-select-sm js-auto-submit" style="min-width:220px;">
+            @foreach (var d in Model.OutDocs)
+            {
+                <option value="@d.Code" selected="@(string.Equals(d.Code, Model.IF_InvOutNo, StringComparison.OrdinalIgnoreCase))">@d.Code (@d.SkycicStatus)</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Nạp</button>
+    </form>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+                <strong>Phiếu xuất:</strong> @(string.IsNullOrEmpty(Model.IF_InvOutNo) ? "—" : Model.IF_InvOutNo)
+                <span class="badge bg-secondary ms-2">@Model.Status</span>
+                @if (!string.IsNullOrEmpty(Model.WarehouseName))
+                {
+                    <span class="text-muted ms-2">(@Model.WarehouseName)</span>
+                }
+            </div>
+            <div class="fw-bold">Tổng: <span id="spanTotalPrd">@Model.TotalQty.ToString("N2")</span></div>
+        </div>
+        <div class="table-responsive">
+            <table id="dynamic-table-thead" class="table table-sm table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="trthead">
+                        <th>Mã hàng hóa</th>
+                        <th>Tên hàng hóa (TV)</th>
+                        <th>Đơn vị tính</th>
+                        <th class="text-end">Số lượng ban đầu</th>
+                        <th class="text-end">Số lượng xuất</th>
+                        <th class="text-end">Số lượng còn lại</th>
+                        <th class="text-end">Đơn giá</th>
+                        <th class="text-end">Giảm giá</th>
+                        <th class="text-end">Thành tiền</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody id="table-tbodyID" class="GetPrd">
+                    @if (Model.CoverRows.Count == 0)
+                    {
+                        <tr><td colspan="10" class="text-center text-muted py-3">Chưa có dòng hàng hóa xuất chéo.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var row in Model.CoverRows)
+                        {
+                            <tr class="data-item trdata">
+                                <td class="fw-semibold">@row.mp_root_ProductCodeUser</td>
+                                <td>
+                                    @row.mp_root_ProductName
+                                    <div class="small text-muted">
+                                        Vị trí: @row.ListInvCodeOutActual · Tồn: @row.QtyInv.ToString("N2")
+                                        @if (row.FlagLot == "1") { <span class="badge bg-warning text-dark ms-1">LOT</span> }
+                                        @if (row.FlagSerial == "1") { <span class="badge bg-info text-dark ms-1">SERIAL</span> }
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (row.lstUnitCodeUIByProduct.Count > 1)
+                                    {
+                                        <select class="form-select form-select-sm js-unit-switch">
+                                            @foreach (var u in row.lstUnitCodeUIByProduct)
+                                            {
+                                                <option value="@u.UnitCode" data-price="@u.SellPrice" selected="@(string.Equals(u.UnitCode, row.UnitCode, StringComparison.OrdinalIgnoreCase))">@u.UnitCode (x@u.ValConvert.ToString("0.##"))</option>
+                                            }
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        @row.UnitCode
+                                    }
+                                </td>
+                                <td class="text-end">@row.Qty.ToString("N2")</td>
+                                <td class="text-end">@row.QtyOut.ToString("N2")</td>
+                                <td class="text-end">@row.QtyRemain.ToString("N2")</td>
+                                <td class="text-end js-up-cell">@row.UPOut.ToString("N0")</td>
+                                <td class="text-end">@row.ValOutDesc.ToString("N0")</td>
+                                <td class="text-end fw-semibold">@row.ValOutAfterDesc.ToString("N0")</td>
+                                <td>@row.Remark</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <h6 class="fw-bold mb-2">Cache Chi tiết vị trí (@Model.DtlRows.Count)</h6>
+            <table class="table table-xs table-bordered mb-0">
+                <thead><tr><th>Mã SP</th><th>Vị trí</th><th class="text-end">SL</th></tr></thead>
+                <tbody id="table-detailInvCodeOutActualExportCross">
+                    @foreach (var d in Model.DtlRows)
+                    {
+                        <tr class="trdata" productcode="@d.ProductCode"><td>@d.ProductCode</td><td>@d.InvCodeOutActual</td><td class="text-end">@d.Qty</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <h6 class="fw-bold mb-2">Cache Chi tiết Lô (@Model.LotRows.Count)</h6>
+            <table class="table table-xs table-bordered mb-0">
+                <thead><tr><th>Mã SP</th><th>Số Lô</th><th class="text-end">SL</th></tr></thead>
+                <tbody id="table-detailLot">
+                    @foreach (var l in Model.LotRows)
+                    {
+                        <tr class="trdata" productcode="@l.ProductCode"><td>@l.ProductCode</td><td>@l.ProductLotNo</td><td class="text-end">@l.Qty</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <h6 class="fw-bold mb-2">Cache Chi tiết Serial (@Model.SerialRows.Count)</h6>
+            <table class="table table-xs table-bordered mb-0">
+                <thead><tr><th>Mã SP</th><th>Serial</th></tr></thead>
+                <tbody id="table-detailSerial">
+                    @foreach (var s in Model.SerialRows)
+                    {
+                        <tr class="trdata" productcode="@s.ProductCode"><td>@s.ProductCode</td><td>@s.SerialNo</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.IF_InvOutNo) && Model.Status == "PENDING")
+{
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Thêm / Cập nhật dòng xuất chéo</h6>
+        <form method="post" action="/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="if_invoutno" value="@Model.IF_InvOutNo" />
+            <div class="col-md-3">
+                <label class="form-label small">Mã SP</label>
+                <input type="text" name="productCode" class="form-control form-control-sm" value="PT-LOC-DAU" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Số lượng</label>
+                <input type="number" name="qty" class="form-control form-control-sm" value="2" min="1" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Đơn giá</label>
+                <input type="number" step="1000" name="upOut" class="form-control form-control-sm" value="150000" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Vị trí xuất</label>
+                <input type="text" name="invCodeOutActual" class="form-control form-control-sm" value="KHO-HN-A1" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Ghi chú</label>
+                <input type="text" name="remark" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    document.querySelectorAll('.js-auto-submit').forEach(function (el) {
+        el.addEventListener('change', function () {
+            if (el.form) el.form.submit();
+        });
+    });
+    document.querySelectorAll('.js-unit-switch').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            var opt = sel.options[sel.selectedIndex];
+            var price = opt ? parseFloat(opt.getAttribute('data-price') || '0') : 0;
+            var tr = sel.closest('tr');
+            var cell = tr ? tr.querySelector('.js-up-cell') : null;
+            if (cell && price > 0) cell.textContent = price.toLocaleString('en-US');
+        });
+    });
+})();
+</script>
+}

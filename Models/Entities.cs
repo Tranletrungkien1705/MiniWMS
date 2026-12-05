@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
+
 namespace MiniWMS.Models;
 
 public class Org
@@ -735,23 +738,38 @@ public class InvCostPriceHist : IOrgOwned
 {
     public int Id { get; set; }
     public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
-    public int ProductId { get; set; }                           // Khóa FK tới Product
+    public int? ProductId { get; set; }                          // Khóa FK tới Product (nullable khi lưu qua code từ Turbo-B)
     public string ProductCode { get; set; } = "";                // ProductCode: Mã hàng hóa hệ thống
-    public string ProductCodeUser { get; set; } = "";            // ProductCodeUser / mp_ProductCodeUser: Mã hàng người dùng
+    public string? ProductCodeUser { get; set; } = "";           // ProductCodeUser / mp_ProductCodeUser: Mã hàng người dùng
+    public string? ProductName { get; set; }                     // mp_ProductName: Tên hàng hóa
+    public string? UnitCode { get; set; }                        // mp_UnitCode: Mã đơn vị tính
+    public string? UnitName { get; set; }                        // mu_UnitName: Tên đơn vị tính
     public int? WarehouseId { get; set; }                        // Khóa FK tới Warehouse (null nếu kho mặc định "I")
     public string InvCode { get; set; } = "I";                   // InvCode: Mã kho áp dụng giá vốn ("I" nếu không theo kho)
-    public DateTime EffectDTimeUTC { get; set; }                 // EffectDTimeUTC: Thời điểm hiệu lực giá vốn
+    public string? NetworkID { get; set; }                       // NetworkID: Mã mạng
+    public DateTime EffectDTimeUTC { get; set; } = DateTime.UtcNow; // EffectDTimeUTC: Thời điểm hiệu lực giá vốn
     public decimal UpInv { get; set; }                           // UPInv: Đơn giá vốn
     public string? FormNo { get; set; }                          // FormNo: Số phiếu nhập liên quan (nếu có)
+    public string? CalcPeriodName { get; set; }                  // CalcPeriodName: Tên kỳ tính giá vốn
+    public bool FlagAllProduct { get; set; }                     // FlagAllProduct: Cờ áp dụng tất cả vật tư
+    public bool FlagIsCurrent { get; set; } = true;              // FlagIsCurrent: Giá vốn hiệu hành hiện tại
     public string? Remark { get; set; }                          // Remark: Tên kỳ tính giá vốn / ghi chú
     public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Thời gian tạo
-    public string CreatedBy { get; set; } = "";                  // CreateBy: Người tạo
+    public string? CreatedBy { get; set; } = "";                 // CreateBy: Người tạo
     public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
     public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
     public DateTime? UpdDTimeUTC { get; set; }                   // UpdDTimeUTC: Thời gian sửa giá vốn trực tiếp
     public string? UpdBy { get; set; }                           // UpdBy: Người sửa giá vốn trực tiếp
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+
+    [NotMapped, JsonIgnore] public decimal UPInv { get => UpInv; set => UpInv = value; }
+    [NotMapped, JsonIgnore] public DateTime CreateDTimeUTC { get => CreatedAt; set => CreatedAt = value; }
+    [NotMapped, JsonIgnore] public string? CreateBy { get => CreatedBy; set => CreatedBy = value; }
+    [NotMapped, JsonIgnore] public DateTime? LUDTimeUTC { get => UpdatedAt; set => UpdatedAt = value; }
+    [NotMapped, JsonIgnore] public string? LUBy { get => UpdatedBy; set => UpdatedBy = value; }
+    [NotMapped, JsonIgnore] public DateTime? LogLUDTimeUTC { get => LogLuAt; set => LogLuAt = value; }
+    [NotMapped, JsonIgnore] public string? LogLUBy { get => LogLuBy; set => LogLuBy = value; }
 
     public Product? Product { get; set; }
     public Warehouse? Warehouse { get; set; }
@@ -1173,6 +1191,10 @@ public class PrdBom : IOrgOwned
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
 
+    [NotMapped, JsonIgnore] public string? OrgIDParent { get => OrgIdParent; set => OrgIdParent = value; }
+    [NotMapped, JsonIgnore] public DateTime? LogLUDTimeUTC { get => LogLuAt; set => LogLuAt = value; }
+    [NotMapped, JsonIgnore] public string? LogLUBy { get => LogLuBy; set => LogLuBy = value; }
+
     public Product? ProductParent { get; set; }
     public Product? Product { get; set; }
 }
@@ -1192,7 +1214,8 @@ public class SysUser : IOrgOwned
     public string UserCode { get; set; } = "";                   // UserCode: Mã / Email đăng nhập
     public string? NetworkID { get; set; }                       // NetworkID: Mã mạng
     public string UserName { get; set; } = "";                   // UserName: Họ và tên người dùng
-    public string UserPasswordHash { get; set; } = "";           // UserPassword: Mật khẩu đã băm SHA-256
+    public string UserPasswordHash { get; set; } = "";           // UserPassword (Wave 7/9): Mật khẩu đã băm SHA-256 có salt
+    public string? UserPassword { get; set; }                    // UserPassword (Turbo-B W4): Mật khẩu băm SHA-256
     public string? PhoneNo { get; set; }                         // PhoneNo: Số điện thoại
     public string? EMail { get; set; }                           // EMail: Địa chỉ email
     public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
@@ -1206,6 +1229,7 @@ public class SysUser : IOrgOwned
     public string? FlagSysAdmin { get; set; } = "0";             // FlagSysAdmin: Cờ quản trị hệ thống
     public string? FlagNNTAdmin { get; set; } = "0";             // FlagNNTAdmin: Cờ quản trị NNT
     public string? OrgIdRef { get; set; }                        // OrgID: Mã OrgID Skycic
+    public string? SysOrgId { get; set; }                        // OrgID nguồn Inos (Turbo-B W4)
     public string? CustomerCodeSys { get; set; }                 // CustomerCodeSys: Mã KH hệ thống
     public string? CustomerCode { get; set; }                    // CustomerCode: Mã khách hàng
     public string? CustomerName { get; set; }                    // CustomerName: Tên khách hàng
@@ -1222,6 +1246,18 @@ public class SysUser : IOrgOwned
     public int FailedLoginCount { get; set; }                    // FailedLoginCount: Số lần nhập sai mật khẩu
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    [NotMapped, JsonIgnore] public string? Email { get => EMail; set => EMail = value; }
+    [NotMapped, JsonIgnore] public string? NetworkId { get => NetworkID; set => NetworkID = value; }
+    [NotMapped, JsonIgnore] public string? FlagDlAdmin { get => FlagDLAdmin; set => FlagDLAdmin = value; }
+    [NotMapped, JsonIgnore] public string? FlagNntAdmin { get => FlagNNTAdmin; set => FlagNNTAdmin = value; }
+    [NotMapped, JsonIgnore] public string? AcId { get => ACId; set => ACId = value; }
+    [NotMapped, JsonIgnore] public string? AcAvatar { get => ACAvatar; set => ACAvatar = value; }
+    [NotMapped, JsonIgnore] public string? AcEmail { get => ACEmail; set => ACEmail = value; }
+    [NotMapped, JsonIgnore] public string? AcLanguage { get => ACLanguage; set => ACLanguage = value; }
+    [NotMapped, JsonIgnore] public string? AcName { get => ACName; set => ACName = value; }
+    [NotMapped, JsonIgnore] public string? AcPhone { get => ACPhone; set => ACPhone = value; }
+    [NotMapped, JsonIgnore] public string? AcTimeZone { get => ACTimeZone; set => ACTimeZone = value; }
 }
 
 /// <summary>
@@ -1512,6 +1548,9 @@ public class MstProvince : IOrgOwned
     public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    [NotMapped, JsonIgnore] public DateTime? LogLUDTimeUTC { get => LogLuAt; set => LogLuAt = value; }
+    [NotMapped, JsonIgnore] public string? LogLUBy { get => LogLuBy; set => LogLuBy = value; }
 }
 
 /// <summary>
@@ -1528,6 +1567,9 @@ public class MstDistrict : IOrgOwned
     public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    [NotMapped, JsonIgnore] public DateTime? LogLUDTimeUTC { get => LogLuAt; set => LogLuAt = value; }
+    [NotMapped, JsonIgnore] public string? LogLUBy { get => LogLuBy; set => LogLuBy = value; }
 }
 
 /// <summary>
@@ -1665,6 +1707,11 @@ public class MstGovIdType : IOrgOwned
     public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hiệu lực
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    [NotMapped, JsonIgnore] public string GovIDType { get => GovIdType; set => GovIdType = value; }
+    [NotMapped, JsonIgnore] public string GovIDTypeName { get => GovIdTypeName; set => GovIdTypeName = value; }
+    [NotMapped, JsonIgnore] public DateTime? LogLUDTimeUTC { get => LogLuAt; set => LogLuAt = value; }
+    [NotMapped, JsonIgnore] public string? LogLUBy { get => LogLuBy; set => LogLuBy = value; }
 }
 
 /// <summary>
@@ -1680,6 +1727,10 @@ public class MstCustomerInArea : IOrgOwned
     public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+
+    [NotMapped, JsonIgnore] public string? NetworkID { get => NetworkId; set => NetworkId = value; }
+    [NotMapped, JsonIgnore] public DateTime? LogLUDTimeUTC { get => LogLuAt; set => LogLuAt = value; }
+    [NotMapped, JsonIgnore] public string? LogLUBy { get => LogLuBy; set => LogLuBy = value; }
 }
 
 /// <summary>

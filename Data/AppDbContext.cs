@@ -3,7 +3,7 @@ using MiniWMS.Models;
 
 namespace MiniWMS.Data;
 
-public class AppDbContext : DbContext
+public partial class AppDbContext : DbContext
 {
     private readonly Guid _orgId;
     public AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenant) : base(options) => _orgId = tenant.OrgId;
@@ -74,6 +74,27 @@ public class AppDbContext : DbContext
     // ── Wave 10 DbSets ──
     public DbSet<MstSsccType> MstSsccTypes => Set<MstSsccType>();
     public DbSet<ProductCustomField> ProductCustomFields => Set<ProductCustomField>();
+    // ── Turbo-B Wave 1–4 DbSets (Wave 5–8 ở TurboBWave*DbContext.cs) ──
+    public DbSet<MstColumnConfigGroup> MstColumnConfigGroups => Set<MstColumnConfigGroup>();
+    public DbSet<MstInventoryLevelType> MstInventoryLevelTypes => Set<MstInventoryLevelType>();
+    public DbSet<MstInventoryType> MstInventoryTypes => Set<MstInventoryType>();
+    public DbSet<MstInvInType> MstInvInTypes => Set<MstInvInType>();
+    public DbSet<MstInvOutType> MstInvOutTypes => Set<MstInvOutType>();
+    public DbSet<MstInventory> MstInventories => Set<MstInventory>();
+    public DbSet<MstUnit> MstUnits => Set<MstUnit>();
+    public DbSet<MstCustomerGroup> MstCustomerGroups => Set<MstCustomerGroup>();
+    public DbSet<MstCustomerSource> MstCustomerSources => Set<MstCustomerSource>();
+    public DbSet<MstProductGroup> MstProductGroups => Set<MstProductGroup>();
+    public DbSet<SysObjectInMenu> SysObjectInMenus => Set<SysObjectInMenu>();
+    public DbSet<SysStopServiceRequest> SysStopServiceRequests => Set<SysStopServiceRequest>();
+    public DbSet<MstNetwork> MstNetworks => Set<MstNetwork>();
+    public DbSet<OsInosDiscountCode> OsInosDiscountCodes => Set<OsInosDiscountCode>();
+    public DbSet<OsInosOrder> OsInosOrders => Set<OsInosOrder>();
+    public DbSet<OsInosOrderDetail> OsInosOrderDetails => Set<OsInosOrderDetail>();
+    public DbSet<OsInosOrgLicense> OsInosOrgLicenses => Set<OsInosOrgLicense>();
+    public DbSet<InvFInventoryInFG> InvFInventoryInFGs => Set<InvFInventoryInFG>();
+    public DbSet<InvFInventoryInFGDtl> InvFInventoryInFGDtls => Set<InvFInventoryInFGDtl>();
+    public DbSet<InvFInventoryInFGInstSerial> InvFInventoryInFGInstSerials => Set<InvFInventoryInFGInstSerial>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -260,7 +281,8 @@ public class AppDbContext : DbContext
         });
         b.Entity<InvCostPriceHist>(e =>
         {
-            e.HasIndex(x => new { x.OrgId, x.ProductId, x.InvCode, x.EffectDTimeUTC }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.ProductId, x.InvCode, x.EffectDTimeUTC });
+            e.HasIndex(x => new { x.OrgId, x.ProductCode, x.InvCode, x.EffectDTimeUTC });
             e.Property(x => x.UpInv).HasPrecision(18, 2);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
             e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
@@ -513,6 +535,14 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.OrgId, x.ProductCustomFieldCode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
+        TurboBModelBuilder.Configure(b, _orgId);
+        TurboBWave2ModelBuilder.Configure(b, _orgId);
+        TurboBWave3ModelBuilder.Configure(b, _orgId);
+        TurboBWave4ModelBuilder.Configure(b, _orgId);
+        TurboBWave5ModelBuilder.Configure(b, _orgId);
+        TurboBWave6ModelBuilder.Configure(b, _orgId);
+        TurboBWave7ModelBuilder.Configure(b, _orgId);
+        TurboBWave8ModelBuilder.Configure(b, _orgId);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

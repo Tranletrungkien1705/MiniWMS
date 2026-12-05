@@ -277,7 +277,6 @@ public class SysGroupController(IWave8Service w8) : Controller
     /// <summary>Màn 9 Wave 8: Gán Menu - Button vào nhóm (port 1:1 GetSysObject.cshtml — Sys_Object / Sys_Access).</summary>
     [HttpGet]
     [Route("SysGroup/GetSysObject")]
-    [Route("Sys_Group/GetSysObject")]
     public async Task<IActionResult> GetSysObject(string? groupCode = null, string? keyword = null)
     {
         var (group, visibleObjects, assignedCodes, allGroups) = await w8.GetSysGroupObjectsAsync(groupCode ?? "", keyword);
@@ -291,7 +290,6 @@ public class SysGroupController(IWave8Service w8) : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     [Route("SysGroup/SaveObjectInGroup")]
-    [Route("Sys_Group/SaveObjectInGroup")]
     public async Task<IActionResult> SaveObjectInGroup(string groupCode, string? keyword,
         List<string>? selectedCodes, List<string>? visibleCodes, bool scoped = false)
     {
@@ -307,7 +305,6 @@ public class SysGroupController(IWave8Service w8) : Controller
     /// <summary>Màn 10 Wave 8: Gán người dùng vào nhóm (port 1:1 GetSysUser.cshtml — Sys_UserInGroup).</summary>
     [HttpGet]
     [Route("SysGroup/GetSysUser")]
-    [Route("Sys_Group/GetSysUser")]
     public async Task<IActionResult> GetSysUser(string? groupCode = null, string? keyword = null)
     {
         var (group, visibleUsers, assignedUserCodes, allGroups) = await w8.GetSysGroupUsersAsync(groupCode ?? "", keyword);
@@ -321,7 +318,6 @@ public class SysGroupController(IWave8Service w8) : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     [Route("SysGroup/SaveUserInGroup")]
-    [Route("Sys_Group/SaveUserInGroup")]
     public async Task<IActionResult> SaveUserInGroup(string groupCode, string? keyword,
         List<string>? selectedUserCodes, List<string>? visibleCodes, bool scoped = false)
     {
@@ -344,7 +340,6 @@ public class MstUserMapInventoryController(IWave8Service w8) : Controller
     /// <summary>Màn 11 Wave 8: Phân quyền người dùng theo kho (port 1:1 GetUserMapInventory.cshtml — Mst_UserMapInventory).</summary>
     [HttpGet]
     [Route("MstUserMapInventory/GetUserMapInventory")]
-    [Route("Mst_UserMapInventory/GetUserMapInventory")]
     public async Task<IActionResult> GetUserMapInventory(string? invCode = null, string? keyword = null)
     {
         var (wh, visibleUsers, mappings, allWarehouses) = await w8.GetUserMapInventoryAsync(invCode ?? "", keyword);
@@ -358,7 +353,6 @@ public class MstUserMapInventoryController(IWave8Service w8) : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     [Route("MstUserMapInventory/SaveUserMapInventory")]
-    [Route("Mst_UserMapInventory/SaveUserMapInventory")]
     public async Task<IActionResult> SaveUserMapInventory(string invCode, string? keyword,
         List<string>? selectedUserCodes, List<string>? visibleCodes, string? remarkDefault, bool scoped = false)
     {

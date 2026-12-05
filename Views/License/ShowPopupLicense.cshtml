@@ -1,0 +1,233 @@
+@model List<MiniWMS.Models.OsInosPackage>
+@{
+    ViewData["Title"] = "Mua License";
+    var orgId = (ViewBag.OrgId as string) ?? "";
+    var orgLicenses = ViewBag.OrgLicenses as List<MiniWMS.Models.OsInosOrgLicense> ?? [];
+    var orders = ViewBag.Orders as List<MiniWMS.Models.OsInosOrder> ?? [];
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Mua thêm License <span class="badge bg-info text-dark">port 1:1 ShowPopupLicense.cshtml — OS_Inos_Package</span></h1>
+    <a href="@Url.Action("VnPayReturnLiceseAdd", "License")" class="btn btn-sm btn-outline-secondary">Lịch sử kích hoạt License</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form id="manageFormShowPopupLicense" method="post" asp-action="CreateOrderInos" asp-controller="License">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="OrgId_Popup" name="OrgId_Popup" value="@orgId" />
+            <div class="table-responsive mb-3">
+                <table id="tblPackage" class="table table-sm table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã gói</th>
+                            <th>Tên gói License</th>
+                            <th>Chu kỳ</th>
+                            <th class="text-end">Đơn giá (VND)</th>
+                            <th class="text-center">Chọn gói</th>
+                            <th class="text-end">Thành tiền (VND)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyLicense">
+                    @for (var idx = 0; idx < Model.Count; idx++)
+                    {
+                        var item = Model[idx];
+                        var isFirst = idx == 0;
+                        <tr class="trdata" data-idx="@idx" data-price="@item.Price" data-discountable="@(item.IsDiscountable ? "1" : "0")">
+                            <td class="fw-semibold">@item.PackageCode</td>
+                            <td>
+                                <div class="fw-semibold">@item.Name</div>
+                                <div class="small text-muted">@item.Description</div>
+                            </td>
+                            <td class="small">@item.Subscription</td>
+                            <td class="text-end">@item.Price.ToString("N0")</td>
+                            <td class="text-center">
+                                <input class="form-check-input js-pkg-chk" type="checkbox" name="selectedPackages" value="@item.PackageCode" checked="@isFirst" />
+                                <input type="hidden" name="selectedPackages_fallback" value="false" />
+                            </td>
+                            <td class="text-end fw-semibold js-pkg-amount">@(isFirst ? item.Price.ToString("N0") : "0")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row g-3 align-items-end mb-3">
+                <div class="col-md-3">
+                    <label for="DLCode" class="form-label small fw-semibold">Mã đại lý <span class="text-danger">*</span></label>
+                    <input type="text" id="DLCode" name="dlCode" class="form-control form-control-sm" value="idocNet" required />
+                </div>
+                <div class="col-md-3">
+                    <label for="DiscountCode" class="form-label small fw-semibold">Mã giảm giá (vd: IDOC10, GIAM500K)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="DiscountCode" name="discountCode" class="form-control" placeholder="Nhập mã giảm giá" />
+                        <button type="button" id="btnApplyDiscount" class="btn btn-outline-primary">Áp dụng</button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Hình thức thanh toán</label>
+                    <div class="d-flex gap-3 pt-1">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentType" id="vnpayment" value="0" checked />
+                            <label class="form-check-label small" for="vnpayment">VNPay</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentType" id="tienmat" value="1" />
+                            <label class="form-check-label small" for="tienmat">Tiền mặt</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentType" id="bank" value="2" />
+                            <label class="form-check-label small" for="bank">Chuyển khoản</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-end">
+                    <div class="small text-muted">Tạm tính: <strong id="lblTotalAmount">0</strong> VND</div>
+                    <div class="small text-success">Giảm giá: <strong id="lblDiscountAmount">0</strong> VND</div>
+                    <div class="fw-bold text-primary">Thanh toán: <span id="lblTotalActual">0</span> VND</div>
+                </div>
+            </div>
+
+            <div id="discountMsg" class="small mb-2"></div>
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-credit-card me-1"></i>Thanh toán / Tạo đơn License</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">License đang hoạt động (@orgLicenses.Count)</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>LicenseKey</th>
+                                <th>Gói</th>
+                                <th>OrderCode</th>
+                                <th>Hiệu lực đến</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var l in orgLicenses)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@l.LicenseKey</td>
+                                <td>@l.PackageId</td>
+                                <td class="small">@l.OrderCode</td>
+                                <td class="small">@l.EndDate.ToString("yyyy-MM-dd")</td>
+                                <td><span class="badge bg-success">@l.LicStatus</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Đơn hàng License gần đây (@orders.Count)</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>OrderCode</th>
+                                <th>Tổng tiền</th>
+                                <th>Thanh toán</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var o in orders)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@o.OrderCode</td>
+                                <td class="text-end">@o.TotalAmountActual.ToString("N0")</td>
+                                <td>@(o.PaymentType == "0" ? "VNPay" : (o.PaymentType == "1" ? "Tiền mặt" : "Bank"))</td>
+                                <td><span class="badge @(o.Status == "APPROVED" ? "bg-success" : "bg-warning text-dark")">@o.Status</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    let discountState = { type: '', amount: 0 };
+
+    function recalc() {
+        let total = 0;
+        let discountableTotal = 0;
+        document.querySelectorAll('#tbodyLicense tr.trdata').forEach(function (tr) {
+            const chk = tr.querySelector('.js-pkg-chk');
+            const amtCell = tr.querySelector('.js-pkg-amount');
+            const price = parseFloat(tr.dataset.price || '0') || 0;
+            const discountable = tr.dataset.discountable === '1';
+            if (chk && chk.checked) {
+                total += price;
+                if (discountable) discountableTotal += price;
+                if (amtCell) amtCell.textContent = price.toLocaleString('vi-VN');
+            } else {
+                if (amtCell) amtCell.textContent = '0';
+            }
+        });
+        let disc = 0;
+        if (discountState.type === '1') {
+            disc = Math.round(discountableTotal * discountState.amount / 100);
+        } else if (discountState.type === '2') {
+            disc = Math.min(discountableTotal, discountState.amount);
+        }
+        const actual = Math.max(0, total - disc);
+        document.getElementById('lblTotalAmount').textContent = total.toLocaleString('vi-VN');
+        document.getElementById('lblDiscountAmount').textContent = disc.toLocaleString('vi-VN');
+        document.getElementById('lblTotalActual').textContent = actual.toLocaleString('vi-VN');
+    }
+
+    document.querySelectorAll('.js-pkg-chk').forEach(function (chk) {
+        chk.addEventListener('change', recalc);
+    });
+
+    const btnApply = document.getElementById('btnApplyDiscount');
+    if (btnApply) {
+        btnApply.addEventListener('click', async function () {
+            const code = (document.getElementById('DiscountCode').value || '').trim();
+            const dl = (document.getElementById('DLCode').value || '').trim();
+            const msgEl = document.getElementById('discountMsg');
+            const tokenEl = document.querySelector('#manageFormShowPopupLicense input[name="__RequestVerificationToken"]');
+            const body = new URLSearchParams();
+            body.append('discountcode', code);
+            body.append('dealercode', dl);
+            if (tokenEl) body.append('__RequestVerificationToken', tokenEl.value);
+
+            const resp = await fetch('@Url.Action("OS_Inos_OrderService_GetDiscountCode", "License")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body.toString()
+            });
+            const data = await resp.json();
+            if (data.success) {
+                discountState.type = String(data.discountType || '');
+                discountState.amount = parseFloat(data.discountAmount || '0') || 0;
+                msgEl.className = 'small mb-2 text-success fw-semibold';
+                msgEl.textContent = 'Áp dụng mã ' + data.discountCode + ' thành công!';
+            } else {
+                discountState = { type: '', amount: 0 };
+                msgEl.className = 'small mb-2 text-danger fw-semibold';
+                msgEl.textContent = data.detail || 'Mã giảm giá không hợp lệ.';
+            }
+            recalc();
+        });
+    }
+
+    recalc();
+})();
+</script>
+}

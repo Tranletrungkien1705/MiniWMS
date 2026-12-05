@@ -1,0 +1,84 @@
+@model List<MiniWMS.Services.UnitCodeProductDto>
+@{
+    ViewData["Title"] = "Danh sách đơn vị tính theo hàng hóa";
+    var productCode = (ViewBag.ProductCode as string) ?? "";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Đơn vị tính theo hàng hóa <span class="badge bg-info text-dark">port 1:1 GetLstUnitCodeByProduct.cshtml — Mst_ProductUI</span></h1>
+    <a href="/Product" class="btn btn-sm btn-outline-secondary">Danh mục hàng hóa</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/ModalCommon/GetLstUnitCodeByProduct" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Mã hàng hóa</label>
+                <input type="text" name="productCode" id="productCode" class="form-control form-control-sm" value="@productCode" placeholder="Nhập mã SP hoặc để trống..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Lấy ĐVT</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label small fw-semibold">Dropdown đơn vị tính chuẩn (1:1 &lt;option&gt;)</label>
+        <select id="selectUnitCode" class="form-select form-select-sm mb-3">
+            @foreach (var it in Model)
+            {
+                <option value="@it.UnitCode"
+                        data-product-code="@it.ProductCode"
+                        data-product-root="@it.ProductCodeRoot"
+                        data-product-base="@it.ProductCodeBase"
+                        data-valconvert="@it.ValConvert"
+                        data-invcode="@it.InvCode"
+                        data-sellprice="@it.SellPrice"
+                        data-qtytotalok="@it.QtyTotalOK"
+                        data-flaglot="@it.FlagLot"
+                        data-flagserial="@it.FlagSerial"
+                        data-producttype="@it.ProductType">@it.UnitCode — @it.ProductName (@it.ProductCodeUser)</option>
+            }
+        </select>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã hàng</th>
+                        <th>Tên hàng hóa</th>
+                        <th>ĐVT</th>
+                        <th class="text-end">Hệ số QĐ</th>
+                        <th>Kho tối đa</th>
+                        <th class="text-end">Tồn OK</th>
+                        <th class="text-end">Giá bán</th>
+                        <th class="text-center">Lô / Serial</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-3">Không có đơn vị tính phù hợp.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var it in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@it.ProductCodeUser</td>
+                                <td>@it.ProductName</td>
+                                <td><span class="badge bg-secondary">@it.UnitCode</span></td>
+                                <td class="text-end">@it.ValConvert.ToString("N2")</td>
+                                <td>@it.InvCode</td>
+                                <td class="text-end">@it.QtyTotalOK.ToString("N2")</td>
+                                <td class="text-end">@it.SellPrice.ToString("N0")</td>
+                                <td class="text-center small">Lô: @it.FlagLot / Serial: @it.FlagSerial</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
