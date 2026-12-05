@@ -75,7 +75,10 @@
 
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="fw-bold mb-0">Kết quả tính giá vốn kỳ mới (@Model.Count dòng)</h6>
-                <button type="submit" id="btnSave" class="btn btn-sm btn-success"><i class="bi bi-save me-1"></i>Lưu kỳ tính giá vốn (Transaction)</button>
+                <div class="d-flex gap-2">
+                    <button type="button" id="btnDeleteSelectedRows" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Xóa dòng</button>
+                    <button type="submit" id="btnSave" class="btn btn-sm btn-success"><i class="bi bi-save me-1"></i>Lưu kỳ tính giá vốn (Transaction)</button>
+                </div>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm table-bordered table-hover align-middle mb-0">
@@ -99,8 +102,8 @@
                         {
                             <tr class="trdata">
                                 <td class="text-center">
-                                    <input type="checkbox" class="form-check-input cl-check" name="selectedFlags" value="true" checked />
-                                    <input type="hidden" name="selectedFlags" value="false" />
+                                    <input type="checkbox" class="form-check-input cl-check" name="selectedProductCodes" value="@r.ProductCode" checked />
+                                    <input type="hidden" name="selectedRowMarkers" value="false" />
                                 </td>
                                 <td>@stt</td>
                                 <td class="fw-semibold">
@@ -178,6 +181,22 @@
             document.querySelectorAll('#table-tbodyID input.cl-check').forEach(function (el) {
                 el.checked = chkAll.checked;
             });
+        });
+    }
+    const btnDel = document.getElementById('btnDeleteSelectedRows');
+    if (btnDel) {
+        btnDel.addEventListener('click', function () {
+            const rows = Array.from(document.querySelectorAll('#table-tbodyID tr.trdata'));
+            rows.forEach(function (tr) {
+                const cb = tr.querySelector('input.cl-check');
+                if (cb && cb.checked) tr.remove();
+            });
+            let idx = 1;
+            document.querySelectorAll('#table-tbodyID tr.trdata').forEach(function (tr) {
+                const tds = tr.querySelectorAll('td');
+                if (tds.length > 1) tds[1].textContent = String(idx++);
+            });
+            if (chkAll) chkAll.checked = false;
         });
     }
 })();

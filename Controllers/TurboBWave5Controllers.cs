@@ -412,16 +412,22 @@ public class TurboBWave5CostPriceHistController(ITurboBWave5Service w5, IWmsServ
     [HttpPost("/Inv_CostPriceHist/SaveCalc")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveCalc(string invCode, string effectDTimeUTCFrom, string effectDTimeUTCTo,
-        string? remark, bool flagAllProduct, List<string>? productCodes, List<decimal>? upInvs)
+        string? remark, bool flagAllProduct, List<string>? productCodes, List<decimal>? upInvs, List<string>? selectedProductCodes)
     {
         try
         {
+            var selectedSet = (selectedProductCodes ?? [])
+                .Select(x => (x ?? "").Trim())
+                .Where(x => x.Length > 0)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
             var items = new List<CostPriceSaveItemReq>();
             var count = productCodes?.Count ?? 0;
             for (int i = 0; i < count; i++)
             {
                 var pc = productCodes![i]?.Trim() ?? "";
                 if (string.IsNullOrEmpty(pc)) continue;
+                if (!selectedSet.Contains(pc)) continue;
                 items.Add(new CostPriceSaveItemReq
                 {
                     ProductCode = pc,

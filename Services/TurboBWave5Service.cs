@@ -695,8 +695,8 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
                 throw new SkycicBizException(Wave5ErrorCodes.InvF_InventoryInFG_Save_InvFInventoryInFGDtlTblInvalid, $"Mã sản phẩm '{partCode}' bị lặp trong file excel!");
 
             var part = await db.MstParts.FirstOrDefaultAsync(p => p.PartCode == partCode);
-            if (part == null)
-                throw new SkycicBizException(Wave5ErrorCodes.Mst_Part_CheckDB_PartNotFound, $"Mã sản phẩm {partCode} không tồn tại! - Dòng {lineNo}");
+            if (part == null || !part.FlagActive)
+                throw new SkycicBizException(Wave5ErrorCodes.Mst_Part_CheckDB_PartNotFound, $"Mã sản phẩm {partCode} không tồn tại hoặc đang ngừng hoạt động! - Dòng {lineNo}");
 
             if (row.Qty <= 0 || decimal.Truncate(row.Qty) != row.Qty)
                 throw new SkycicBizException(Wave5ErrorCodes.Mst_Part_CheckDBQty_InvalidQty, $"Số lượng là số nguyên dương! - Dòng {lineNo}");
@@ -731,6 +731,9 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
         {
             var doc = await db.InvFInventoryInFGs.Include(d => d.Details)
                 .FirstOrDefaultAsync(d => d.IF_InvInFGNo == docNo);
+            if (doc != null && !string.Equals(doc.IF_InvInFGStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+                throw new SkycicBizException(Wave4ErrorCodes.InvF_InventoryInFG_Save_InvalidStatus, $"Phiếu '{docNo}' đang ở trạng thái '{doc.IF_InvInFGStatus}' != PENDING nên không thể ghi đè.");
+
             if (doc == null)
             {
                 var wh = await db.Warehouses.OrderBy(w => w.Id).FirstOrDefaultAsync();
@@ -819,9 +822,14 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
             throw new SkycicBizException(Wave5ErrorCodes.Inv_CostPriceHist_Calc, "Ngày hiệu lực từ không được lớn hơn ngày hiệu lực đến.");
 
         var productsQuery = db.Products.Where(p => p.FlagActive);
-        if (!req.FlagAllProduct && req.ProductCodes != null && req.ProductCodes.Count > 0)
+        if (!req.FlagAllProduct)
         {
-            var set = req.ProductCodes.Select(x => x.Trim()).Where(x => x.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var set = (req.ProductCodes ?? [])
+                .Select(x => (x ?? "").Trim())
+                .Where(x => x.Length > 0)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (set.Count == 0)
+                throw new SkycicBizException(Wave5ErrorCodes.Inv_CostPriceHist_CalcX_InvCostPriceHistTblNotFound, "Vui lòng chọn ít nhất 1 hàng hóa khi không áp dụng tất cả vật tư.");
             productsQuery = productsQuery.Where(p => set.Contains(p.Code) || (p.ProductCodeUser != null && set.Contains(p.ProductCodeUser)));
         }
         var products = await productsQuery.OrderBy(p => p.Code).ToListAsync();
