@@ -1,0 +1,58 @@
+@model List<InvOutComboApprRow>
+@{
+    var doc = ViewBag.Doc as StockDoc ?? new StockDoc { Type = DocType.Out };
+    var allDocs = ViewBag.AllDocs as List<StockDoc> ?? [];
+    string? productCode = ViewBag.ProductCode as string;
+    ViewData["Title"] = $"Thành phần Combo phiếu xuất — {doc.Code}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Hàng hóa thành phần Combo phiếu xuất (port 1:1 ComboAppr.cshtml — InvF_InventoryOutDtl)</h1>
+        <div class="small text-muted">Phiếu xuất: <b>@doc.Code</b> · Trạng thái: <span class="badge bg-info text-dark">@doc.SkycicStatus</span></div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selComboApprDoc" class="form-select form-select-sm" style="width:220px">
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(d.Id == doc.Id)">@d.Code (@d.SkycicStatus)</option> }
+        </select>
+        <a href="/InvOut/Details/@doc.Id" class="btn btn-outline-secondary btn-sm">Chi tiết phiếu</a>
+    </div>
+</div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>STT</th><th>Mã Combo gốc</th><th>Mã hàng hóa</th><th>Tên hàng hóa (TV)</th><th>Đơn vị tính</th>
+                <th class="text-end">Tồn kho (QtyInv)</th><th class="text-end">Số lượng (Qty)</th><th>Vị trí xuất (InvCodeOutActual)</th><th class="text-end">Đơn giá (UPOut)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @for (int i = 0; i < Model.Count; i++)
+        {
+            var it = Model[i];
+            <tr>
+                <td class="text-center">@(i + 1)</td>
+                <td><code>@it.ProductCodeRoot</code></td>
+                <td class="fw-bold"><code>@it.ProductCodeUser</code></td>
+                <td>@it.ProductName</td>
+                <td>@it.UnitCode</td>
+                <td class="text-end">@it.QtyInv.ToString("N0")</td>
+                <td class="text-end fw-semibold">@it.Qty.ToString("0.##")</td>
+                <td><code>@it.InvCodeOutActual</code></td>
+                <td class="text-end">@it.UpOut.ToString("N0")</td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">Không có dòng thành phần Combo trên phiếu xuất này.</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selComboApprDoc');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvOut/ComboAppr/' + sel.value; });
+});
+</script>
+}

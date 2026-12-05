@@ -8,7 +8,7 @@ namespace MiniWMS.Controllers;
 // MVC 1 & 2: NHẬP KHO — Info_InvF_InventoryIn + Load_Table_InvF_InventoryInDtl
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvInController(IInvOperationsService inv, IWmsService wms, IWave5Service w5) : Controller
+public class InvInController(IInvOperationsService inv, IWmsService wms, IWave5Service w5, IWave6Service w6) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -306,13 +306,47 @@ public class InvInController(IInvOperationsService inv, IWmsService wms, IWave5S
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Serial), new { id = docId });
     }
+
+    /// <summary>Màn 2 Wave 6: Thông tin xác thực hàng hóa nhập kho (port 1:1 AuthenticationInformation.cshtml — InvF_InventoryInQR).</summary>
+    public async Task<IActionResult> AuthenticationInformation(int? id)
+    {
+        var allDocs = await inv.ListInvInAsync(null, null, null);
+        ViewBag.AllDocs = allDocs;
+        var targetId = id.HasValue && id.Value > 0 ? id.Value : (allDocs.FirstOrDefault()?.Id ?? 0);
+        var doc = targetId > 0 ? (await inv.GetInvInAsync(targetId) ?? new StockDoc { Type = DocType.In }) : new StockDoc { Type = DocType.In };
+        ViewBag.Products = doc.Lines.Select(l => l.Product).Where(p => p != null).DistinctBy(p => p!.Id).Cast<Product>().ToList();
+        if (((List<Product>)ViewBag.Products).Count == 0) ViewBag.Products = await wms.ProductsAsync();
+        ViewBag.Qrs = doc.Id > 0 ? await w5.ListInvInQrAsync(doc.Id) : new List<InvInQr>();
+        return View(doc);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddAuthQr(int docId, int productId, string rawScanText,
+        string? boxNo, string? canNo, string? productLotNo, string? shiftInCode, string? userKcs)
+    {
+        try
+        {
+            var added = await w6.ParseAndAddQrAsync(docId, productId, rawScanText, boxNo, canNo, productLotNo, shiftInCode, userKcs, Actor());
+            TempData["Success"] = $"Đã thêm {added.Count} mã xác thực QR.";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(AuthenticationInformation), new { id = docId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAuthQr(int docId, int qrId)
+    {
+        var r = await w5.DeleteInvInQrAsync(docId, qrId, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(AuthenticationInformation), new { id = docId });
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
 // MVC 3: XUẤT KHO — Load_Table_InvF_InventoryOutDtl
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3Service w3, IWave2Service w2, IWave5Service w5) : Controller
+public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3Service w3, IWave2Service w2, IWave5Service w5, IWave6Service w6) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -432,6 +466,14 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
     public async Task<IActionResult> Delete(int id)
     {
         var r = await w5.DeleteInvOutAsync(id, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdBusinessGroupCode(int[]? ids, string businessGroupCode)
+    {
+        var r = await w5.UpdInvOutBusinessGroupCodeAsync(ids ?? [], businessGroupCode, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Index));
     }
@@ -613,13 +655,60 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(ExportCross), new { id });
     }
+
+    /// <summary>Màn 3 Wave 6: Danh sách đơn hàng SO (port 1:1 BindData_Ord_OrderSO.cshtml — Ord_OrderSO).</summary>
+    public async Task<IActionResult> BindData_Ord_OrderSO([FromQuery] OrdOrderSoSearchFilter filter, int? docId)
+    {
+        ViewBag.Filter = filter;
+        ViewBag.DocId = docId;
+        ViewBag.DraftDocs = (await inv.ListInvOutAsync(null, DocStatus.Draft, null)).ToList();
+        return View(await w6.SearchOrdOrderSoPagedAsync(filter));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LinkOrderSo(int docId, string orderNo)
+    {
+        var r = await w6.LinkOrderSoToInvOutAsync(docId, orderNo, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(BindData_Ord_OrderSO), new { docId });
+    }
+
+    /// <summary>Màn 4 Wave 6: Danh sách lệnh sửa chữa RO (port 1:1 BindData_Ser_RO.cshtml — Ser_RO).</summary>
+    public async Task<IActionResult> BindData_Ser_RO([FromQuery] SerRoSearchFilter filter, int? docId)
+    {
+        ViewBag.Filter = filter;
+        ViewBag.DocId = docId;
+        ViewBag.DraftDocs = (await inv.ListInvOutAsync(null, DocStatus.Draft, null)).ToList();
+        return View(await w6.SearchSerRoPagedAsync(filter));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LinkSerRo(int docId, string roNo)
+    {
+        var r = await w6.LinkSerRoToInvOutAsync(docId, roNo, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(BindData_Ser_RO), new { docId });
+    }
+
+    /// <summary>Màn 12 Wave 6: Thành phần Combo phiếu xuất kho (port 1:1 ComboAppr.cshtml — InvF_InventoryOutDtl).</summary>
+    public async Task<IActionResult> ComboAppr(int? id, string? productCode)
+    {
+        var allDocs = await inv.ListInvOutAsync(null, null, null);
+        ViewBag.AllDocs = allDocs;
+        var targetId = id.HasValue && id.Value > 0 ? id.Value
+            : (allDocs.FirstOrDefault(d => d.Code.Contains("CB", StringComparison.OrdinalIgnoreCase))?.Id ?? allDocs.FirstOrDefault()?.Id ?? 0);
+        var (doc, rows) = targetId > 0 ? await w6.GetInvOutComboApprAsync(targetId, productCode) : (null, new List<InvOutComboApprRow>());
+        ViewBag.Doc = doc ?? new StockDoc { Type = DocType.Out };
+        ViewBag.ProductCode = productCode;
+        return View(rows);
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
 // MVC 4: XUẤT TRẢ NCC — Load_Table_InvF_InventoryReturnSup
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvReturnSupController(IInvOperationsService inv, IWmsService wms, IWave4Service w4) : Controller
+public class InvReturnSupController(IInvOperationsService inv, IWmsService wms, IWave4Service w4, IWave6Service w6) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -735,6 +824,50 @@ public class InvReturnSupController(IInvOperationsService inv, IWmsService wms, 
         var r = await w4.DeleteReturnSupAsync(id, Actor());
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Màn 11 Wave 6: Thành phần hàng hóa Combo xuất trả NCC (port 1:1 Combo.cshtml — Prd_BOM).</summary>
+    public async Task<IActionResult> Combo(int? returnSupId, string? productCode, int? warehouseId, decimal qtyCombo = 1m)
+    {
+        var allDocs = await inv.ListReturnSupAsync(null, null, null);
+        var pendingDocs = allDocs.Where(d => d.Status == InvFormStatus.Pending).ToList();
+        var prods = await wms.ProductsAsync();
+        var combos = prods.Where(p => string.Equals(p.ProductType, "COMBO", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (combos.Count == 0) combos = prods.Take(5).ToList();
+
+        var selCode = !string.IsNullOrWhiteSpace(productCode) ? productCode.Trim() : (combos.FirstOrDefault()?.Code ?? "");
+        var selProd = combos.FirstOrDefault(p => p.Code == selCode);
+        ViewBag.Combos = combos;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        ViewBag.PendingDocs = pendingDocs;
+        ViewBag.ReturnSupId = returnSupId ?? pendingDocs.FirstOrDefault()?.Id;
+        ViewBag.WarehouseId = warehouseId;
+        ViewBag.ProductCode = selCode;
+        ViewBag.ProductCodeUser = selProd?.ProductCodeUser ?? selCode;
+        ViewBag.ProductName = selProd?.Name ?? "";
+        ViewBag.QtyCombo = qtyCombo > 0 ? qtyCombo : 1m;
+        var rows = !string.IsNullOrWhiteSpace(selCode)
+            ? await w6.GetBomComboAsync(selCode, warehouseId, qtyCombo > 0 ? qtyCombo : 1m)
+            : new List<PrdBomUiRow>();
+        return View(rows);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplyCombo(int returnSupId, string productCode, decimal qtyCombo, int[]? productId, decimal[]? qty, string[]? invCodeOutActual)
+    {
+        var picks = new List<BomPickLine>();
+        for (int i = 0; i < (productId?.Length ?? 0); i++)
+        {
+            picks.Add(new BomPickLine
+            {
+                ProductId = productId![i],
+                Qty = qty != null && i < qty.Length ? qty[i] : 0m,
+                InvCodeOutActual = invCodeOutActual != null && i < invCodeOutActual.Length ? invCodeOutActual[i] : null
+            });
+        }
+        var r = await w6.ApplyBomComboToReturnSupAsync(returnSupId, productCode, qtyCombo, picks, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(Combo), new { returnSupId, productCode, qtyCombo });
     }
 }
 

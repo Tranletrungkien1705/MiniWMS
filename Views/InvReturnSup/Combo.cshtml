@@ -1,0 +1,105 @@
+@model List<PrdBomUiRow>
+@{
+    ViewData["Title"] = "Hàng hóa thành phần Combo (Prd_BOM)";
+    var combos = ViewBag.Combos as List<Product> ?? [];
+    var whs = ViewBag.Warehouses as List<Warehouse> ?? [];
+    var pendingDocs = ViewBag.PendingDocs as List<InvReturnSup> ?? [];
+    int? returnSupId = ViewBag.ReturnSupId as int?;
+    int? warehouseId = ViewBag.WarehouseId as int?;
+    string productCode = ViewBag.ProductCode as string ?? "";
+    string productCodeUser = ViewBag.ProductCodeUser as string ?? "";
+    string productName = ViewBag.ProductName as string ?? "";
+    decimal qtyCombo = ViewBag.QtyCombo is decimal q ? q : 1m;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Hàng hóa thành phần Combo xuất trả NCC (port 1:1 Combo.cshtml — Prd_BOM)</h1>
+        <div class="small text-muted">Mã hàng hóa Combo: <b>@productCodeUser — @productName</b> · SL Combo: <b>@qtyCombo.ToString("0.##")</b></div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (returnSupId.HasValue)
+        {
+            <a href="/InvReturnSup/Details/@returnSupId" class="btn btn-outline-primary btn-sm">Về phiếu trả NCC</a>
+        }
+        <a href="/InvReturnSup" class="btn btn-outline-secondary btn-sm">DS Xuất trả NCC</a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Sản phẩm Combo (ProductCode)</label>
+            <select name="productCode" class="form-select form-select-sm">
+                @foreach (var c in combos) { <option value="@c.Code" selected="@(c.Code == productCode)">@c.Code — @c.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Kho kiểm tồn (InvBUPattern)</label>
+            <select name="warehouseId" class="form-select form-select-sm">
+                <option value="">-- Kho mặc định --</option>
+                @foreach (var w in whs) { <option value="@w.Id" selected="@(warehouseId == w.Id)">@w.Code — @w.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Số lượng Combo</label>
+            <input type="number" step="1" min="1" name="qtyCombo" value="@qtyCombo" class="form-control form-control-sm text-end" />
+        </div>
+        <input type="hidden" name="returnSupId" value="@returnSupId" />
+        <div class="col-md-2"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Tải thành phần BOM</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <form asp-action="ApplyCombo" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productCode" value="@productCode" />
+        <input type="hidden" name="qtyCombo" value="@qtyCombo" />
+        @if (pendingDocs.Count > 0 && Model.Count > 0)
+        {
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2 small">
+                    <span>Nạp vào phiếu trả NCC (PENDING):</span>
+                    <select name="returnSupId" class="form-select form-select-sm" style="width:220px" required>
+                        @foreach (var d in pendingDocs) { <option value="@d.Id" selected="@(d.Id == returnSupId)">@d.Code (@d.Warehouse?.Code)</option> }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Lưu thành phần Combo vào phiếu</button>
+            </div>
+        }
+
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th><th>Mã hàng hóa</th><th>Tên hàng hóa (TV)</th><th>ĐVT</th>
+                    <th class="text-end">Tồn kho</th><th class="text-end">Số lượng</th><th>Vị trí xuất (InvCodeOutActual)</th><th class="text-end">Giá bán (UPSell)</th>
+                </tr>
+            </thead>
+            <tbody>
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var r = Model[i];
+                <tr>
+                    <td class="text-center">@(i + 1)<input type="hidden" name="productId" value="@r.ProductId" /></td>
+                    <td><code>@r.ProductCodeUser</code></td>
+                    <td>@r.ProductName</td>
+                    <td>@r.UnitCode</td>
+                    <td class="text-end">@r.QtyTotalOkMax.ToString("0.##")</td>
+                    <td class="text-end"><input type="number" step="0.01" min="0.01" name="qty" value="@r.QtyInCombo" class="form-control form-control-sm text-end" /></td>
+                    <td>
+                        <select name="invCodeOutActual" class="form-select form-select-sm">
+                            @foreach (var loc in r.Locations)
+                            {
+                                <option value="@loc.InvCode" selected="@(loc.InvCode == r.InvCodeMax)">@loc.InvCode (Tồn: @loc.QtyTotalOk.ToString("0.##"))</option>
+                            }
+                            @if (r.Locations.Count == 0) { <option value="@r.InvCodeMax">@r.InvCodeMax</option> }
+                        </select>
+                    </td>
+                    <td class="text-end fw-semibold">@r.UpSell.ToString("N0")</td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">Không có thành phần Combo (Prd_BOM) cho sản phẩm đã chọn.</td></tr> }
+            </tbody>
+        </table>
+    </form>
+</div></div>

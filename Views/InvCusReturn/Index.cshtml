@@ -17,6 +17,7 @@
         if (f.CreateDTimeTo.HasValue) qs.Add($"CreateDTimeTo={f.CreateDTimeTo:yyyy-MM-dd}");
         if (f.ApprDTimeFrom.HasValue) qs.Add($"ApprDTimeFrom={f.ApprDTimeFrom:yyyy-MM-dd}");
         if (f.ApprDTimeTo.HasValue) qs.Add($"ApprDTimeTo={f.ApprDTimeTo:yyyy-MM-dd}");
+        if (!string.IsNullOrWhiteSpace(f.ProductCode)) qs.Add($"ProductCode={Uri.EscapeDataString(f.ProductCode)}");
         if (!string.IsNullOrWhiteSpace(f.Q)) qs.Add($"Q={Uri.EscapeDataString(f.Q)}");
         return "/InvCusReturn?" + string.Join("&", qs);
     }
@@ -41,7 +42,9 @@
             </select></div>
         <div class="col-md-2"><label class="form-label small mb-1">Mã KH (CustomerCode)</label><input name="CustomerCode" value="@f.CustomerCode" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">RefNo / PX gốc</label><input name="RefNo" value="@f.RefNo" class="form-control form-control-sm" /></div>
-        <div class="col-md-2"><label class="form-label small mb-1">Số hóa đơn / ĐH</label><input name="InvoiceNo" value="@f.InvoiceNo" class="form-control form-control-sm" placeholder="InvoiceNo..." /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số hóa đơn</label><input name="InvoiceNo" value="@f.InvoiceNo" class="form-control form-control-sm" placeholder="InvoiceNo..." /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số đơn hàng (OrderNo)</label><input name="OrderNo" value="@f.OrderNo" class="form-control form-control-sm" placeholder="SO..." /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Mã hàng (LIKE)</label><input name="ProductCode" value="@f.ProductCode" class="form-control form-control-sm" placeholder="PT-..." /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Trạng thái</label>
             <select name="Status" class="form-select form-select-sm"><option value="">-- Tất cả --</option>
                 <option value="Pending" selected="@(f.Status == InvFormStatus.Pending)">PENDING</option>
@@ -51,7 +54,8 @@
         <div class="col-md-2"><label class="form-label small mb-1">Tạo từ ngày</label><input type="date" name="CreateDTimeFrom" value="@(f.CreateDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Tạo đến ngày</label><input type="date" name="CreateDTimeTo" value="@(f.CreateDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ ngày</label><input type="date" name="ApprDTimeFrom" value="@(f.ApprDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
-        <div class="col-md-3"><label class="form-label small mb-1">Từ khóa (LIKE)</label><input name="Q" value="@f.Q" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt đến ngày</label><input type="date" name="ApprDTimeTo" value="@(f.ApprDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Từ khóa (LIKE)</label><input name="Q" value="@f.Q" class="form-control form-control-sm" /></div>
         <div class="col-md-1"><label class="form-label small mb-1">Dòng</label>
             <select name="PageSize" class="form-select form-select-sm">
                 <option value="10" selected="@(f.PageSize == 10)">10</option>

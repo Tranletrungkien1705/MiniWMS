@@ -216,14 +216,7 @@ public class Wave5Tests
             var outPaged = await w5.SearchInvOutPagedAsync(new InvOutSearchFilter { IfInvOutNo = "PX-W5-001", ProfileStatus = "0" });
             Assert.Single(outPaged.Items);
 
-            // Màn 6: Profile save & partial PUT anti-wipe
-            await w5.SaveInvOutProfileAsync(px.Id, "1", "Đã nhận hồ sơ",
-                [new InvOutAttachFileInput { AttachFileName = "BB_GiaoHang.pdf", AttachFilePath = "/files/bb.pdf", FlagActive = true }], "kien");
-            var partialProf = await w5.SaveInvOutProfileAsync(px.Id, "1", null, null, "kien", isPartialUpdate: true);
-            Assert.Equal("Đã nhận hồ sơ", partialProf.Doc.Note);
-            Assert.Single(partialProf.Files);
-
-            // Màn 7: TonKho allocation + over-stock guard
+            // Màn 7: TonKho allocation + over-stock guard (khi phiếu còn PENDING)
             var tkView = await w5.GetInvOutTonKhoAsync(px.Id, p1);
             Assert.NotNull(tkView);
             Assert.True(tkView!.Locations.Count > 0);
@@ -234,6 +227,19 @@ public class Wave5Tests
             var okAlloc = await w5.AllocateInvOutTonKhoAsync(px.Id, p1, [new InvOutTonKhoAllocInput { InvCode = tkView.Locations[0].InvCode, QtyOut = 4m }], "kien");
             Assert.True(okAlloc.Ok);
             Assert.Equal(4, (await inv.GetInvOutAsync(px.Id))!.Lines.Single(l => l.ProductId == p1).Quantity);
+
+            // Màn 6: Profile save bị chặn khi PENDING -> sau khi APPROVE cho phép cập nhật + partial PUT anti-wipe
+            var exDraftProf = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w5.SaveInvOutProfileAsync(px.Id, "1", "Chưa duyệt", null, "kien"));
+            Assert.Equal("ErridnInventory.InvF_InventoryOut_CheckDB_StatusNotMatched", exDraftProf.ErrCode);
+            Assert.True((await inv.ApproveInvOutAsync(px.Id, "kien")).Ok);
+
+            await w5.SaveInvOutProfileAsync(px.Id, "1", "Đã nhận hồ sơ",
+                [new InvOutAttachFileInput { AttachFileName = "BB_GiaoHang.pdf", AttachFilePath = "/files/bb.pdf", AttachFileSpec = "application/pdf", FlagActive = true }], "kien");
+            var partialProf = await w5.SaveInvOutProfileAsync(px.Id, "1", null, null, "kien", isPartialUpdate: true);
+            Assert.Equal("Đã nhận hồ sơ", partialProf.Doc.Note);
+            Assert.Single(partialProf.Files);
+            Assert.Equal("application/pdf", partialProf.Files[0].AttachFileSpec);
 
             // Màn 8: InvCusReturn Search & Delete
             var cr = await w2.SaveCusReturnAsync(new InvCusReturn { Code = "KH-W5-001", WarehouseId = wh1, CustomerCode = "KH-01" }, null, "kien");

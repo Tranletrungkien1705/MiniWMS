@@ -87,7 +87,12 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
                 }
             });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+        catch (SkycicBizException ex)
+        {
+            if (ex.ErrCode == "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound")
+                return NotFound(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+            return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+        }
     }
 
     [HttpDelete("inv-in/{id:int}/qr/{qrId:int}")]
@@ -134,7 +139,12 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
                 })
             });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+        catch (SkycicBizException ex)
+        {
+            if (ex.ErrCode == "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound")
+                return NotFound(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+            return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+        }
     }
 
     [HttpDelete("inv-in/{id:int}/lots/{lotId:int}")]
@@ -180,7 +190,12 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
                 })
             });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+        catch (SkycicBizException ex)
+        {
+            if (ex.ErrCode == "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound")
+                return NotFound(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+            return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+        }
     }
 
     [HttpDelete("inv-in/{id:int}/serials/{serialId:int}")]
@@ -216,6 +231,13 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
     public async Task<IActionResult> DeleteInvOut(int id)
     {
         var r = await w5.DeleteInvOutAsync(id, Actor());
+        return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
+    }
+
+    [HttpPost("inv-out/upd-business-group")]
+    public async Task<IActionResult> UpdInvOutBusinessGroup([FromBody] UpdBusinessGroupReq req)
+    {
+        var r = await w5.UpdInvOutBusinessGroupCodeAsync(req.Ids ?? [], req.BusinessGroupCode ?? "", Actor());
         return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
     }
 
@@ -258,7 +280,12 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
                 })
             });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+        catch (SkycicBizException ex)
+        {
+            if (ex.ErrCode == "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound")
+                return NotFound(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+            return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+        }
     }
 
     // ── Màn 7: InvF_InventoryOut ShowTonKho ──
@@ -350,7 +377,12 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
                 })
             });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+        catch (SkycicBizException ex)
+        {
+            if (ex.ErrCode == "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound")
+                return NotFound(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+            return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+        }
     }
 
     [HttpDelete("inv-move-ord/{id:int}/lots/{lotId:int}")]
@@ -370,7 +402,12 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
             var rows = await w5.GetAuditTonKhoNoKKAsync(id, productCode, invCode);
             return Ok(new { auditId = id, count = rows.Count, items = rows });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+        catch (SkycicBizException ex)
+        {
+            if (ex.ErrCode == "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound")
+                return NotFound(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+            return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+        }
     }
 
     [HttpPost("inv-audit/{id:int}/ton-kho-no-kk/quick-add")]
@@ -389,7 +426,12 @@ public class Wave5ApiController(IWave5Service w5, IInvOperationsService inv) : C
                 }
             });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+        catch (SkycicBizException ex)
+        {
+            if (ex.ErrCode == "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound")
+                return NotFound(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+            return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message });
+        }
     }
 }
 

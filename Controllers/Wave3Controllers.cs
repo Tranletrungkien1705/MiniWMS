@@ -8,7 +8,7 @@ namespace MiniWMS.Controllers;
 // MVC WAVE 3 (Màn 3 & 5): KIỂM KÊ KHO — LoKiemKe & SerialKiemKe
 // ═══════════════════════════════════════════════════════════════════════
 
-public class InvAuditController(IWave3Service w3, IWmsService wms, IWave4Service w4, IWave5Service w5) : Controller
+public class InvAuditController(IWave3Service w3, IWmsService wms, IWave4Service w4, IWave5Service w5, IWave6Service w6) : Controller
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
@@ -267,6 +267,22 @@ public class InvAuditController(IWave3Service w3, IWmsService wms, IWave4Service
         }
         catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
         return RedirectToAction(nameof(TonKhoNoKK), new { id = auditId });
+    }
+
+    /// <summary>Màn 5 Wave 6: Lưới quản lý &amp; thao tác hàng loạt phiếu kiểm kê (port 1:1 BindDataInvF_InvAudit.cshtml — InvF_InvAudit).</summary>
+    public async Task<IActionResult> BindDataInvF_InvAudit([FromQuery] AuditSearchFilter filter)
+    {
+        ViewBag.Filter = filter;
+        ViewBag.Warehouses = await wms.WarehousesAsync();
+        return View(await w4.SearchAuditsPagedAsync(filter));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> BatchAction(int[]? ids, string op)
+    {
+        var r = await w6.BatchAuditActionAsync(ids ?? [], op, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(BindDataInvF_InvAudit));
     }
 }
 

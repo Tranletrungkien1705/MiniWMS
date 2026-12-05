@@ -1,0 +1,126 @@
+@model PagedResult<SalesOrder>
+@{
+    ViewData["Title"] = "Tra cứu đơn hàng bán (Ord_OrderSO)";
+    var f = ViewBag.Filter as OrdOrderSoSearchFilter ?? new OrdOrderSoSearchFilter();
+    int? docId = ViewBag.DocId as int?;
+    var draftDocs = ViewBag.DraftDocs as List<StockDoc> ?? [];
+    string BuildPageUrl(int p)
+    {
+        var qs = new List<string> { $"Page={p}", $"PageSize={f.PageSize}" };
+        if (docId.HasValue) qs.Add($"docId={docId.Value}");
+        if (!string.IsNullOrWhiteSpace(f.OrderNo)) qs.Add($"OrderNo={Uri.EscapeDataString(f.OrderNo)}");
+        if (!string.IsNullOrWhiteSpace(f.CustomerName)) qs.Add($"CustomerName={Uri.EscapeDataString(f.CustomerName)}");
+        if (!string.IsNullOrWhiteSpace(f.Vin)) qs.Add($"Vin={Uri.EscapeDataString(f.Vin)}");
+        if (!string.IsNullOrWhiteSpace(f.OrderType)) qs.Add($"OrderType={Uri.EscapeDataString(f.OrderType)}");
+        if (f.ApprDTimeFrom.HasValue) qs.Add($"ApprDTimeFrom={f.ApprDTimeFrom:yyyy-MM-dd}");
+        if (f.ApprDTimeTo.HasValue) qs.Add($"ApprDTimeTo={f.ApprDTimeTo:yyyy-MM-dd}");
+        if (!string.IsNullOrWhiteSpace(f.Q)) qs.Add($"Q={Uri.EscapeDataString(f.Q)}");
+        return "/InvOut/BindData_Ord_OrderSO?" + string.Join("&", qs);
+    }
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh sách đơn hàng bán nguồn xuất kho (port 1:1 BindData_Ord_OrderSO.cshtml — Ord_OrderSO)</h1>
+        <div class="small text-muted">Tìm kiếm theo Số đơn hàng, Khách hàng, Số VIN, Ngày duyệt và chọn gắn vào phiếu xuất kho.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/InvOut/GetProductSearchOrder@(docId.HasValue ? $"?docId={docId}" : "")" class="btn btn-outline-primary btn-sm">Tìm hàng theo đơn</a>
+        <a href="/InvOut" class="btn btn-outline-secondary btn-sm">DS Xuất kho</a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+        <input type="hidden" name="docId" value="@docId" />
+        <div class="col-md-2"><label class="form-label small mb-1">Số đơn hàng (=)</label><input name="OrderNo" value="@f.OrderNo" class="form-control form-control-sm" placeholder="SO..." /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Khách hàng (LIKE)</label><input name="CustomerName" value="@f.CustomerName" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số VIN (LIKE)</label><input name="Vin" value="@f.Vin" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ ngày</label><input type="date" name="ApprDTimeFrom" value="@(f.ApprDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Duyệt đến ngày</label><input type="date" name="ApprDTimeTo" value="@(f.ApprDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">Dòng</label>
+            <select name="PageSize" class="form-select form-select-sm">
+                <option value="10" selected="@(f.PageSize == 10)">10</option>
+                <option value="20" selected="@(f.PageSize == 20)">20</option>
+                <option value="50" selected="@(f.PageSize == 50)">50</option>
+            </select></div>
+        <div class="col-md-1"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i></button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+        <span>Tổng: <b>@Model.TotalCount</b> đơn hàng · Trang <b>@Model.Page/@Math.Max(1, Model.PageCount)</b></span>
+        @if (draftDocs.Count > 0)
+        {
+            <div class="d-flex align-items-center gap-2">
+                <span>Phiếu xuất Nháp đích:</span>
+                <select id="selTargetOutSo" class="form-select form-select-sm" style="width:210px">
+                    @foreach (var d in draftDocs) { <option value="@d.Id" selected="@(d.Id == docId)">@d.Code (@d.FromWarehouse?.Code)</option> }
+                </select>
+            </div>
+        }
+    </div>
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>STT</th><th>Số đơn hàng</th><th>Mã KH</th><th>Khách hàng</th>
+                <th>Số hợp đồng (OrderCF01)</th><th>Số VIN (OrderCF03)</th><th>Người tạo</th><th>Ngày duyệt</th><th class="text-center">Chọn</th>
+            </tr>
+        </thead>
+        <tbody>
+        @for (int i = 0; i < Model.Items.Count; i++)
+        {
+            var item = Model.Items[i];
+            var stt = (Model.Page - 1) * Model.PageSize + i + 1;
+            <tr>
+                <td class="text-center">@stt</td>
+                <td class="fw-bold">@item.OrderNo</td>
+                <td><code>@item.CustomerCode</code></td>
+                <td>@item.CustomerName</td>
+                <td>@(item.OrderCF01 ?? "—")</td>
+                <td><code>@(item.OrderCF03 ?? "—")</code></td>
+                <td>@item.CreatedBy</td>
+                <td>@((item.ApprDTimeUTC ?? item.OrderDate).ToString("yyyy-MM-dd HH:mm"))</td>
+                <td class="text-center text-nowrap">
+                    @if (draftDocs.Count > 0)
+                    {
+                        <form asp-action="LinkOrderSo" method="post" class="d-inline frm-link-so">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="docId" class="inp-doc-so" value="@(docId ?? draftDocs[0].Id)" />
+                            <input type="hidden" name="orderNo" value="@item.OrderNo" />
+                            <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Gắn phiếu xuất</button>
+                        </form>
+                    }
+                    <a href="/InvOut/GetProductSearchOrder?RefNo=@Uri.EscapeDataString(item.OrderNo)" class="btn btn-outline-primary btn-sm py-0 px-2">Xem hàng</a>
+                </td>
+            </tr>
+        }
+        @if (Model.Items.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">Không tìm thấy đơn hàng Ord_OrderSO phù hợp.</td></tr> }
+        </tbody>
+    </table>
+    @if (Model.PageCount > 1)
+    {
+        <nav class="mt-3"><ul class="pagination pagination-sm mb-0">
+            @for (int p = 1; p <= Model.PageCount; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@BuildPageUrl(p)">@p</a></li>
+            }
+        </ul></nav>
+    }
+</div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selTargetOutSo');
+    if (sel) {
+        var syncTarget = function () {
+            document.querySelectorAll('.inp-doc-so').forEach(function (inp) { inp.value = sel.value; });
+        };
+        sel.addEventListener('change', syncTarget);
+        syncTarget();
+    }
+});
+</script>
+}

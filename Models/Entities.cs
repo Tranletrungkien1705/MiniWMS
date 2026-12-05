@@ -677,6 +677,20 @@ public class SalesOrder : IOrgOwned
     public string? CreatedBy { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
+    public string? OrderCF01 { get; set; }                        // OrderCF01: Số hợp đồng / trường động 1
+    public string? OrderCF02 { get; set; }                        // OrderCF02: Trường động 2
+    public string? OrderCF03 { get; set; }                        // OrderCF03: Số VIN / trường động 3
+    public string? OrderCF04 { get; set; }                        // OrderCF04: Trường động 4
+    public string? OrderCF05 { get; set; }                        // OrderCF05: Trường động 5
+    public string? BusinessGroupCode { get; set; }                // BusinessGroupCode: Nhóm nghiệp vụ
+    public DateTime? ApprDTimeUTC { get; set; }                   // ApprDTimeUTC: Thời gian duyệt đơn hàng
+    public string? ApprBy { get; set; }                           // ApprBy: Người duyệt đơn hàng
+    public string? DeliverStatus { get; set; }                    // DeliverStatus: Trạng thái giao hàng
+    public string? InvoiceStatus { get; set; }                    // InvoiceStatus: Trạng thái hóa đơn
+    public decimal TotalValOrderBeforeVat { get; set; }           // TotalValOrderBeforeVAT: Tổng tiền trước VAT
+    public decimal TotalVatVal { get; set; }                      // TotalVATVal: Tổng tiền VAT
+    public decimal TotalValOrderAfterVat { get; set; }            // TotalValOrderAfterVAT: Tổng tiền sau VAT
+    public bool FlagSynced { get; set; }                          // FlagSynced: Cờ đồng bộ
 
     public Warehouse? Warehouse { get; set; }
     public List<SalesOrderLine> Lines { get; set; } = [];
@@ -944,4 +958,209 @@ public class InvOutAttachFile : IOrgOwned
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
 
     public StockDoc Doc { get; set; } = null!;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAVE 6 ENTITIES: Xuất kho thành phẩm (InvF_InventoryOutFG), Lệnh sửa chữa
+// (Ser_RO), Phân quyền thông báo (Map_UserInNotifyType), Nhãn hiệu (Mst_Brand),
+// và Định mức Combo (Prd_BOM)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// <summary>
+/// Phiếu xuất kho thành phẩm — port 1:1 <c>InvF_InventoryOutFG</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryOutFG.cs &amp; InvF_InventoryOutFG/Approve.cshtml).
+/// </summary>
+public class InvOutFg : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string Code { get; set; } = "";                       // IF_InvOutFGNo: Số phiếu xuất kho thành phẩm
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public string? FormOutType { get; set; }                     // FormOutType: Hình thức xuất (KHONG_MAVACH / MAVACH...)
+    public string? InvOutType { get; set; }                      // InvOutType: Loại xuất kho thành phẩm
+    public string? InvCode { get; set; }                         // InvCode: Mã kho xuất
+    public string? PmType { get; set; }                          // PMType: Phương thức xuất
+    public int? WarehouseId { get; set; }                        // FK Warehouse (nếu ánh xạ kho nội bộ)
+    public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Ngày tạo phiếu
+    public string CreatedBy { get; set; } = "";                  // CreateBy / CreateBySv: Người tạo
+    public DateTime? ApprovedAt { get; set; }                    // ApprDTimeUTC: Thời gian duyệt
+    public string? ApprovedBy { get; set; }                      // ApprBy: Người duyệt
+    public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
+    public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
+    public InvFormStatus Status { get; set; } = InvFormStatus.Pending; // IF_InvOutFGStatus: PENDING / APPROVE / CANCEL
+    public string? Remark { get; set; }                          // Remark: Ghi chú phiếu xuất thành phẩm
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+    public string? InvFOutType { get; set; }                     // InvFOutType: Phân loại xuất thành phẩm
+    public string? PlateNo { get; set; }                         // PlateNo: Biển số xe
+    public string? MoocNo { get; set; }                          // MoocNo: Số rơ-moóc
+    public string? DriverName { get; set; }                      // DriverName: Tên tài xế
+    public string? DriverPhoneNo { get; set; }                   // DriverPhoneNo: SĐT tài xế
+    public string? AgentCode { get; set; }                       // AgentCode: Mã đại lý
+    public string? CustomerName { get; set; }                    // CustomerName: Tên khách hàng / đại lý
+
+    public Warehouse? Warehouse { get; set; }
+    public List<InvOutFgLine> Lines { get; set; } = [];
+
+    public decimal TotalQty => Lines.Sum(l => l.Qty);
+    public string SkycicStatus => Status switch
+    {
+        InvFormStatus.Approve => "APPROVE",
+        InvFormStatus.Cancel => "CANCEL",
+        InvFormStatus.Finish => "FINISH",
+        _ => "PENDING"
+    };
+}
+
+/// <summary>
+/// Chi tiết sản phẩm phiếu xuất kho thành phẩm — port 1:1 <c>InvF_InventoryOutFGDtl</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryOutFGDtl.cs &amp; InvF_InventoryOutFG/Approve.cshtml).
+/// </summary>
+public class InvOutFgLine : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int OutFgId { get; set; }                             // IF_InvOutFGNo: Khóa phiếu xuất thành phẩm
+    public int? ProductId { get; set; }                          // FK Product (tùy chọn)
+    public string PartCode { get; set; } = "";                   // PartCode: Mã sản phẩm / phụ tùng
+    public string? PartName { get; set; }                        // Tên sản phẩm
+    public decimal Qty { get; set; }                             // Qty: Số lượng xuất
+    public string? StatusDtl { get; set; } = "PENDING";          // IF_InvOutFGStatusDtl: Trạng thái dòng (PENDING/APPROVE)
+    public string? Remark { get; set; }                          // Remark: Ghi chú dòng
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+
+    public InvOutFg OutFg { get; set; } = null!;
+    public Product? Product { get; set; }
+}
+
+/// <summary>
+/// Lệnh sửa chữa dịch vụ — port 1:1 <c>Ser_RO</c>
+/// (idn.Skycic.Inventory.Common/Models/Veloca/Ser_RO.cs &amp; InvF_InventoryOut/BindData_Ser_RO.cshtml).
+/// </summary>
+public class SerRo : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string RoNoSys { get; set; } = "";                    // RONoSys: Số Seq RO hệ thống
+    public string RoNo { get; set; } = "";                       // RONo: Số lệnh sửa chữa (RO)
+    public string? CustomerCodeSys { get; set; }                 // CustomerCodeSys: Mã KH hệ thống
+    public string? CustomerCode { get; set; }                    // CustomerCode: Mã khách hàng
+    public string? CustomerName { get; set; }                    // CustomerName: Tên khách hàng
+    public string? CustomerPhoneNo { get; set; }                 // CustomerPhoneNo: SĐT khách hàng
+    public string? CustomerAddress { get; set; }                 // CustomerAddress: Địa chỉ khách hàng
+    public string? PlateNo { get; set; }                         // PlateNo: Biển số xe
+    public string? Vin { get; set; }                             // VIN: Số khung
+    public string? ColorCode { get; set; }                       // ColorCode: Mã màu xe
+    public string? BrandCode { get; set; }                       // BrandCode: Hãng xe
+    public string? ProductGrpCode { get; set; }                  // ProductGrpCode: Mã dòng xe
+    public string? ProductGrpName { get; set; }                  // ProductGrpName: Model xe
+    public string? ProductCode { get; set; }                     // ProductCode: Mã Spec xe
+    public string? EngineNo { get; set; }                        // EngineNo: Số máy
+    public decimal Km { get; set; }                              // Km: Số km
+    public DateTime? CheckInDTimeUTC { get; set; }               // CheckInDTimeUTC: Thời gian vào xưởng
+    public string? CheckInBy { get; set; }                       // CheckInBy: Người tiếp nhận vào xưởng
+    public DateTime? AppDTimeUTC { get; set; }                   // AppDTimeUTC: Thời gian hẹn
+    public DateTime? PlanedDeliveryDTimeUTC { get; set; }        // PlanedDeliveryDTimeUTC: Thời gian giao xe dự kiến
+    public DateTime? ActualDeliveryDTimeUTC { get; set; }        // ActualDeliveryDTimeUTC: Thời gian giao xe thực tế
+    public string RoStatus { get; set; } = "INGARAGE";           // ROStatus: WAIT/INGARAGE/REPAIRED/CHECKEND/PAIDED/FINISH/PENDING/CANCEL
+    public string? RepairStatus { get; set; }                    // RepairStatus: Trạng thái sửa chữa
+    public bool FlagStop { get; set; }                           // FlagStop: Cờ tạm dừng sửa chữa
+    public bool FlagRoRepair { get; set; } = true;               // FlagRORepair: Đã tạo lệnh sửa chữa (1=đã tạo)
+    public string? CreateName { get; set; }                      // CreateName: Tên cố vấn dịch vụ (CVDV)
+    public string? CreatedBy { get; set; }                       // CreateBy: Người tạo
+    public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Thời gian tạo
+    public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
+    public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
+    public string? Remark { get; set; }                          // Remark: Ghi chú RO
+    public decimal TotalValPart { get; set; }                    // TotalValPart: Tổng tiền phụ tùng
+    public decimal TotalValService { get; set; }                 // TotalValService: Tổng tiền công dịch vụ
+    public decimal TotalValRo { get; set; }                      // TotalValRO: Tổng giá trị lệnh sửa chữa
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTime: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+}
+
+/// <summary>
+/// Người dùng quản lý nhận thông báo — port 1:1 <c>Mst_ManageNotify</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_ManageNotify.cs &amp; BindDataMap_UserInNotifyType.cshtml).
+/// </summary>
+public class MstManageNotify : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string UserCode { get; set; } = "";                   // UserCode: Email / mã tài khoản người dùng
+    public string UserName { get; set; } = "";                   // UserName: Họ và tên người dùng
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hiệu lực
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+}
+
+/// <summary>
+/// Loại thông báo hệ thống — port 1:1 <c>Mst_NotifyType</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_NotifyType.cs &amp; BindDataMap_UserInNotifyType.cshtml).
+/// </summary>
+public class MstNotifyType : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string NotifyType { get; set; } = "";                 // NotifyType: Mã loại thông báo
+    public string NotifyDesc { get; set; } = "";                 // NotifyDesc: Mô tả loại thông báo
+    public bool DefaultActive { get; set; }                      // DefaultActive: Mặc định bật hay tắt
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+}
+
+/// <summary>
+/// Phân quyền nhận thông báo theo người dùng &amp; loại thông báo — port 1:1 <c>Map_UserInNotifyType</c>
+/// (idn.Skycic.Inventory.Common/Models/Map_UserInNotifyType.cs &amp; BindDataMap_UserInNotifyType.cshtml).
+/// </summary>
+public class MapUserInNotifyType : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string UserCode { get; set; } = "";                   // UserCode: Mã người dùng / email
+    public string NotifyType { get; set; } = "";                 // NotifyType: Mã loại thông báo
+    public bool FlagNotify { get; set; }                         // FlagNotify: Cờ nhận thông báo (true="1", false="0")
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+}
+
+/// <summary>
+/// Danh mục nhãn hiệu hàng hóa — port 1:1 <c>Mst_Brand</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_Brand.cs &amp; BindDataMstBrand.cshtml).
+/// </summary>
+public class MstBrand : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string BrandCode { get; set; } = "";                  // BrandCode: Mã nhãn hiệu
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string BrandName { get; set; } = "";                  // BrandName: Tên nhãn hiệu
+    public string? NetworkBrandCode { get; set; }                // NetworkBrandCode: Mã nhãn hiệu toàn mạng
+    public string? Remark { get; set; }                          // Remark: Ghi chú nhãn hiệu
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Định mức thành phần hàng hóa Combo — port 1:1 <c>Prd_BOM</c>
+/// (idn.Skycic.Inventory.Common/Models/ProductCentrer/Prd_BOM.cs &amp; InvFInventoryReturnSup/Combo.cshtml).
+/// </summary>
+public class PrdBom : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int? ProductParentId { get; set; }                    // FK tới hàng hóa Combo cha
+    public string ProductCodeParent { get; set; } = "";          // ProductCodeParent: Mã Combo cha
+    public int? ProductId { get; set; }                          // FK tới hàng hóa thành phần con
+    public string ProductCode { get; set; } = "";                // ProductCode: Mã hàng hóa thành phần
+    public decimal Qty { get; set; }                             // Qty: Số lượng thành phần trong 1 Combo
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái sử dụng
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+
+    public Product? ProductParent { get; set; }
+    public Product? Product { get; set; }
 }

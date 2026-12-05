@@ -56,7 +56,11 @@
                 var f = files[i];
                 <tr class="file-row">
                     <td class="text-center row-stt">@(i + 1)</td>
-                    <td><input name="files[@i].AttachFileName" value="@f.AttachFileName" class="form-control form-control-sm" required /></td>
+                    <td>
+                        <input name="files[@i].AttachFileName" value="@f.AttachFileName" class="form-control form-control-sm" />
+                        <input type="hidden" name="files[@i].AttachFileSpec" value="@f.AttachFileSpec" />
+                        <input type="hidden" name="files[@i].FlagIsFilePath" value="@(f.FlagIsFilePath ? "true" : "false")" />
+                    </td>
                     <td><input name="files[@i].AttachFilePath" value="@f.AttachFilePath" class="form-control form-control-sm" /></td>
                     <td><input name="files[@i].AttachFileDesc" value="@f.AttachFileDesc" class="form-control form-control-sm" /></td>
                     <td class="text-center">
@@ -70,7 +74,11 @@
             {
                 <tr class="file-row">
                     <td class="text-center row-stt">1</td>
-                    <td><input name="files[0].AttachFileName" class="form-control form-control-sm" placeholder="VD: BienBan_BanGiao.pdf" /></td>
+                    <td>
+                        <input name="files[0].AttachFileName" class="form-control form-control-sm" placeholder="VD: BienBan_BanGiao.pdf" />
+                        <input type="hidden" name="files[0].AttachFileSpec" value="" />
+                        <input type="hidden" name="files[0].FlagIsFilePath" value="true" />
+                    </td>
                     <td><input name="files[0].AttachFilePath" class="form-control form-control-sm" placeholder="/uploads/..." /></td>
                     <td><input name="files[0].AttachFileDesc" class="form-control form-control-sm" placeholder="Mô tả tệp..." /></td>
                     <td class="text-center">

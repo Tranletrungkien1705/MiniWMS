@@ -16,12 +16,15 @@ public sealed class InvInSearchFilter
     public string? RefNo { get; set; }
     public string? InvoiceNo { get; set; }
     public string? BusinessGroupCode { get; set; }
+    public string? ProductCode { get; set; }
     public DocStatus? Status { get; set; }
     public bool? FlagQr { get; set; }
     public DateTime? CreateDTimeFrom { get; set; }
     public DateTime? CreateDTimeTo { get; set; }
     public DateTime? ApprDTimeFrom { get; set; }
     public DateTime? ApprDTimeTo { get; set; }
+    public DateTime? InvoiceDateFrom { get; set; }
+    public DateTime? InvoiceDateTo { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
 }
@@ -120,6 +123,7 @@ public sealed class CusReturnSearchFilter
     public string? RefNo { get; set; }
     public string? InvoiceNo { get; set; }
     public string? OrderNo { get; set; }
+    public string? ProductCode { get; set; }
     public InvFormStatus? Status { get; set; }
     public DateTime? CreateDTimeFrom { get; set; }
     public DateTime? CreateDTimeTo { get; set; }
@@ -193,9 +197,10 @@ public interface IWave5Service
     Task<List<InvInSerial>> SaveInvInSerialsAsync(int docId, int productId, List<InvInSerialInput> serials, string actor);
     Task<BizOpResult> DeleteInvInSerialAsync(int docId, int serialId, string actor);
 
-    // Màn 5: InvF_InventoryOut Search / Delete
+    // Màn 5: InvF_InventoryOut Search / Delete / BusinessGroupCode
     Task<PagedResult<StockDoc>> SearchInvOutPagedAsync(InvOutSearchFilter filter);
     Task<BizOpResult> DeleteInvOutAsync(int id, string actor);
+    Task<BizOpResult> UpdInvOutBusinessGroupCodeAsync(int[] ids, string businessGroupCode, string actor);
 
     // Màn 6: InvF_InventoryOut Profile & AttachFile
     Task<InvOutProfileView?> GetInvOutProfileAsync(int docId);
@@ -248,8 +253,8 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
         if (!string.IsNullOrWhiteSpace(f.IfInvInNo))
         {
-            var c = f.IfInvInNo.Trim().ToUpper();
-            query = query.Where(d => d.Code.ToUpper() == c);
+            var patIn = $"%{f.IfInvInNo.Trim()}%";
+            if (IsAscii(f.IfInvInNo.Trim())) query = query.Where(d => EF.Functions.Like(d.Code, patIn));
         }
         if (f.WarehouseId.HasValue && f.WarehouseId.Value > 0)
             query = query.Where(d => d.ToWarehouseId == f.WarehouseId.Value);
@@ -265,8 +270,8 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         }
         if (!string.IsNullOrWhiteSpace(f.RefNo))
         {
-            var rn = f.RefNo.Trim().ToUpper();
-            query = query.Where(d => d.RefNo != null && d.RefNo.ToUpper() == rn);
+            var patRef = $"%{f.RefNo.Trim()}%";
+            if (IsAscii(f.RefNo.Trim())) query = query.Where(d => d.RefNo != null && EF.Functions.Like(d.RefNo, patRef));
         }
         if (!string.IsNullOrWhiteSpace(f.InvoiceNo))
         {
@@ -277,6 +282,11 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         {
             var bg = f.BusinessGroupCode.Trim().ToUpper();
             query = query.Where(d => d.BusinessGroupCode != null && d.BusinessGroupCode.ToUpper() == bg);
+        }
+        if (!string.IsNullOrWhiteSpace(f.ProductCode) && IsAscii(f.ProductCode.Trim()))
+        {
+            var patProd = $"%{f.ProductCode.Trim()}%";
+            query = query.Where(d => d.Lines.Any(l => l.Product != null && (EF.Functions.Like(l.Product.Code, patProd) || (l.Product.ProductCodeUser != null && EF.Functions.Like(l.Product.ProductCodeUser, patProd)))));
         }
         if (f.Status.HasValue)
             query = query.Where(d => d.Status == f.Status.Value);
@@ -290,6 +300,10 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             query = query.Where(d => d.ApprovedAt != null && d.ApprovedAt >= f.ApprDTimeFrom.Value.Date);
         if (f.ApprDTimeTo.HasValue)
             query = query.Where(d => d.ApprovedAt != null && d.ApprovedAt <= f.ApprDTimeTo.Value.Date.AddDays(1).AddTicks(-1));
+        if (f.InvoiceDateFrom.HasValue)
+            query = query.Where(d => d.InvoiceDate != null && d.InvoiceDate >= f.InvoiceDateFrom.Value.Date);
+        if (f.InvoiceDateTo.HasValue)
+            query = query.Where(d => d.InvoiceDate != null && d.InvoiceDate <= f.InvoiceDateTo.Value.Date.AddDays(1).AddTicks(-1));
 
         var qTrim = f.Q?.Trim();
         if (!string.IsNullOrWhiteSpace(qTrim) && IsAscii(qTrim))
@@ -305,6 +319,15 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         }
 
         var list = await query.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).ToListAsync();
+        if (!string.IsNullOrWhiteSpace(f.IfInvInNo) && !IsAscii(f.IfInvInNo.Trim()))
+            list = list.Where(d => d.Code.Contains(f.IfInvInNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        if (!string.IsNullOrWhiteSpace(f.RefNo) && !IsAscii(f.RefNo.Trim()))
+            list = list.Where(d => d.RefNo?.Contains(f.RefNo.Trim(), StringComparison.OrdinalIgnoreCase) ?? false).ToList();
+        if (!string.IsNullOrWhiteSpace(f.ProductCode) && !IsAscii(f.ProductCode.Trim()))
+        {
+            var pc = f.ProductCode.Trim();
+            list = list.Where(d => d.Lines.Any(l => l.Product != null && (l.Product.Code.Contains(pc, StringComparison.OrdinalIgnoreCase) || (l.Product.ProductCodeUser?.Contains(pc, StringComparison.OrdinalIgnoreCase) ?? false)))).ToList();
+        }
         if (!string.IsNullOrWhiteSpace(qTrim) && !IsAscii(qTrim))
         {
             list = list.Where(d =>
@@ -480,9 +503,10 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidValues",
                     "Số lô không được trống và số lượng lô phải > 0.");
             var lotNo = raw.ProductLotNo.Trim();
-            if (!dup.Add(lotNo))
+            var invLoc = string.IsNullOrWhiteSpace(raw.InvCodeInActual) ? defLoc : raw.InvCodeInActual.Trim();
+            if (!dup.Add($"{lotNo}||{invLoc}"))
                 throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvF_InventoryInInstLotTbl_LotNoExistDtl",
-                    $"Trùng số lô '{lotNo}' trên phiếu nhập {doc.Code}.");
+                    $"Trùng số lô '{lotNo}' tại vị trí '{invLoc}' trên phiếu nhập {doc.Code}.");
 
             int valDays = raw.ExpiredDate.HasValue
                 ? Math.Max(0, (int)(raw.ExpiredDate.Value.Date - DateTime.Today).TotalDays)
@@ -491,7 +515,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             {
                 DocId = docId,
                 ProductId = productId,
-                InvCodeInActual = string.IsNullOrWhiteSpace(raw.InvCodeInActual) ? defLoc : raw.InvCodeInActual.Trim(),
+                InvCodeInActual = invLoc,
                 ProductLotNo = lotNo,
                 Qty = raw.Qty,
                 ProductionDate = raw.ProductionDate,
@@ -749,6 +773,31 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         return new(true, $"Đã xóa phiếu xuất kho {doc.Code}.");
     }
 
+    public async Task<BizOpResult> UpdInvOutBusinessGroupCodeAsync(int[] ids, string businessGroupCode, string actor)
+    {
+        if (ids == null || ids.Length == 0)
+            return new(false, "Chưa chọn phiếu xuất kho.", "ErridnInventory.InvF_InventoryOut_CheckDB_InvOutNoNotFound");
+        if (string.IsNullOrWhiteSpace(businessGroupCode))
+            return new(false, "Mã nhóm nghiệp vụ (CN) không được trống.", "ErridnInventory.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo");
+
+        var docs = await db.Docs.Where(d => d.Type == DocType.Out && ids.Contains(d.Id)).ToListAsync();
+        if (docs.Count == 0)
+            return new(false, "Không tìm thấy phiếu xuất kho.", "ErridnInventory.InvF_InventoryOut_CheckDB_InvOutNoNotFound");
+
+        var now = DateTime.Now;
+        var bg = businessGroupCode.Trim();
+        foreach (var d in docs)
+        {
+            d.BusinessGroupCode = bg;
+            d.UpdatedAt = now;
+            d.UpdatedBy = actor;
+            d.LogLuAt = now;
+            d.LogLuBy = actor;
+        }
+        await db.SaveChangesAsync();
+        return new(true, $"Đã cập nhật CN '{bg}' cho {docs.Count} phiếu xuất kho.");
+    }
+
     // ═══════════════════════════════════════════════════════════
     // MÀN 6: InvF_InventoryOut/ShowPopupProFile.cshtml
     // ═══════════════════════════════════════════════════════════
@@ -766,6 +815,9 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
     {
         var doc = await db.Docs.Include(d => d.FromWarehouse).FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.Out)
             ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_CheckDB_InvOutNoNotFound", "Không tìm thấy phiếu xuất kho.");
+        if (doc.Status != DocStatus.Posted && doc.Status != DocStatus.Cancelled)
+            throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_CheckDB_StatusNotMatched",
+                $"Chỉ cập nhật hồ sơ khi phiếu xuất ở trạng thái APPROVE hoặc CANCEL (hiện tại: {doc.SkycicStatus}).");
 
         var now = DateTime.Now;
         if (!isPartialUpdate || profileStatus != null)
@@ -830,9 +882,30 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         // Bảo đảm tổng vị trí khớp sổ tồn kho thực tế của WmsService
         var stockMap = await inv.StockMapByWarehouseAsync(warehouseId);
         var whTotal = (decimal)stockMap.GetValueOrDefault(productId, 0);
-        if (map.Count == 0 && whTotal > 0)
-            map[defaultLoc] = whTotal;
-        return map.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        if (whTotal <= 0)
+            return new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var pos = map.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        if (pos.Count == 0)
+        {
+            pos[defaultLoc] = whTotal;
+            return pos;
+        }
+        var sumPos = pos.Values.Sum();
+        if (sumPos > whTotal)
+        {
+            var clamped = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            var rem = whTotal;
+            foreach (var kv in pos.OrderBy(k => k.Key))
+            {
+                if (rem <= 0) break;
+                var take = Math.Min(kv.Value, rem);
+                if (take > 0) { clamped[kv.Key] = take; rem -= take; }
+            }
+            return clamped;
+        }
+        if (sumPos < whTotal)
+            pos[defaultLoc] = pos.GetValueOrDefault(defaultLoc, 0m) + (whTotal - sumPos);
+        return pos;
     }
 
     public async Task<InvOutTonKhoView?> GetInvOutTonKhoAsync(int docId, int? productId)
@@ -887,13 +960,18 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
         var defLoc = doc.FromWarehouse?.Code ?? "DEFAULT";
         var locStock = await GetLocationStockAsync(doc.FromWarehouseId.Value, defLoc, productId);
-        foreach (var a in valid)
+        foreach (var g in valid.GroupBy(a => a.InvCode.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            if (a.QtyOut != Math.Truncate(a.QtyOut))
-                return new(false, "Số lượng phân bổ xuất phải là số nguyên dương.", "ErridnInventory.InvF_InventoryOut_ApprX");
-            var avail = locStock.GetValueOrDefault(a.InvCode.Trim(), 0m);
-            if (a.QtyOut > avail)
-                return new(false, $"Vị trí '{a.InvCode}' chỉ còn tồn {avail:0.##}, không đủ xuất {a.QtyOut:0.##}.",
+            decimal totalQtyOut = 0m;
+            foreach (var a in g)
+            {
+                if (a.QtyOut != Math.Truncate(a.QtyOut))
+                    return new(false, "Số lượng phân bổ xuất phải là số nguyên dương.", "ErridnInventory.InvF_InventoryOut_ApprX");
+                totalQtyOut += a.QtyOut;
+            }
+            var avail = locStock.GetValueOrDefault(g.Key, 0m);
+            if (totalQtyOut > avail)
+                return new(false, $"Vị trí '{g.Key}' chỉ còn tồn {avail:0.##}, không đủ xuất {totalQtyOut:0.##}.",
                     "ErridnInventory.InvF_InventoryOut_ApprX");
         }
 
@@ -964,10 +1042,10 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             .Include(r => r.Lines).ThenInclude(l => l.Product)
             .AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(f.IfInvCusReturnNo))
+        if (!string.IsNullOrWhiteSpace(f.IfInvCusReturnNo) && IsAscii(f.IfInvCusReturnNo.Trim()))
         {
-            var c = f.IfInvCusReturnNo.Trim().ToUpper();
-            query = query.Where(r => r.Code.ToUpper() == c);
+            var patCode = $"%{f.IfInvCusReturnNo.Trim()}%";
+            query = query.Where(r => EF.Functions.Like(r.Code, patCode));
         }
         if (f.WarehouseId.HasValue && f.WarehouseId.Value > 0)
             query = query.Where(r => r.WarehouseId == f.WarehouseId.Value);
@@ -986,10 +1064,15 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             var invNo = f.InvoiceNo.Trim().ToUpper();
             query = query.Where(r => r.InvoiceNo != null && r.InvoiceNo.ToUpper() == invNo);
         }
-        if (!string.IsNullOrWhiteSpace(f.OrderNo))
+        if (!string.IsNullOrWhiteSpace(f.OrderNo) && IsAscii(f.OrderNo.Trim()))
         {
-            var ordNo = f.OrderNo.Trim().ToUpper();
-            query = query.Where(r => r.OrderNo != null && r.OrderNo.ToUpper() == ordNo);
+            var patOrd = $"%{f.OrderNo.Trim()}%";
+            query = query.Where(r => r.OrderNo != null && EF.Functions.Like(r.OrderNo, patOrd));
+        }
+        if (!string.IsNullOrWhiteSpace(f.ProductCode) && IsAscii(f.ProductCode.Trim()))
+        {
+            var patProd = $"%{f.ProductCode.Trim()}%";
+            query = query.Where(r => r.Lines.Any(l => l.Product != null && (EF.Functions.Like(l.Product.Code, patProd) || (l.Product.ProductCodeUser != null && EF.Functions.Like(l.Product.ProductCodeUser, patProd)))));
         }
         if (f.Status.HasValue)
             query = query.Where(r => r.Status == f.Status.Value);
@@ -1016,6 +1099,15 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         }
 
         var list = await query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).ToListAsync();
+        if (!string.IsNullOrWhiteSpace(f.IfInvCusReturnNo) && !IsAscii(f.IfInvCusReturnNo.Trim()))
+            list = list.Where(r => r.Code.Contains(f.IfInvCusReturnNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        if (!string.IsNullOrWhiteSpace(f.OrderNo) && !IsAscii(f.OrderNo.Trim()))
+            list = list.Where(r => r.OrderNo?.Contains(f.OrderNo.Trim(), StringComparison.OrdinalIgnoreCase) ?? false).ToList();
+        if (!string.IsNullOrWhiteSpace(f.ProductCode) && !IsAscii(f.ProductCode.Trim()))
+        {
+            var pc = f.ProductCode.Trim();
+            list = list.Where(r => r.Lines.Any(l => l.Product != null && (l.Product.Code.Contains(pc, StringComparison.OrdinalIgnoreCase) || (l.Product.ProductCodeUser?.Contains(pc, StringComparison.OrdinalIgnoreCase) ?? false)))).ToList();
+        }
         if (!string.IsNullOrWhiteSpace(qTrim) && !IsAscii(qTrim))
         {
             list = list.Where(r =>
@@ -1109,16 +1201,18 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             if (string.IsNullOrWhiteSpace(raw.ProductLotNo) || raw.Qty <= 0)
                 throw new SkycicBizException("ErridnInventory.InvF_MoveOrd_SaveX_MoveOrdInstLotNotFound", "Thông tin Lô điều chuyển không hợp lệ.");
             var lotNo = raw.ProductLotNo.Trim();
-            if (!dup.Add(lotNo))
-                throw new SkycicBizException("ErridnInventory.InvF_MoveOrd_SaveX_InvF_MoveOrdInstLotTbl_LotNoExistDtl",
-                    $"Trùng số lô '{lotNo}' trên lệnh điều chuyển.");
-
             var srcLoc = string.IsNullOrWhiteSpace(raw.InvCodeOut) ? defOut : raw.InvCodeOut.Trim();
+            if (!dup.Add($"{lotNo}||{srcLoc}"))
+                throw new SkycicBizException("ErridnInventory.InvF_MoveOrd_SaveX_InvF_MoveOrdInstLotTbl_LotNoExistDtl",
+                    $"Trùng số lô '{lotNo}' tại vị trí '{srcLoc}' trên lệnh điều chuyển.");
+
             var balLot = await db.InvBalanceLots.FirstOrDefaultAsync(b =>
                 b.WarehouseId == mo.FromWarehouseId && b.ProductId == productId && b.ProductLotNo == lotNo && b.InvCode == srcLoc);
-            if (balLot != null && raw.Qty > balLot.QtyTotalOk)
+            if (balLot == null || raw.Qty > balLot.QtyTotalOk)
                 throw new SkycicBizException("ErridnInventory.InvF_MoveOrd_SaveX_MoveOrdInstLotNotFound",
-                    $"Lô '{lotNo}' tại '{srcLoc}' chỉ còn tồn {balLot.QtyTotalOk:0.##}, không đủ điều chuyển {raw.Qty:0.##}.");
+                    balLot == null
+                        ? $"Lô '{lotNo}' tại '{srcLoc}' không tồn tại trong tồn kho."
+                        : $"Lô '{lotNo}' tại '{srcLoc}' chỉ còn tồn {balLot.QtyTotalOk:0.##}, không đủ điều chuyển {raw.Qty:0.##}.");
 
             added.Add(new InvMoveOrdLot
             {
@@ -1196,9 +1290,22 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             }
             else if (sysQty > 0)
             {
-                rows.Add(new AuditTonKhoNoKKRow(
-                    p.Id, p.Code, p.ProductCodeUser ?? p.Code, p.Name, p.Uom,
-                    whCode, sysQty, sysQty, sysQty, false, false, "Có tồn kho nhưng chưa đưa vào phiếu"));
+                var locStock = await GetLocationStockAsync(audit.WarehouseId, whCode, p.Id);
+                if (locStock.Count > 0)
+                {
+                    foreach (var kv in locStock.OrderBy(k => k.Key))
+                    {
+                        rows.Add(new AuditTonKhoNoKKRow(
+                            p.Id, p.Code, p.ProductCodeUser ?? p.Code, p.Name, p.Uom,
+                            kv.Key, kv.Value, kv.Value, kv.Value, false, false, "Có tồn kho nhưng chưa đưa vào phiếu"));
+                    }
+                }
+                else
+                {
+                    rows.Add(new AuditTonKhoNoKKRow(
+                        p.Id, p.Code, p.ProductCodeUser ?? p.Code, p.Name, p.Uom,
+                        whCode, sysQty, sysQty, sysQty, false, false, "Có tồn kho nhưng chưa đưa vào phiếu"));
+                }
             }
         }
 
@@ -1234,16 +1341,21 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         var now = DateTime.Now;
         var stockMap = await inv.StockMapByWarehouseAsync(audit.WarehouseId);
         var sysQty = (decimal)stockMap.GetValueOrDefault(productId, 0);
-        var loc = string.IsNullOrWhiteSpace(invCodeActual) ? (audit.Warehouse?.Code ?? "DEFAULT") : invCodeActual.Trim();
+        var whCode = audit.Warehouse?.Code ?? "DEFAULT";
+        var loc = string.IsNullOrWhiteSpace(invCodeActual) ? whCode : invCodeActual.Trim();
 
-        var existing = audit.Lines.FirstOrDefault(l => l.ProductId == productId);
+        var existing = audit.Lines.FirstOrDefault(l => l.ProductId == productId && !l.FlagAudit
+            && string.Equals(l.InvCodeInit ?? whCode, loc, StringComparison.OrdinalIgnoreCase))
+            ?? audit.Lines.FirstOrDefault(l => l.ProductId == productId && !l.FlagAudit);
         if (existing != null)
         {
             existing.InvCodeActual = loc;
             existing.QtyActual = qtyActual;
             existing.ValAudit = Math.Round(qtyActual * existing.UpAudit, 2);
             existing.InventoryAction = existing.FlagExist
-                ? (qtyActual > existing.QtyInit ? "IN" : qtyActual < existing.QtyInit ? "OUT" : "NORMAL")
+                ? (!string.Equals(loc, existing.InvCodeInit ?? whCode, StringComparison.OrdinalIgnoreCase) && qtyActual == existing.QtyInit
+                    ? "MOVE"
+                    : (qtyActual > existing.QtyInit ? "IN" : qtyActual < existing.QtyInit ? "OUT" : "NORMAL"))
                 : "IN";
             existing.FlagAudit = true;
             existing.LogLuAt = now; existing.LogLuBy = actor;
@@ -1255,7 +1367,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         {
             AuditId = auditId,
             ProductId = productId,
-            InvCodeInit = audit.Warehouse?.Code ?? loc,
+            InvCodeInit = whCode,
             InvCodeActual = loc,
             QtyInit = sysQty,
             QtyActual = qtyActual,
@@ -1263,7 +1375,9 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             ValAudit = Math.Round(qtyActual * prod.CostPrice, 2),
             VatRate = prod.VatRate,
             UnitCode = prod.Uom,
-            InventoryAction = qtyActual > sysQty ? "IN" : qtyActual < sysQty ? "OUT" : "NORMAL",
+            InventoryAction = sysQty > 0 && !string.Equals(loc, whCode, StringComparison.OrdinalIgnoreCase) && qtyActual == sysQty
+                ? "MOVE"
+                : (qtyActual > sysQty ? "IN" : qtyActual < sysQty ? "OUT" : "NORMAL"),
             FlagExist = sysQty > 0,
             FlagAudit = true,
             StatusDtl = "PENDING",

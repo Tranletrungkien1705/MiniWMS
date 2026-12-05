@@ -37,6 +37,14 @@ public class AppDbContext : DbContext
     public DbSet<InvInLot> InvInLots => Set<InvInLot>();
     public DbSet<InvInSerial> InvInSerials => Set<InvInSerial>();
     public DbSet<InvOutAttachFile> InvOutAttachFiles => Set<InvOutAttachFile>();
+    public DbSet<InvOutFg> InvOutFgs => Set<InvOutFg>();
+    public DbSet<InvOutFgLine> InvOutFgLines => Set<InvOutFgLine>();
+    public DbSet<SerRo> SerRos => Set<SerRo>();
+    public DbSet<MstManageNotify> MstManageNotifies => Set<MstManageNotify>();
+    public DbSet<MstNotifyType> MstNotifyTypes => Set<MstNotifyType>();
+    public DbSet<MapUserInNotifyType> MapUserInNotifyTypes => Set<MapUserInNotifyType>();
+    public DbSet<MstBrand> MstBrands => Set<MstBrand>();
+    public DbSet<PrdBom> PrdBoms => Set<PrdBom>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -205,6 +213,9 @@ public class AppDbContext : DbContext
         b.Entity<SalesOrder>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.OrderNo }).IsUnique();
+            e.Property(x => x.TotalValOrderBeforeVat).HasPrecision(18, 2);
+            e.Property(x => x.TotalVatVal).HasPrecision(18, 2);
+            e.Property(x => x.TotalValOrderAfterVat).HasPrecision(18, 2);
             e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
@@ -268,7 +279,7 @@ public class AppDbContext : DbContext
         b.Entity<InvInLot>(e =>
         {
             e.Property(x => x.Qty).HasPrecision(18, 2);
-            e.HasIndex(x => new { x.OrgId, x.DocId, x.ProductId, x.ProductLotNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.DocId, x.ProductId, x.ProductLotNo, x.InvCodeInActual }).IsUnique();
             e.HasOne(x => x.Doc).WithMany().HasForeignKey(x => x.DocId);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
             e.HasQueryFilter(x => x.OrgId == _orgId);
@@ -283,6 +294,57 @@ public class AppDbContext : DbContext
         b.Entity<InvOutAttachFile>(e =>
         {
             e.HasOne(x => x.Doc).WithMany().HasForeignKey(x => x.DocId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvOutFg>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
+            e.Ignore(x => x.TotalQty); e.Ignore(x => x.SkycicStatus);
+            e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvOutFgLine>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.HasOne(x => x.OutFg).WithMany(x => x.Lines).HasForeignKey(x => x.OutFgId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SerRo>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.RoNo }).IsUnique();
+            e.Property(x => x.Km).HasPrecision(18, 2);
+            e.Property(x => x.TotalValPart).HasPrecision(18, 2);
+            e.Property(x => x.TotalValService).HasPrecision(18, 2);
+            e.Property(x => x.TotalValRo).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstManageNotify>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstNotifyType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.NotifyType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MapUserInNotifyType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.UserCode, x.NotifyType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstBrand>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.BrandCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<PrdBom>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 4);
+            e.HasIndex(x => new { x.OrgId, x.ProductCodeParent, x.ProductCode }).IsUnique();
+            e.HasOne(x => x.ProductParent).WithMany().HasForeignKey(x => x.ProductParentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

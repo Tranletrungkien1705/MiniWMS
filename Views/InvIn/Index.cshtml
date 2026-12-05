@@ -19,6 +19,9 @@
         if (f.CreateDTimeTo.HasValue) qs.Add($"CreateDTimeTo={f.CreateDTimeTo:yyyy-MM-dd}");
         if (f.ApprDTimeFrom.HasValue) qs.Add($"ApprDTimeFrom={f.ApprDTimeFrom:yyyy-MM-dd}");
         if (f.ApprDTimeTo.HasValue) qs.Add($"ApprDTimeTo={f.ApprDTimeTo:yyyy-MM-dd}");
+        if (f.InvoiceDateFrom.HasValue) qs.Add($"InvoiceDateFrom={f.InvoiceDateFrom:yyyy-MM-dd}");
+        if (f.InvoiceDateTo.HasValue) qs.Add($"InvoiceDateTo={f.InvoiceDateTo:yyyy-MM-dd}");
+        if (!string.IsNullOrWhiteSpace(f.ProductCode)) qs.Add($"ProductCode={Uri.EscapeDataString(f.ProductCode)}");
         if (!string.IsNullOrWhiteSpace(f.Q)) qs.Add($"Q={Uri.EscapeDataString(f.Q)}");
         return "/InvIn?" + string.Join("&", qs);
     }
@@ -90,6 +93,22 @@
         <div class="col-md-2">
             <label class="form-label small mb-1">Duyệt từ ngày</label>
             <input type="date" name="ApprDTimeFrom" value="@(f.ApprDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Duyệt đến ngày</label>
+            <input type="date" name="ApprDTimeTo" value="@(f.ApprDTimeTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">HĐ từ ngày</label>
+            <input type="date" name="InvoiceDateFrom" value="@(f.InvoiceDateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">HĐ đến ngày</label>
+            <input type="date" name="InvoiceDateTo" value="@(f.InvoiceDateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Mã hàng (LIKE)</label>
+            <input name="ProductCode" value="@f.ProductCode" class="form-control form-control-sm" placeholder="PT-..." />
         </div>
         <div class="col-md-2">
             <label class="form-label small mb-1">Từ khóa (LIKE)</label>
