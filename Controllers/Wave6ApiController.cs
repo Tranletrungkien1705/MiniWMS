@@ -101,7 +101,10 @@ public class Wave6ApiController(IWave6Service w6, IWave4Service w4) : Controller
             items = res.Items.Select(o => new
             {
                 o.Id, o.OrderNo, o.OrderNoSys, o.OrderType, o.CustomerCode, o.CustomerName,
-                o.OrderCF01, o.OrderCF03, o.BusinessGroupCode, o.CreatedBy, o.ApprDTimeUTC, o.ApprBy,
+                o.OrderCF01, o.OrderCF02, o.OrderCF03, o.OrderCF04, o.OrderCF05,
+                o.BusinessGroupCode, o.CreatedBy, o.ApprDTimeUTC, o.ApprBy,
+                o.DeliverStatus, o.InvoiceStatus,
+                o.TotalValOrderBeforeVat, o.TotalVatVal, o.TotalValOrderAfterVat, o.FlagSynced,
                 status = o.Status.ToString().ToUpperInvariant()
             })
         });
@@ -336,9 +339,10 @@ public class Wave6ApiController(IWave6Service w6, IWave4Service w4) : Controller
 
     private static object MapSerRo(SerRo r) => new
     {
-        r.Id, r.RoNo, r.RoNoSys, r.CustomerCode, r.CustomerName, r.CustomerPhoneNo,
-        r.PlateNo, r.Vin, r.BrandCode, r.ProductGrpName, r.CreateName,
-        r.CheckInDTimeUTC, r.RoStatus, r.FlagStop, r.FlagRoRepair, r.TotalValPart, r.TotalValService, r.TotalValRo, r.Remark
+        r.Id, r.RoNo, r.RoNoSys, r.CustomerCodeSys, r.CustomerCode, r.CustomerName, r.CustomerPhoneNo, r.CustomerAddress,
+        r.PlateNo, r.Vin, r.ColorCode, r.BrandCode, r.ProductGrpCode, r.ProductGrpName, r.ProductCode, r.EngineNo, r.Km,
+        r.CreateName, r.CheckInBy, r.CheckInDTimeUTC, r.AppDTimeUTC, r.PlanedDeliveryDTimeUTC, r.ActualDeliveryDTimeUTC,
+        r.RoStatus, r.RepairStatus, r.FlagStop, r.FlagRoRepair, r.TotalValPart, r.TotalValService, r.TotalValRo, r.Remark
     };
 }
 

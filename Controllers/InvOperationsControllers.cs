@@ -340,6 +340,37 @@ public class InvInController(IInvOperationsService inv, IWmsService wms, IWave5S
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(AuthenticationInformation), new { id = docId });
     }
+
+    /// <summary>Màn 10 Wave 7: Popup cập nhật CN phiếu nhập kho (port 1:1 ShowPopupInvF_InventoryIn_UpdBusinessGroupCode.cshtml — InvF_InventoryIn).</summary>
+    [HttpGet]
+    [Route("InvIn/ShowPopupInvF_InventoryIn_UpdBusinessGroupCode")]
+    [Route("InvF_InventoryIn/ShowPopupInvF_InventoryIn_UpdBusinessGroupCode")]
+    public async Task<IActionResult> ShowPopupInvF_InventoryIn_UpdBusinessGroupCode([FromServices] IWave7Service w7, [FromQuery] int[]? ids)
+    {
+        ViewBag.BusinessGroups = await w7.ListBusinessGroupsAsync("DV");
+        var docs = await w7.ListDocsForBusinessGroupPopupAsync(DocType.In, ids);
+        return View("ShowPopupInvF_InventoryIn_UpdBusinessGroupCode", docs);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Route("InvIn/InvF_InventoryIn_UpdMultiBusinessGroupCode")]
+    [Route("InvF_InventoryIn/InvF_InventoryIn_UpdMultiBusinessGroupCode")]
+    public async Task<IActionResult> InvF_InventoryIn_UpdMultiBusinessGroupCode([FromServices] IWave7Service w7,
+        int[]? docId, string[]? businessGroupCode)
+    {
+        var items = new List<UpdBusinessGroupItemInput>();
+        for (int i = 0; i < (docId?.Length ?? 0); i++)
+        {
+            items.Add(new UpdBusinessGroupItemInput
+            {
+                DocId = docId![i],
+                BusinessGroupCode = businessGroupCode != null && i < businessGroupCode.Length ? businessGroupCode[i] : null
+            });
+        }
+        var r = await w7.UpdMultiBusinessGroupAsync(DocType.In, items, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(ShowPopupInvF_InventoryIn_UpdBusinessGroupCode), new { ids = docId });
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -701,6 +732,37 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
         ViewBag.Doc = doc ?? new StockDoc { Type = DocType.Out };
         ViewBag.ProductCode = productCode;
         return View(rows);
+    }
+
+    /// <summary>Màn 11 Wave 7: Popup cập nhật CN phiếu xuất kho (port 1:1 ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml — InvF_InventoryOut).</summary>
+    [HttpGet]
+    [Route("InvOut/ShowPopupInvF_InventoryOut_UpdBusinessGroupCode")]
+    [Route("InvF_InventoryOut/ShowPopupInvF_InventoryOut_UpdBusinessGroupCode")]
+    public async Task<IActionResult> ShowPopupInvF_InventoryOut_UpdBusinessGroupCode([FromServices] IWave7Service w7, [FromQuery] int[]? ids)
+    {
+        ViewBag.BusinessGroups = await w7.ListBusinessGroupsAsync("DV");
+        var docs = await w7.ListDocsForBusinessGroupPopupAsync(DocType.Out, ids);
+        return View("ShowPopupInvF_InventoryOut_UpdBusinessGroupCode", docs);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Route("InvOut/InvF_InventoryOut_UpdMultiBusinessGroupCode")]
+    [Route("InvF_InventoryOut/InvF_InventoryOut_UpdMultiBusinessGroupCode")]
+    public async Task<IActionResult> InvF_InventoryOut_UpdMultiBusinessGroupCode([FromServices] IWave7Service w7,
+        int[]? docId, string[]? businessGroupCode)
+    {
+        var items = new List<UpdBusinessGroupItemInput>();
+        for (int i = 0; i < (docId?.Length ?? 0); i++)
+        {
+            items.Add(new UpdBusinessGroupItemInput
+            {
+                DocId = docId![i],
+                BusinessGroupCode = businessGroupCode != null && i < businessGroupCode.Length ? businessGroupCode[i] : null
+            });
+        }
+        var r = await w7.UpdMultiBusinessGroupAsync(DocType.Out, items, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(ShowPopupInvF_InventoryOut_UpdBusinessGroupCode), new { ids = docId });
     }
 }
 

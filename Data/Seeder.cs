@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using MiniWMS.Models;
 
@@ -5,6 +7,12 @@ namespace MiniWMS.Data;
 
 public static class Seeder
 {
+    public static string HashPassword(string raw)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes("miniwms_salt:" + raw));
+        return Convert.ToHexString(bytes);
+    }
+
     public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
@@ -900,6 +908,165 @@ public static class Seeder
                 }
             }
         }
+
+        // ── Wave 7 Seed Data ──
+        if (!await db.MstNnts.AnyAsync())
+        {
+            db.MstNnts.AddRange(
+                new MstNnt
+                {
+                    Mst = "0100100100", OrgIdRef = "ORG-HTV-01", NntFullName = "Công ty CP Giải pháp Kho vận MiniWMS",
+                    NetworkId = "NET-MINIWMS-01", MstLevel = "1", ProvinceCode = "HN", DistrictCode = "CG",
+                    DlCode = "idocNet", NntAddress = "Tầng 8, Tòa nhà CIC, Cầu Giấy, Hà Nội",
+                    NntMobile = "0904556677", NntPhone = "02437959999", NntFax = "02437958888",
+                    PresentBy = "Nguyễn Trung Kiên", NntPosition = "Giám đốc điều hành", GovTaxId = "1010100",
+                    ContactName = "Trần Ngọc Lan", ContactPhone = "0988111222", ContactEmail = "support@miniwms.vn",
+                    Website = "https://miniwms.vn", BizType = "CO_PHAN", BizFieldCode = "LOGISTICS", BizSizeCode = "MEDIUM",
+                    RegisterStatus = "APPROVED", TctStatus = "1", FlagActive = true, CreatedDate = DateTime.Now.AddDays(-60),
+                    CreateBy = "seed", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                },
+                new MstNnt
+                {
+                    Mst = "0300300300", OrgIdRef = "ORG-HCM-02", NntFullName = "Chi nhánh Kho vận Miền Nam",
+                    NetworkId = "NET-MINIWMS-02", MstParent = "0100100100", MstLevel = "2", ProvinceCode = "HCM", DistrictCode = "Q12",
+                    DlCode = "idocNet", NntAddress = "1374A Quốc lộ 1A, Quận 12, TP.HCM",
+                    NntMobile = "0909333444", NntPhone = "02838112233", PresentBy = "Lê Phương Nam", NntPosition = "Giám đốc chi nhánh",
+                    ContactName = "Võ Thị Lan", ContactPhone = "0909333444", ContactEmail = "hcm@miniwms.vn",
+                    BizType = "CO_PHAN", BizFieldCode = "AUTOMOTIVE", BizSizeCode = "LARGE",
+                    RegisterStatus = "APPROVED", TctStatus = "1", FlagActive = true, CreatedDate = DateTime.Now.AddDays(-30),
+                    CreateBy = "seed", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysUsers.AnyAsync())
+        {
+            db.SysUsers.AddRange(
+                new SysUser
+                {
+                    UserCode = "kien.nguyen@hyundai.vn", NetworkID = "NET-MINIWMS-01", UserName = "Nguyễn Trung Kiên",
+                    UserPasswordHash = HashPassword("Skycic@123"), PhoneNo = "0904556677", EMail = "kien.nguyen@hyundai.vn",
+                    Mst = "0100100100", OrganCode = "0100100100", DepartmentCode = "IT", Position = "Quản trị hệ thống",
+                    FlagSysAdmin = "1", FlagNNTAdmin = "1", OrgIdRef = "ORG-HTV-01", FlagActive = true,
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                },
+                new SysUser
+                {
+                    UserCode = "lan.tran@hyundai.vn", NetworkID = "NET-MINIWMS-01", UserName = "Trần Ngọc Lan",
+                    UserPasswordHash = HashPassword("Skycic@123"), PhoneNo = "0988111222", EMail = "lan.tran@hyundai.vn",
+                    Mst = "0100100100", OrganCode = "0100100100", DepartmentCode = "KHO", Position = "Thủ kho trưởng",
+                    FlagNNTAdmin = "0", OrgIdRef = "ORG-HTV-01", FlagActive = true,
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.OsInosPackages.AnyAsync())
+        {
+            db.OsInosPackages.AddRange(
+                new OsInosPackage
+                {
+                    PackageCode = "PKG-STARTER", Name = "Gói Kho Chuẩn (Starter)", LicenseType = "YEARLY",
+                    Subscription = "12 tháng", Price = 3_600_000m, IsDiscountable = true, FlagActive = true,
+                    Description = "Quản lý tối đa 3 kho, 5 người dùng, nhập/xuất/kiểm kê cơ bản",
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                },
+                new OsInosPackage
+                {
+                    PackageCode = "PKG-PRO", Name = "Gói Kho Chuyên Nghiệp (Pro)", LicenseType = "YEARLY",
+                    Subscription = "12 tháng", Price = 7_200_000m, IsDiscountable = true, FlagActive = true,
+                    Description = "Không giới hạn kho, quản lý Lô/Serial/QR, điều chuyển đa chi nhánh",
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                },
+                new OsInosPackage
+                {
+                    PackageCode = "PKG-ENT", Name = "Gói Doanh Nghiệp (Enterprise)", LicenseType = "YEARLY",
+                    Subscription = "12 tháng", Price = 15_000_000m, IsDiscountable = false, FlagActive = true,
+                    Description = "Tích hợp ERP/DMS, phân quyền đa Network & SLA 24/7",
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InosDiscountCodes.AnyAsync())
+        {
+            db.InosDiscountCodes.AddRange(
+                new InosDiscountCode
+                {
+                    Code = "SKYCIC500K", DealerCode = "idocNet", RemainQty = 50,
+                    DiscountType = "Dispose", DiscountAmount = 500_000m,
+                    Description = "Giảm trực tiếp 500.000đ cho khách hàng đăng ký mới",
+                    Enabled = true, EffectDateFrom = DateTime.Today.AddMonths(-6), EffectDateTo = DateTime.Today.AddYears(2)
+                },
+                new InosDiscountCode
+                {
+                    Code = "VIP10PCT", DealerCode = "idocNet", RemainQty = 20,
+                    DiscountType = "Percent", DiscountAmount = 10m,
+                    Description = "Giảm 10% tổng giá trị gói giải pháp",
+                    Enabled = true, EffectDateFrom = DateTime.Today.AddMonths(-6), EffectDateTo = DateTime.Today.AddYears(2)
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InosLicOrders.AnyAsync())
+        {
+            var ord = new InosLicOrder
+            {
+                OrderCode = "ORD-INOS-260801", OrgIdRef = "ORG-HTV-01", Mst = "0100100100",
+                NetworkId = "NET-MINIWMS-01", CreateOrg = true, DiscountCode = "SKYCIC500K",
+                DiscountAmount = 500_000m, TotalCost = 6_700_000m, PaymentCode = "PAY-260801",
+                PaymentMethod = "VNPAY", PaymentStatusDesc = "Đã thanh toán qua VNPay", Status = "APPROVED",
+                CreateDTime = DateTime.Now.AddDays(-15), ApproveDTime = DateTime.Now.AddDays(-15),
+                CreateUserId = "kien.nguyen@hyundai.vn", Remark = "Gia hạn gói Kho Chuyên Nghiệp"
+            };
+            ord.Details.Add(new InosLicOrderDetail
+            {
+                LicId = "LIC-260801", PackageId = "PKG-PRO", PackageName = "Gói Kho Chuyên Nghiệp (Pro)",
+                Qty = 1, UnitPrice = 7_200_000m, OrderType = "BUY"
+            });
+            db.InosLicOrders.Add(ord);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstBusinessGroups.AnyAsync())
+        {
+            db.MstBusinessGroups.AddRange(
+                new MstBusinessGroup { BusinessType = "DV", BusinessGroupCode = "CN-MB", BusinessGroupName = "Chi nhánh Miền Bắc", FlagActive = true, CodeGuid = Guid.NewGuid().ToString("D"), LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstBusinessGroup { BusinessType = "DV", BusinessGroupCode = "CN-MT", BusinessGroupName = "Chi nhánh Miền Trung", FlagActive = true, CodeGuid = Guid.NewGuid().ToString("D"), LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstBusinessGroup { BusinessType = "DV", BusinessGroupCode = "CN-MN", BusinessGroupName = "Chi nhánh Miền Nam", FlagActive = true, CodeGuid = Guid.NewGuid().ToString("D"), LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvInFgs.AnyAsync())
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN") ?? await db.Warehouses.FirstOrDefaultAsync();
+            var prods = await db.Products.OrderBy(p => p.Id).Take(2).ToListAsync();
+            if (hn != null && prods.Count > 0)
+            {
+                var infg1 = new InvInFg
+                {
+                    Code = "PNTP260820-001", FormInType = "MAVACH", InvInType = "NHAP_TP",
+                    DlCode = "idocNet", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
+                    PmType = "TP_OEM", Status = InvFormStatus.Pending, Remark = "Nhập kho thành phẩm có mã vạch Serial",
+                    CreatedAt = DateTime.Now.AddDays(-2), CreatedBy = "seed", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                };
+                infg1.Lines.Add(new InvInFgLine
+                {
+                    ProductId = prods[0].Id, PartCode = prods[0].Code, PartName = prods[0].Name,
+                    Qty = 3m, ProductionDate = DateTime.Today.AddDays(-10), StatusDtl = "PENDING",
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                infg1.Serials.AddRange(new[]
+                {
+                    new InvInFgSerial { ProductId = prods[0].Id, PartCode = prods[0].Code, SerialNo = "SN-FG-260820-01", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                    new InvInFgSerial { ProductId = prods[0].Id, PartCode = prods[0].Code, SerialNo = "SN-FG-260820-02", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                    new InvInFgSerial { ProductId = prods[0].Id, PartCode = prods[0].Code, SerialNo = "SN-FG-260820-03", Status = "PENDING", LogLuAt = DateTime.Now, LogLuBy = "seed" }
+                });
+                db.InvInFgs.Add(infg1);
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -1559,7 +1726,223 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_PrdBoms_Key"" ON ""PrdBoms"" (""OrgId"", ""ProductCodeParent"", ""ProductCode"")"
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_PrdBoms_Key"" ON ""PrdBoms"" (""OrgId"", ""ProductCodeParent"", ""ProductCode"")",
+            // ── Wave 7 SQLite Tables ──
+            @"CREATE TABLE IF NOT EXISTS ""SysUsers"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_SysUsers"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""UserCode"" TEXT NOT NULL DEFAULT '',
+                ""NetworkID"" TEXT NULL,
+                ""UserName"" TEXT NOT NULL DEFAULT '',
+                ""UserPasswordHash"" TEXT NOT NULL DEFAULT '',
+                ""PhoneNo"" TEXT NULL,
+                ""EMail"" TEXT NULL,
+                ""Mst"" TEXT NULL,
+                ""OrganCode"" TEXT NULL,
+                ""DepartmentCode"" TEXT NULL,
+                ""Position"" TEXT NULL,
+                ""VerificationCode"" TEXT NULL,
+                ""Avatar"" TEXT NULL,
+                ""Uuid"" TEXT NULL,
+                ""FlagDLAdmin"" TEXT NULL,
+                ""FlagSysAdmin"" TEXT NULL,
+                ""FlagNNTAdmin"" TEXT NULL,
+                ""OrgIdRef"" TEXT NULL,
+                ""CustomerCodeSys"" TEXT NULL,
+                ""CustomerCode"" TEXT NULL,
+                ""CustomerName"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""ACId"" TEXT NULL,
+                ""ACAvatar"" TEXT NULL,
+                ""ACEmail"" TEXT NULL,
+                ""ACLanguage"" TEXT NULL,
+                ""ACName"" TEXT NULL,
+                ""ACPhone"" TEXT NULL,
+                ""ACTimeZone"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_SysUsers_OrgId_UserCode"" ON ""SysUsers"" (""OrgId"", ""UserCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstNnts"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstNnts"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""Mst"" TEXT NOT NULL DEFAULT '',
+                ""OrgIdRef"" TEXT NULL,
+                ""NntFullName"" TEXT NOT NULL DEFAULT '',
+                ""NetworkId"" TEXT NULL,
+                ""MstParent"" TEXT NULL,
+                ""MstBuCode"" TEXT NULL,
+                ""MstBuPattern"" TEXT NULL,
+                ""MstLevel"" TEXT NULL,
+                ""ProvinceCode"" TEXT NULL,
+                ""DistrictCode"" TEXT NULL,
+                ""DlCode"" TEXT NULL,
+                ""NntAddress"" TEXT NULL,
+                ""NntMobile"" TEXT NULL,
+                ""NntPhone"" TEXT NULL,
+                ""NntFax"" TEXT NULL,
+                ""PresentBy"" TEXT NULL,
+                ""BusinessRegNo"" TEXT NULL,
+                ""NntPosition"" TEXT NULL,
+                ""PresentIdNo"" TEXT NULL,
+                ""PresentIdType"" TEXT NULL,
+                ""GovTaxId"" TEXT NULL,
+                ""ContactName"" TEXT NULL,
+                ""ContactPhone"" TEXT NULL,
+                ""ContactEmail"" TEXT NULL,
+                ""Website"" TEXT NULL,
+                ""CaNumber"" TEXT NULL,
+                ""CaOrg"" TEXT NULL,
+                ""CaEffStart"" TEXT NULL,
+                ""CaEffEnd"" TEXT NULL,
+                ""PackageCode"" TEXT NULL,
+                ""CreatedDate"" TEXT NOT NULL,
+                ""CreateBy"" TEXT NULL,
+                ""AccNo"" TEXT NULL,
+                ""AccHolder"" TEXT NULL,
+                ""BankName"" TEXT NULL,
+                ""BizType"" TEXT NULL,
+                ""BizFieldCode"" TEXT NULL,
+                ""BizSizeCode"" TEXT NULL,
+                ""DealerType"" TEXT NULL,
+                ""RegisterStatus"" TEXT NULL,
+                ""TctStatus"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""Remark"" TEXT NULL,
+                ""DepartmentCode"" TEXT NULL,
+                ""DepartmentName"" TEXT NULL,
+                ""AreaCode"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstNnts_OrgId_Mst"" ON ""MstNnts"" (""OrgId"", ""Mst"")",
+            @"CREATE TABLE IF NOT EXISTS ""OsInosPackages"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_OsInosPackages"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""PackageCode"" TEXT NOT NULL DEFAULT '',
+                ""Name"" TEXT NOT NULL DEFAULT '',
+                ""LicenseType"" TEXT NULL,
+                ""Subscription"" TEXT NULL,
+                ""Price"" TEXT NOT NULL DEFAULT '0',
+                ""ImageUrl"" TEXT NULL,
+                ""IntroUrl"" TEXT NULL,
+                ""Description"" TEXT NULL,
+                ""Detail"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""IsDiscountable"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_OsInosPackages_OrgId_PackageCode"" ON ""OsInosPackages"" (""OrgId"", ""PackageCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""InosDiscountCodes"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InosDiscountCodes"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""Code"" TEXT NOT NULL DEFAULT '',
+                ""DealerCode"" TEXT NULL,
+                ""RemainQty"" INTEGER NOT NULL DEFAULT 0,
+                ""DiscountType"" TEXT NOT NULL DEFAULT 'Dispose',
+                ""DiscountAmount"" TEXT NOT NULL DEFAULT '0',
+                ""Description"" TEXT NULL,
+                ""Enabled"" INTEGER NOT NULL DEFAULT 1,
+                ""EffectDateFrom"" TEXT NOT NULL,
+                ""EffectDateTo"" TEXT NOT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InosDiscountCodes_OrgId_Code"" ON ""InosDiscountCodes"" (""OrgId"", ""Code"")",
+            @"CREATE TABLE IF NOT EXISTS ""InosLicOrders"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InosLicOrders"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""OrderCode"" TEXT NOT NULL DEFAULT '',
+                ""OrgIdRef"" TEXT NULL,
+                ""Mst"" TEXT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""CreateOrg"" INTEGER NOT NULL DEFAULT 1,
+                ""InosNetwork"" TEXT NULL,
+                ""DiscountCode"" TEXT NULL,
+                ""DiscountAmount"" TEXT NOT NULL DEFAULT '0',
+                ""TotalCost"" TEXT NOT NULL DEFAULT '0',
+                ""PaymentCode"" TEXT NULL,
+                ""PaymentMethod"" TEXT NOT NULL DEFAULT 'VNPAY',
+                ""PaymentStatusDesc"" TEXT NULL,
+                ""Status"" TEXT NOT NULL DEFAULT 'PENDING',
+                ""CreateDTime"" TEXT NOT NULL,
+                ""ApproveDTime"" TEXT NULL,
+                ""CreateUserId"" TEXT NULL,
+                ""Remark"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InosLicOrders_OrgId_OrderCode"" ON ""InosLicOrders"" (""OrgId"", ""OrderCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""InosLicOrderDetails"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InosLicOrderDetails"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""LicOrderId"" INTEGER NOT NULL,
+                ""LicId"" TEXT NULL,
+                ""PackageId"" TEXT NOT NULL DEFAULT '',
+                ""PackageName"" TEXT NULL,
+                ""Qty"" INTEGER NOT NULL DEFAULT 1,
+                ""UnitPrice"" TEXT NOT NULL DEFAULT '0',
+                ""OrderType"" TEXT NOT NULL DEFAULT 'NEW'
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InosLicOrderDetails_LicOrderId"" ON ""InosLicOrderDetails"" (""LicOrderId"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstBusinessGroups"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstBusinessGroups"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""BusinessType"" TEXT NOT NULL DEFAULT 'DV',
+                ""BusinessGroupCode"" TEXT NOT NULL DEFAULT '',
+                ""BusinessGroupName"" TEXT NOT NULL DEFAULT '',
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""CodeGuid"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstBusinessGroups_Key"" ON ""MstBusinessGroups"" (""OrgId"", ""BusinessGroupCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvInFgs"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvInFgs"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""Code"" TEXT NOT NULL DEFAULT '',
+                ""FormInType"" TEXT NULL,
+                ""InvInType"" TEXT NULL,
+                ""DlCode"" TEXT NULL,
+                ""Mst"" TEXT NULL,
+                ""InvCode"" TEXT NULL,
+                ""WarehouseId"" INTEGER NULL,
+                ""PmType"" TEXT NULL,
+                ""CreatedAt"" TEXT NOT NULL,
+                ""CreatedBy"" TEXT NOT NULL DEFAULT '',
+                ""UpdatedAt"" TEXT NULL,
+                ""UpdatedBy"" TEXT NULL,
+                ""ApprovedAt"" TEXT NULL,
+                ""ApprovedBy"" TEXT NULL,
+                ""Status"" INTEGER NOT NULL DEFAULT 0,
+                ""Remark"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvInFgs_OrgId_Code"" ON ""InvInFgs"" (""OrgId"", ""Code"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvInFgLines"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvInFgLines"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""InFgId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NULL,
+                ""PartCode"" TEXT NOT NULL DEFAULT '',
+                ""PartName"" TEXT NULL,
+                ""Qty"" TEXT NOT NULL DEFAULT '0',
+                ""ProductionDate"" TEXT NULL,
+                ""StatusDtl"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvInFgLines_InFgId"" ON ""InvInFgLines"" (""InFgId"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvInFgSerials"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvInFgSerials"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""InFgId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NULL,
+                ""PartCode"" TEXT NOT NULL DEFAULT '',
+                ""SerialNo"" TEXT NOT NULL DEFAULT '',
+                ""Status"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvInFgSerials_InFgId"" ON ""InvInFgSerials"" (""InFgId"")"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -1842,6 +2225,28 @@ public static class Seeder
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstBrands_Key\" ON {S}.\"MstBrands\" (\"OrgId\", \"BrandCode\")");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"PrdBoms\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ProductParentId\" integer, \"ProductCodeParent\" text NOT NULL DEFAULT '', \"ProductId\" integer, \"ProductCode\" text NOT NULL DEFAULT '', \"Qty\" numeric(18,4) NOT NULL DEFAULT 0, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_PrdBoms_Key\" ON {S}.\"PrdBoms\" (\"OrgId\", \"ProductCodeParent\", \"ProductCode\")");
+
+        // ── Wave 7 Postgres Tables ──
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"SysUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"UserCode\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"UserName\" text NOT NULL DEFAULT '', \"UserPasswordHash\" text NOT NULL DEFAULT '', \"PhoneNo\" text, \"EMail\" text, \"Mst\" text, \"OrganCode\" text, \"DepartmentCode\" text, \"Position\" text, \"VerificationCode\" text, \"Avatar\" text, \"Uuid\" text, \"FlagDLAdmin\" text, \"FlagSysAdmin\" text, \"FlagNNTAdmin\" text, \"OrgIdRef\" text, \"CustomerCodeSys\" text, \"CustomerCode\" text, \"CustomerName\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"ACId\" text, \"ACAvatar\" text, \"ACEmail\" text, \"ACLanguage\" text, \"ACName\" text, \"ACPhone\" text, \"ACTimeZone\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysUsers_OrgId_UserCode\" ON {S}.\"SysUsers\" (\"OrgId\", \"UserCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstNnts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Mst\" text NOT NULL DEFAULT '', \"OrgIdRef\" text, \"NntFullName\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"MstParent\" text, \"MstBuCode\" text, \"MstBuPattern\" text, \"MstLevel\" text, \"ProvinceCode\" text, \"DistrictCode\" text, \"DlCode\" text, \"NntAddress\" text, \"NntMobile\" text, \"NntPhone\" text, \"NntFax\" text, \"PresentBy\" text, \"BusinessRegNo\" text, \"NntPosition\" text, \"PresentIdNo\" text, \"PresentIdType\" text, \"GovTaxId\" text, \"ContactName\" text, \"ContactPhone\" text, \"ContactEmail\" text, \"Website\" text, \"CaNumber\" text, \"CaOrg\" text, \"CaEffStart\" timestamp, \"CaEffEnd\" timestamp, \"PackageCode\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"CreateBy\" text, \"AccNo\" text, \"AccHolder\" text, \"BankName\" text, \"BizType\" text, \"BizFieldCode\" text, \"BizSizeCode\" text, \"DealerType\" text, \"RegisterStatus\" text, \"TctStatus\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" text, \"DepartmentCode\" text, \"DepartmentName\" text, \"AreaCode\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstNnts_OrgId_Mst\" ON {S}.\"MstNnts\" (\"OrgId\", \"Mst\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"OsInosPackages\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"PackageCode\" text NOT NULL DEFAULT '', \"Name\" text NOT NULL DEFAULT '', \"LicenseType\" text, \"Subscription\" text, \"Price\" numeric(18,2) NOT NULL DEFAULT 0, \"ImageUrl\" text, \"IntroUrl\" text, \"Description\" text, \"Detail\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"IsDiscountable\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OsInosPackages_OrgId_PackageCode\" ON {S}.\"OsInosPackages\" (\"OrgId\", \"PackageCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InosDiscountCodes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Code\" text NOT NULL DEFAULT '', \"DealerCode\" text, \"RemainQty\" integer NOT NULL DEFAULT 0, \"DiscountType\" text NOT NULL DEFAULT 'Dispose', \"DiscountAmount\" numeric(18,2) NOT NULL DEFAULT 0, \"Description\" text, \"Enabled\" boolean NOT NULL DEFAULT true, \"EffectDateFrom\" timestamp NOT NULL DEFAULT now(), \"EffectDateTo\" timestamp NOT NULL DEFAULT now())");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InosDiscountCodes_OrgId_Code\" ON {S}.\"InosDiscountCodes\" (\"OrgId\", \"Code\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InosLicOrders\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"OrderCode\" text NOT NULL DEFAULT '', \"OrgIdRef\" text, \"Mst\" text, \"NetworkId\" text, \"CreateOrg\" boolean NOT NULL DEFAULT true, \"InosNetwork\" text, \"DiscountCode\" text, \"DiscountAmount\" numeric(18,2) NOT NULL DEFAULT 0, \"TotalCost\" numeric(18,2) NOT NULL DEFAULT 0, \"PaymentCode\" text, \"PaymentMethod\" text NOT NULL DEFAULT 'VNPAY', \"PaymentStatusDesc\" text, \"Status\" text NOT NULL DEFAULT 'PENDING', \"CreateDTime\" timestamp NOT NULL DEFAULT now(), \"ApproveDTime\" timestamp, \"CreateUserId\" text, \"Remark\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InosLicOrders_OrgId_OrderCode\" ON {S}.\"InosLicOrders\" (\"OrgId\", \"OrderCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InosLicOrderDetails\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"LicOrderId\" integer NOT NULL, \"LicId\" text, \"PackageId\" text NOT NULL DEFAULT '', \"PackageName\" text, \"Qty\" integer NOT NULL DEFAULT 1, \"UnitPrice\" numeric(18,2) NOT NULL DEFAULT 0, \"OrderType\" text NOT NULL DEFAULT 'NEW')");
+        sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InosLicOrderDetails_LicOrderId\" ON {S}.\"InosLicOrderDetails\" (\"LicOrderId\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstBusinessGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"BusinessType\" text NOT NULL DEFAULT 'DV', \"BusinessGroupCode\" text NOT NULL DEFAULT '', \"BusinessGroupName\" text NOT NULL DEFAULT '', \"FlagActive\" boolean NOT NULL DEFAULT true, \"CodeGuid\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstBusinessGroups_Key\" ON {S}.\"MstBusinessGroups\" (\"OrgId\", \"BusinessGroupCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInFgs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Code\" text NOT NULL DEFAULT '', \"FormInType\" text, \"InvInType\" text, \"DlCode\" text, \"Mst\" text, \"InvCode\" text, \"WarehouseId\" integer, \"PmType\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text NOT NULL DEFAULT '', \"UpdatedAt\" timestamp, \"UpdatedBy\" text, \"ApprovedAt\" timestamp, \"ApprovedBy\" text, \"Status\" integer NOT NULL DEFAULT 0, \"Remark\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvInFgs_OrgId_Code\" ON {S}.\"InvInFgs\" (\"OrgId\", \"Code\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInFgLines\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"InFgId\" integer NOT NULL, \"ProductId\" integer, \"PartCode\" text NOT NULL DEFAULT '', \"PartName\" text, \"Qty\" numeric(18,2) NOT NULL DEFAULT 0, \"ProductionDate\" timestamp, \"StatusDtl\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvInFgLines_InFgId\" ON {S}.\"InvInFgLines\" (\"InFgId\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInFgSerials\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"InFgId\" integer NOT NULL, \"ProductId\" integer, \"PartCode\" text NOT NULL DEFAULT '', \"SerialNo\" text NOT NULL DEFAULT '', \"Status\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvInFgSerials_InFgId\" ON {S}.\"InvInFgSerials\" (\"InFgId\")");
 
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
     }

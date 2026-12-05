@@ -208,6 +208,7 @@ public interface IWave5Service
         List<InvOutAttachFileInput>? files, string actor, bool isPartialUpdate = false);
 
     // Màn 7: InvF_InventoryOut ShowTonKho (phân bổ tồn theo vị trí)
+    Task<Dictionary<string, decimal>> GetLocationStockAsync(int warehouseId, string defaultLoc, int productId);
     Task<InvOutTonKhoView?> GetInvOutTonKhoAsync(int docId, int? productId);
     Task<BizOpResult> AllocateInvOutTonKhoAsync(int docId, int productId, List<InvOutTonKhoAllocInput> allocations, string actor);
 
@@ -861,7 +862,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
     // MÀN 7: InvF_InventoryOut/ShowTonKho.cshtml
     // ═══════════════════════════════════════════════════════════
 
-    private async Task<Dictionary<string, decimal>> GetLocationStockAsync(int warehouseId, string defaultLoc, int productId)
+    public async Task<Dictionary<string, decimal>> GetLocationStockAsync(int warehouseId, string defaultLoc, int productId)
     {
         // Tính tồn khả dụng theo vị trí từ StockDocLines đã ghi sổ + bổ sung chênh lệch theo mặc định
         var postedLines = await db.DocLines

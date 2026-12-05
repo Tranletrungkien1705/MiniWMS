@@ -249,6 +249,41 @@ public class InvMoveOrdController(IWave4Service w4, IWmsService wms, IWave5Servi
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(Lo), new { id = moveOrdId });
     }
+
+    /// <summary>Màn 12 Wave 7: Popup chọn vị trí xuất/nhập điều chuyển (port 1:1 ShowPopupInvInOut.cshtml — Inv_InventoryBalance).</summary>
+    [HttpGet]
+    [Route("InvMoveOrd/ShowPopupInvInOut")]
+    [Route("InvF_MoveOrd/ShowPopupInvInOut")]
+    public async Task<IActionResult> ShowPopupInvInOut([FromServices] IWave7Service w7, int? moveOrdId, string? productCode, string? buPatternOut, string? buPatternIn)
+    {
+        var prods = await wms.ProductsAsync();
+        var pc = string.IsNullOrWhiteSpace(productCode) ? (prods.FirstOrDefault()?.Code ?? "") : productCode.Trim();
+        ViewBag.Products = prods;
+        ViewBag.DraftMoveOrds = (await w4.SearchMoveOrdsPagedAsync(new MoveOrdSearchFilter { Status = InvFormStatus.Pending, PageSize = 50 })).Items;
+        ViewBag.MoveOrdId = moveOrdId;
+        ViewBag.BuPatternOut = buPatternOut;
+        ViewBag.BuPatternIn = buPatternIn;
+        return View("ShowPopupInvInOut", await w7.GetMoveOrdInvInOutPopupAsync(pc, buPatternOut, buPatternIn));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Route("InvMoveOrd/ApplyInvInOut")]
+    [Route("InvF_MoveOrd/ApplyInvInOut")]
+    public async Task<IActionResult> ApplyInvInOut([FromServices] IWave7Service w7, int moveOrdId, string productCode,
+        string[]? invCodeOut, string[]? invCodeIn, decimal[]? dtlQtyMove)
+    {
+        var rows = new List<MoveOrdInvInOutRowInput>();
+        for (int i = 0; i < (invCodeOut?.Length ?? 0); i++)
+        {
+            var q = dtlQtyMove != null && i < dtlQtyMove.Length ? dtlQtyMove[i] : 0m;
+            var ii = invCodeIn != null && i < invCodeIn.Length ? invCodeIn[i] : "";
+            if (q <= 0 || string.IsNullOrWhiteSpace(ii)) continue;
+            rows.Add(new MoveOrdInvInOutRowInput { InvCodeOut = invCodeOut![i], InvCodeIn = ii, Qty = q });
+        }
+        var r = await w7.ApplyMoveOrdInvInOutAsync(moveOrdId, productCode, rows, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(ShowPopupInvInOut), new { moveOrdId, productCode });
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════

@@ -10,6 +10,16 @@ public class HomeController : Controller
 {
     // SPA React mặc định ở "/" (client-side); Razor cũ giữ ở /Legacy để đối chiếu.
     public IActionResult Index() => Redirect("/index.html");
+
+    /// <summary>Màn 3 Wave 7: Trang thông tin liên hệ &amp; danh bạ đơn vị (port 1:1 Contact.cshtml — Mst_NNT).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Contact([FromServices] IWave7Service w7, string? q)
+    {
+        ViewBag.Q = q;
+        ViewBag.Message = "Kênh hỗ trợ kỹ thuật & kinh doanh MiniWMS / Skycic.";
+        ViewBag.Nnts = await w7.SearchNntsAsync(q, onlyActive: false);
+        return View();
+    }
 }
 
 public class LegacyController(IWmsService svc) : Controller

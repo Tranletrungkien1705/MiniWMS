@@ -33,7 +33,7 @@
 <div class="card mb-3"><div class="card-body">
     <form method="get" class="row g-2 align-items-end">
         <input type="hidden" name="docId" value="@docId" />
-        <div class="col-md-2"><label class="form-label small mb-1">Số đơn hàng (=)</label><input name="OrderNo" value="@f.OrderNo" class="form-control form-control-sm" placeholder="SO..." /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số đơn hàng (LIKE)</label><input name="OrderNo" value="@f.OrderNo" class="form-control form-control-sm" placeholder="SO..." /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Khách hàng (LIKE)</label><input name="CustomerName" value="@f.CustomerName" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Số VIN (LIKE)</label><input name="Vin" value="@f.Vin" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Duyệt từ ngày</label><input type="date" name="ApprDTimeFrom" value="@(f.ApprDTimeFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>

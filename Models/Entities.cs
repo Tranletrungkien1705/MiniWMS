@@ -1164,3 +1164,292 @@ public class PrdBom : IOrgOwned
     public Product? ProductParent { get; set; }
     public Product? Product { get; set; }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAVE 7 ENTITIES — 100% CỘT NGUỒN 2020.3.Skycic.Inventory
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// <summary>
+/// Người dùng hệ thống — port 1:1 <c>Sys_User</c>
+/// (idn.Skycic.Inventory.Common/Models/Sys_User.cs &amp; Sys_User/ChangePassword.cshtml).
+/// </summary>
+public class SysUser : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string UserCode { get; set; } = "";                   // UserCode: Mã / Email đăng nhập
+    public string? NetworkID { get; set; }                       // NetworkID: Mã mạng
+    public string UserName { get; set; } = "";                   // UserName: Họ và tên người dùng
+    public string UserPasswordHash { get; set; } = "";           // UserPassword: Mật khẩu đã băm SHA-256
+    public string? PhoneNo { get; set; }                         // PhoneNo: Số điện thoại
+    public string? EMail { get; set; }                           // EMail: Địa chỉ email
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public string? OrganCode { get; set; }                       // OrganCode: Mã cơ quan / đơn vị
+    public string? DepartmentCode { get; set; }                  // DepartmentCode: Mã bộ phận
+    public string? Position { get; set; }                        // Position: Chức vụ
+    public string? VerificationCode { get; set; }                // VerificationCode: Mã xác nhận
+    public string? Avatar { get; set; }                          // Avatar: Ảnh đại diện
+    public string? Uuid { get; set; }                            // UUID: Mã định danh duy nhất
+    public string? FlagDLAdmin { get; set; } = "0";              // FlagDLAdmin: Cờ quản trị đại lý
+    public string? FlagSysAdmin { get; set; } = "0";             // FlagSysAdmin: Cờ quản trị hệ thống
+    public string? FlagNNTAdmin { get; set; } = "0";             // FlagNNTAdmin: Cờ quản trị NNT
+    public string? OrgIdRef { get; set; }                        // OrgID: Mã OrgID Skycic
+    public string? CustomerCodeSys { get; set; }                 // CustomerCodeSys: Mã KH hệ thống
+    public string? CustomerCode { get; set; }                    // CustomerCode: Mã khách hàng
+    public string? CustomerName { get; set; }                    // CustomerName: Tên khách hàng
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public string? ACId { get; set; }                            // ACId: Id tài khoản iNOS
+    public string? ACAvatar { get; set; }                        // ACAvatar: Ảnh đại diện iNOS
+    public string? ACEmail { get; set; }                         // ACEmail: Email iNOS
+    public string? ACLanguage { get; set; }                      // ACLanguage: Ngôn ngữ
+    public string? ACName { get; set; }                          // ACName: Tên hiển thị iNOS
+    public string? ACPhone { get; set; }                         // ACPhone: SĐT iNOS
+    public string? ACTimeZone { get; set; }                      // ACTimeZone: Múi giờ
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Đơn vị / Doanh nghiệp đăng ký — port 1:1 <c>Mst_NNT</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_NNT.cs, Account/Create.cshtml &amp; Register/CreateNetwork*.cshtml).
+/// </summary>
+public class MstNnt : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID nội bộ
+    public string Mst { get; set; } = "";                        // MST: Mã số thuế / Mã tổ chức
+    public string? OrgIdRef { get; set; }                        // OrgID: Mã OrgID trên iNOS
+    public string NntFullName { get; set; } = "";                // NNTFullName: Tên tổ chức / doanh nghiệp
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string? MstParent { get; set; }                       // MSTParent: Đơn vị trực thuộc
+    public string? MstBuCode { get; set; }                       // MSTBUCode: Mã BU
+    public string? MstBuPattern { get; set; }                    // MSTBUPattern: Pattern phân cấp
+    public string? MstLevel { get; set; }                        // MSTLevel: Cấp đơn vị
+    public string? ProvinceCode { get; set; }                    // ProvinceCode: Tỉnh / Thành phố
+    public string? DistrictCode { get; set; }                    // DistrictCode: Quận / Huyện
+    public string? DlCode { get; set; }                          // DLCode: Mã đại lý giới thiệu
+    public string? NntAddress { get; set; }                      // NNTAddress: Địa chỉ
+    public string? NntMobile { get; set; }                       // NNTMobile: Số điện thoại di động
+    public string? NntPhone { get; set; }                        // NNTPhone: Số điện thoại cố định
+    public string? NntFax { get; set; }                          // NNTFax: Số Fax
+    public string? PresentBy { get; set; }                       // PresentBy: Người đại diện
+    public string? BusinessRegNo { get; set; }                   // BusinessRegNo: Giấy phép kinh doanh
+    public string? NntPosition { get; set; }                     // NNTPosition: Chức vụ người đại diện
+    public string? PresentIdNo { get; set; }                     // PresentIDNo: Số giấy tờ tùy thân
+    public string? PresentIdType { get; set; }                   // PresentIDType: Loại giấy tờ
+    public string? GovTaxId { get; set; }                        // GovTaxID: Chi cục thuế quản lý
+    public string? ContactName { get; set; }                     // ContactName: Người liên hệ
+    public string? ContactPhone { get; set; }                    // ContactPhone: Điện thoại liên hệ
+    public string? ContactEmail { get; set; }                    // ContactEmail: Email liên hệ
+    public string? Website { get; set; }                         // Website: Trang web
+    public string? CaNumber { get; set; }                        // CANumber: Số chứng thư số
+    public string? CaOrg { get; set; }                           // CAOrg: Tổ chức cấp CTS
+    public DateTime? CaEffStart { get; set; }                    // CAEffDTimeUTCStart: Hiệu lực từ
+    public DateTime? CaEffEnd { get; set; }                      // CAEffDTimeUTCEnd: Hiệu lực đến
+    public string? PackageCode { get; set; }                     // PackageCode: Mã gói giải pháp
+    public DateTime CreatedDate { get; set; } = DateTime.Now;    // CreatedDate: Ngày đăng ký
+    public string? CreateBy { get; set; }                        // CreateBy: Người tạo
+    public string? AccNo { get; set; }                           // AccNo: Số tài khoản ngân hàng
+    public string? AccHolder { get; set; }                       // AccHolder: Chủ tài khoản
+    public string? BankName { get; set; }                        // BankName: Tên ngân hàng
+    public string? BizType { get; set; }                         // BizType: Loại hình tổ chức
+    public string? BizFieldCode { get; set; }                    // BizFieldCode: Lĩnh vực hoạt động
+    public string? BizSizeCode { get; set; }                     // BizSizeCode: Quy mô tổ chức
+    public string? DealerType { get; set; }                      // DealerType: NPP / NCC
+    public string? RegisterStatus { get; set; } = "PENDING";     // RegisterStatus: Trạng thái đăng ký
+    public string? TctStatus { get; set; } = "1";                // TCTStatus: Trạng thái TCT
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public string? Remark { get; set; }                          // Remark: Ghi chú
+    public string? DepartmentCode { get; set; }                  // DepartmentCode: Mã bộ phận
+    public string? DepartmentName { get; set; }                  // DepartmentName: Tên bộ phận
+    public string? AreaCode { get; set; }                        // AreaCode: Mã khu vực
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Gói giải pháp dịch vụ iNOS — port 1:1 <c>OS_Inos_Package</c>
+/// (idn.Skycic.Inventory.Common/Models/OS_Inos_Package.cs &amp; Register/BuyPackage.cshtml).
+/// </summary>
+public class OsInosPackage : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID nội bộ
+    public string PackageCode { get; set; } = "";                // Id: Mã gói giải pháp
+    public string Name { get; set; } = "";                       // Name: Tên gói
+    public string? LicenseType { get; set; }                     // LicenseType: Loại bản quyền
+    public string? Subscription { get; set; }                    // Subscription: Chu kỳ gói
+    public decimal Price { get; set; }                           // Price: Đơn giá (VND)
+    public string? ImageUrl { get; set; }                        // ImageUrl: Ảnh minh họa
+    public string? IntroUrl { get; set; }                        // IntroUrl: Link giới thiệu
+    public string? Description { get; set; }                     // Description: Mô tả ngắn
+    public string? Detail { get; set; }                          // Detail: Chi tiết tính năng
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Cờ hiệu lực
+    public bool IsDiscountable { get; set; } = true;             // IsDiscountable: Được áp dụng mã giảm giá
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC
+    public string? LogLuBy { get; set; }                         // LogLUBy
+}
+
+/// <summary>
+/// Mã giảm giá gói giải pháp — port 1:1 <c>Inos_DiscountCode</c>
+/// (idn.Skycic.Inventory.Common/Models/Inos_DiscountCode.cs &amp; RegisterController.cs).
+/// </summary>
+public class InosDiscountCode : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID nội bộ
+    public string Code { get; set; } = "";                       // Code: Mã giảm giá
+    public string? DealerCode { get; set; }                      // DLCode: Mã đại lý áp dụng (tùy chọn)
+    public int RemainQty { get; set; }                           // RemainQty: Số lượt sử dụng còn lại
+    public string DiscountType { get; set; } = "Dispose";        // DiscountType: Dispose (tiền) / Percent (%)
+    public decimal DiscountAmount { get; set; }                  // DiscountAmount: Giá trị giảm
+    public string? Description { get; set; }                     // Description: Mô tả chương trình
+    public bool Enabled { get; set; } = true;                    // Enabled: Cờ kích hoạt
+    public DateTime EffectDateFrom { get; set; }                 // EffectDateFrom: Ngày bắt đầu hiệu lực
+    public DateTime EffectDateTo { get; set; }                   // EffectDateTo: Ngày hết hạn hiệu lực
+}
+
+/// <summary>
+/// Đơn hàng mua gói / tạo Network — port 1:1 <c>Inos_LicOrder</c>
+/// (idn.Skycic.Inventory.Common/Models/Inos_LicOrder.cs &amp; Register/*.cshtml).
+/// </summary>
+public class InosLicOrder : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID nội bộ
+    public string OrderCode { get; set; } = "";                  // Id: Mã đơn hàng iNOS
+    public string? OrgIdRef { get; set; }                        // OrgId: Mã OrgID mục tiêu
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng tạo/gắn
+    public bool CreateOrg { get; set; } = true;                  // CreateNetwork (true) vs CreateNetworkNoCreateOrg (false)
+    public string? InosNetwork { get; set; }                     // InosNetwork: Mã mạng có sẵn (khi CreateOrg = false)
+    public string? DiscountCode { get; set; }                    // DiscountCode: Mã giảm giá áp dụng
+    public decimal DiscountAmount { get; set; }                  // Số tiền được giảm
+    public decimal TotalCost { get; set; }                       // TotalCost: Tổng tiền thanh toán
+    public string? PaymentCode { get; set; }                     // PaymentCode: Mã giao dịch thanh toán
+    public string PaymentMethod { get; set; } = "VNPAY";         // Hình thức: VNPAY / CASH / BANK
+    public string? PaymentStatusDesc { get; set; }               // PaymentStatusDesc: Mô tả trạng thái thanh toán
+    public string Status { get; set; } = "PENDING";              // Status: PENDING / APPROVED / CANCELLED
+    public DateTime CreateDTime { get; set; } = DateTime.Now;    // CreateDTime: Thời gian tạo đơn
+    public DateTime? ApproveDTime { get; set; }                  // ApproveDTime: Thời gian duyệt thanh toán
+    public string? CreateUserId { get; set; }                    // CreateUserId: Người tạo đơn
+    public string? Remark { get; set; }                          // Remark: Diễn giải đơn hàng
+
+    public List<InosLicOrderDetail> Details { get; set; } = [];
+}
+
+/// <summary>
+/// Chi tiết dòng gói trong đơn hàng — port 1:1 <c>Inos_LicOrderDetail</c>.
+/// </summary>
+public class InosLicOrderDetail : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID nội bộ
+    public int LicOrderId { get; set; }                          // FK InosLicOrder
+    public string? LicId { get; set; }                           // LicId: Mã license
+    public string PackageId { get; set; } = "";                  // PackageId: Mã gói giải pháp
+    public string? PackageName { get; set; }                     // Tên gói giải pháp
+    public int Qty { get; set; } = 1;                            // Qty: Số lượng
+    public decimal UnitPrice { get; set; }                       // Đơn giá tại thời điểm đặt
+    public string OrderType { get; set; } = "NEW";               // OrderType: NEW / BUY / RENEW
+
+    public InosLicOrder LicOrder { get; set; } = null!;
+}
+
+/// <summary>
+/// Nhóm kinh doanh / Chi nhánh (CN) — port 1:1 <c>Mst_BusinessGroup</c>
+/// (idn.Skycic.Inventory.Common/Models/Veloca/Mst_BusinessGroup.cs &amp; ShowPopupInvF_Inventory*_UpdBusinessGroupCode.cshtml).
+/// </summary>
+public class MstBusinessGroup : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string BusinessType { get; set; } = "DV";             // BusinessType: Loại kinh doanh (DV = Dịch vụ)
+    public string BusinessGroupCode { get; set; } = "";          // BusinessGroupCode: Mã nhóm kinh doanh / CN
+    public string BusinessGroupName { get; set; } = "";          // BusinessGroupName: Tên nhóm kinh doanh / CN
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public string? CodeGuid { get; set; }                        // CodeGuid: Mã GUID đồng bộ
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Phiếu nhập kho thành phẩm — port 1:1 <c>InvF_InventoryInFG</c>
+/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInFG.cs &amp; InvF_InventoryInFG/Detail.cshtml).
+/// </summary>
+public class InvInFg : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public string Code { get; set; } = "";                       // IF_InvInFGNo: Số phiếu nhập kho thành phẩm
+    public string? FormInType { get; set; } = "KHONG_MAVACH";    // FormInType: Hình thức nhập (MAVACH / KHONG_MAVACH)
+    public string? InvInType { get; set; } = "NHAP_TP";          // InvInType: Loại nhập kho thành phẩm
+    public string? DlCode { get; set; }                          // DLCode: Mã đơn vị / đại lý
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public string? InvCode { get; set; }                         // InvCode: Mã kho nhập
+    public int? WarehouseId { get; set; }                        // FK Warehouse
+    public string? PmType { get; set; }                          // PMType: Nhóm sản phẩm
+    public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Ngày tạo phiếu
+    public string CreatedBy { get; set; } = "";                  // CreateBy: Người tạo phiếu
+    public DateTime? UpdatedAt { get; set; }                     // LUDTimeUTC: Thời gian cập nhật cuối
+    public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
+    public DateTime? ApprovedAt { get; set; }                    // ApprDTimeUTC: Thời gian duyệt
+    public string? ApprovedBy { get; set; }                      // ApprBy: Người duyệt
+    public InvFormStatus Status { get; set; } = InvFormStatus.Pending; // IF_InvInFGStatus: PENDING / APPROVE / CANCEL
+    public string? Remark { get; set; }                          // Remark: Diễn giải phiếu nhập thành phẩm
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+
+    public Warehouse? Warehouse { get; set; }
+    public List<InvInFgLine> Lines { get; set; } = [];
+    public List<InvInFgSerial> Serials { get; set; } = [];
+
+    public decimal TotalQty => Lines.Sum(l => l.Qty);
+    public string SkycicStatus => Status switch
+    {
+        InvFormStatus.Approve => "APPROVE",
+        InvFormStatus.Cancel => "CANCEL",
+        InvFormStatus.Finish => "FINISH",
+        _ => "PENDING"
+    };
+}
+
+/// <summary>
+/// Chi tiết sản phẩm phiếu nhập kho thành phẩm — port 1:1 <c>InvF_InventoryInFGDtl</c>.
+/// </summary>
+public class InvInFgLine : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int InFgId { get; set; }                              // FK InvInFg
+    public int? ProductId { get; set; }                          // FK Product
+    public string PartCode { get; set; } = "";                   // PartCode: Mã sản phẩm
+    public string? PartName { get; set; }                        // Tên sản phẩm
+    public decimal Qty { get; set; }                             // Qty: Số lượng nhập
+    public DateTime? ProductionDate { get; set; }                // ProductionDate: Ngày sản xuất
+    public string? StatusDtl { get; set; } = "PENDING";          // IF_InvInFGStatusDtl: Trạng thái dòng
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC
+    public string? LogLuBy { get; set; }                         // LogLUBy
+
+    public InvInFg InFg { get; set; } = null!;
+    public Product? Product { get; set; }
+}
+
+/// <summary>
+/// Serial sản phẩm phiếu nhập kho thành phẩm — port 1:1 <c>InvF_InventoryInFGInstSerial</c>.
+/// </summary>
+public class InvInFgSerial : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
+    public int InFgId { get; set; }                              // FK InvInFg
+    public int? ProductId { get; set; }                          // FK Product
+    public string PartCode { get; set; } = "";                   // PartCode: Mã sản phẩm
+    public string SerialNo { get; set; } = "";                   // SerialNo: Số Serial
+    public string? Status { get; set; } = "PENDING";             // IF_InvInFGISStatus: Trạng thái serial
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC
+    public string? LogLuBy { get; set; }                         // LogLUBy
+
+    public InvInFg InFg { get; set; } = null!;
+    public Product? Product { get; set; }
+}

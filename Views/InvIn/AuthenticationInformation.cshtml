@@ -34,7 +34,7 @@
                 @foreach (var p in products) { <option value="@p.Id">@p.Code — @p.Name</option> }
             </select>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label class="form-label small mb-1">Chuỗi quét / QRCode (hỗ trợ tách QRCode=...;BoxNo=...;CanNo=...) <span class="text-danger">*</span></label>
             <input name="rawScanText" class="form-control form-control-sm" required placeholder="QR-AUTH-001 hoặc QRCode=QR01;BoxNo=B1;CanNo=C1" />
         </div>
@@ -42,6 +42,7 @@
         <div class="col-md-1"><label class="form-label small mb-1">Mã thùng</label><input name="canNo" class="form-control form-control-sm" placeholder="CAN" /></div>
         <div class="col-md-1"><label class="form-label small mb-1">Lô SX</label><input name="productLotNo" class="form-control form-control-sm" /></div>
         <div class="col-md-1"><label class="form-label small mb-1">Ca SX</label><input name="shiftInCode" class="form-control form-control-sm" placeholder="CA-1" /></div>
+        <div class="col-md-1"><label class="form-label small mb-1">KCS</label><input name="userKcs" class="form-control form-control-sm" placeholder="KCS" /></div>
         <div class="col-md-1"><button type="submit" class="btn btn-primary btn-sm w-100">Thêm</button></div>
     </form>
 </div></div>

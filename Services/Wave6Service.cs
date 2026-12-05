@@ -78,18 +78,30 @@ public sealed class SerRoSaveInput
 {
     public string? RoNo { get; set; }
     public string? RoNoSys { get; set; }
+    public string? CustomerCodeSys { get; set; }
     public string? CustomerCode { get; set; }
     public string? CustomerName { get; set; }
     public string? CustomerPhoneNo { get; set; }
+    public string? CustomerAddress { get; set; }
     public string? PlateNo { get; set; }
     public string? Vin { get; set; }
+    public string? ColorCode { get; set; }
     public string? BrandCode { get; set; }
+    public string? ProductGrpCode { get; set; }
     public string? ProductGrpName { get; set; }
+    public string? ProductCode { get; set; }
+    public string? EngineNo { get; set; }
+    public decimal? Km { get; set; }
     public string? CreateName { get; set; }
+    public string? CheckInBy { get; set; }
     public string? RoStatus { get; set; }
+    public string? RepairStatus { get; set; }
     public bool? FlagStop { get; set; }
     public bool? FlagRoRepair { get; set; }
     public DateTime? CheckInDTimeUTC { get; set; }
+    public DateTime? AppDTimeUTC { get; set; }
+    public DateTime? PlanedDeliveryDTimeUTC { get; set; }
+    public DateTime? ActualDeliveryDTimeUTC { get; set; }
     public string? Remark { get; set; }
     public decimal? TotalValPart { get; set; }
     public decimal? TotalValService { get; set; }
@@ -510,6 +522,9 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
             var qr = line;
             var bx = boxNo;
             var cn = canNo;
+            var lotNo = productLotNo;
+            var shift = shiftInCode;
+            var kcs = userKcs;
             if (line.Contains('='))
             {
                 var parts = line.Split([';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -522,9 +537,9 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                     if (k is "QRCODE" or "QR") qr = v;
                     else if (k is "BOXNO" or "BOX") bx = v;
                     else if (k is "CANNO" or "CAN") cn = v;
-                    else if (k is "PRODUCTLOTNO" or "LOT") productLotNo = v;
-                    else if (k is "SHIFTINCODE" or "SHIFT") shiftInCode = v;
-                    else if (k is "USERKCS" or "KCS") userKcs = v;
+                    else if (k is "PRODUCTLOTNO" or "LOT") lotNo = v;
+                    else if (k is "SHIFTINCODE" or "SHIFT") shift = v;
+                    else if (k is "USERKCS" or "KCS") kcs = v;
                 }
                 if (qr == line && parts.Length == 1)
                 {
@@ -538,9 +553,9 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                 QrCode = qr,
                 BoxNo = bx,
                 CanNo = cn,
-                ProductLotNo = productLotNo,
-                ShiftInCode = shiftInCode,
-                UserKcs = userKcs
+                ProductLotNo = lotNo,
+                ShiftInCode = shift,
+                UserKcs = kcs
             }, actor);
             added.Add(item);
         }
@@ -558,10 +573,10 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
             .Include(o => o.Lines).ThenInclude(l => l.Product)
             .Where(o => o.Status == InvFormStatus.Approve);
 
-        if (!string.IsNullOrWhiteSpace(f.OrderNo))
+        if (!string.IsNullOrWhiteSpace(f.OrderNo) && IsAscii(f.OrderNo.Trim()))
         {
-            var ordNo = f.OrderNo.Trim();
-            query = query.Where(o => o.OrderNo == ordNo);
+            var pat = $"%{f.OrderNo.Trim()}%";
+            query = query.Where(o => EF.Functions.Like(o.OrderNo, pat));
         }
         if (!string.IsNullOrWhiteSpace(f.OrderType))
         {
@@ -596,6 +611,8 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         }
 
         var list = await query.OrderByDescending(o => o.ApprDTimeUTC ?? o.OrderDate).ThenByDescending(o => o.Id).ToListAsync();
+        if (!string.IsNullOrWhiteSpace(f.OrderNo) && !IsAscii(f.OrderNo.Trim()))
+            list = list.Where(o => o.OrderNo.Contains(f.OrderNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (!string.IsNullOrWhiteSpace(f.CustomerName) && !IsAscii(f.CustomerName.Trim()))
         {
             var cn = f.CustomerName.Trim();
@@ -650,10 +667,10 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
     {
         var query = db.SerRos.Where(r => r.FlagRoRepair && r.RoStatus != "CANCEL");
 
-        if (!string.IsNullOrWhiteSpace(f.RoNo))
+        if (!string.IsNullOrWhiteSpace(f.RoNo) && IsAscii(f.RoNo.Trim()))
         {
-            var rn = f.RoNo.Trim();
-            query = query.Where(r => r.RoNo == rn);
+            var pat = $"%{f.RoNo.Trim()}%";
+            query = query.Where(r => EF.Functions.Like(r.RoNo, pat));
         }
         if (!string.IsNullOrWhiteSpace(f.RoStatus))
         {
@@ -693,6 +710,8 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         }
 
         var list = await query.OrderByDescending(r => r.CheckInDTimeUTC ?? r.CreatedAt).ThenByDescending(r => r.Id).ToListAsync();
+        if (!string.IsNullOrWhiteSpace(f.RoNo) && !IsAscii(f.RoNo.Trim()))
+            list = list.Where(r => r.RoNo.Contains(f.RoNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (!string.IsNullOrWhiteSpace(f.PlateNo) && !IsAscii(f.PlateNo.Trim()))
             list = list.Where(r => r.PlateNo?.Contains(f.PlateNo.Trim(), StringComparison.OrdinalIgnoreCase) ?? false).ToList();
         if (!string.IsNullOrWhiteSpace(f.CustomerName) && !IsAscii(f.CustomerName.Trim()))
@@ -721,18 +740,30 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         {
             entity = await db.SerRos.FirstOrDefaultAsync(r => r.Id == id)
                 ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvalidRefNoSys", "Không tìm thấy lệnh sửa chữa (Ser_RO).");
+            if (!isPartialUpdate || input.CustomerCodeSys != null) entity.CustomerCodeSys = input.CustomerCodeSys?.Trim();
             if (!isPartialUpdate || input.CustomerCode != null) entity.CustomerCode = input.CustomerCode?.Trim();
             if (!isPartialUpdate || input.CustomerName != null) entity.CustomerName = input.CustomerName?.Trim();
             if (!isPartialUpdate || input.CustomerPhoneNo != null) entity.CustomerPhoneNo = input.CustomerPhoneNo?.Trim();
+            if (!isPartialUpdate || input.CustomerAddress != null) entity.CustomerAddress = input.CustomerAddress?.Trim();
             if (!isPartialUpdate || input.PlateNo != null) entity.PlateNo = input.PlateNo?.Trim();
             if (!isPartialUpdate || input.Vin != null) entity.Vin = input.Vin?.Trim();
+            if (!isPartialUpdate || input.ColorCode != null) entity.ColorCode = input.ColorCode?.Trim();
             if (!isPartialUpdate || input.BrandCode != null) entity.BrandCode = input.BrandCode?.Trim();
+            if (!isPartialUpdate || input.ProductGrpCode != null) entity.ProductGrpCode = input.ProductGrpCode?.Trim();
             if (!isPartialUpdate || input.ProductGrpName != null) entity.ProductGrpName = input.ProductGrpName?.Trim();
+            if (!isPartialUpdate || input.ProductCode != null) entity.ProductCode = input.ProductCode?.Trim();
+            if (!isPartialUpdate || input.EngineNo != null) entity.EngineNo = input.EngineNo?.Trim();
+            if (!isPartialUpdate || input.Km.HasValue) entity.Km = input.Km ?? 0m;
             if (!isPartialUpdate || input.CreateName != null) entity.CreateName = input.CreateName?.Trim();
+            if (!isPartialUpdate || input.CheckInBy != null) entity.CheckInBy = input.CheckInBy?.Trim();
             if (!isPartialUpdate || input.RoStatus != null) entity.RoStatus = string.IsNullOrWhiteSpace(input.RoStatus) ? entity.RoStatus : input.RoStatus.Trim();
+            if (!isPartialUpdate || input.RepairStatus != null) entity.RepairStatus = input.RepairStatus?.Trim();
             if (!isPartialUpdate || input.FlagStop.HasValue) entity.FlagStop = input.FlagStop ?? entity.FlagStop;
             if (!isPartialUpdate || input.FlagRoRepair.HasValue) entity.FlagRoRepair = input.FlagRoRepair ?? entity.FlagRoRepair;
             if (!isPartialUpdate || input.CheckInDTimeUTC.HasValue) entity.CheckInDTimeUTC = input.CheckInDTimeUTC;
+            if (!isPartialUpdate || input.AppDTimeUTC.HasValue) entity.AppDTimeUTC = input.AppDTimeUTC;
+            if (!isPartialUpdate || input.PlanedDeliveryDTimeUTC.HasValue) entity.PlanedDeliveryDTimeUTC = input.PlanedDeliveryDTimeUTC;
+            if (!isPartialUpdate || input.ActualDeliveryDTimeUTC.HasValue) entity.ActualDeliveryDTimeUTC = input.ActualDeliveryDTimeUTC;
             if (!isPartialUpdate || input.Remark != null) entity.Remark = input.Remark?.Trim();
             if (!isPartialUpdate || input.TotalValPart.HasValue) entity.TotalValPart = input.TotalValPart ?? 0m;
             if (!isPartialUpdate || input.TotalValService.HasValue) entity.TotalValService = input.TotalValService ?? 0m;
@@ -750,18 +781,29 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                 RoNo = roNo,
                 RoNoSys = string.IsNullOrWhiteSpace(input.RoNoSys) ? $"SYS-{roNo}" : input.RoNoSys.Trim(),
                 CustomerCode = input.CustomerCode?.Trim(),
-                CustomerCodeSys = input.CustomerCode?.Trim(),
+                CustomerCodeSys = string.IsNullOrWhiteSpace(input.CustomerCodeSys) ? input.CustomerCode?.Trim() : input.CustomerCodeSys.Trim(),
                 CustomerName = input.CustomerName?.Trim(),
                 CustomerPhoneNo = input.CustomerPhoneNo?.Trim(),
+                CustomerAddress = input.CustomerAddress?.Trim(),
                 PlateNo = input.PlateNo?.Trim(),
                 Vin = input.Vin?.Trim(),
+                ColorCode = input.ColorCode?.Trim(),
                 BrandCode = input.BrandCode?.Trim() ?? "HYUNDAI",
+                ProductGrpCode = input.ProductGrpCode?.Trim(),
                 ProductGrpName = input.ProductGrpName?.Trim(),
+                ProductCode = input.ProductCode?.Trim(),
+                EngineNo = input.EngineNo?.Trim(),
+                Km = input.Km ?? 0m,
                 CreateName = input.CreateName?.Trim() ?? actor,
+                CheckInBy = input.CheckInBy?.Trim() ?? actor,
                 RoStatus = string.IsNullOrWhiteSpace(input.RoStatus) ? "INGARAGE" : input.RoStatus.Trim(),
+                RepairStatus = input.RepairStatus?.Trim(),
                 FlagStop = input.FlagStop ?? false,
                 FlagRoRepair = input.FlagRoRepair ?? true,
                 CheckInDTimeUTC = input.CheckInDTimeUTC ?? now,
+                AppDTimeUTC = input.AppDTimeUTC,
+                PlanedDeliveryDTimeUTC = input.PlanedDeliveryDTimeUTC,
+                ActualDeliveryDTimeUTC = input.ActualDeliveryDTimeUTC,
                 Remark = input.Remark?.Trim(),
                 TotalValPart = input.TotalValPart ?? 0m,
                 TotalValService = input.TotalValService ?? 0m,

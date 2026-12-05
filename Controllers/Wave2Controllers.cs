@@ -191,6 +191,28 @@ public class InvCusReturnController(IWave2Service w2, IInvOperationsService inv,
         TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
         return RedirectToAction(nameof(ProductInformation), new { id = cusReturnId });
     }
+
+    /// <summary>Màn 9 Wave 7: Popup chọn khách hàng cho phiếu trả lại (port 1:1 ShowPopupCustomer.cshtml — Mst_Customer).</summary>
+    [HttpGet]
+    [Route("InvCusReturn/ShowPopupCustomer")]
+    [Route("InvF_InventoryCusReturn/ShowPopupCustomer")]
+    public async Task<IActionResult> ShowPopupCustomer([FromServices] IWave7Service w7, [FromQuery] PopupCustomerFilter filter, int? cusReturnId)
+    {
+        ViewBag.Filter = filter;
+        ViewBag.CusReturnId = cusReturnId;
+        ViewBag.DraftDocs = (await w5.SearchCusReturnsPagedAsync(new CusReturnSearchFilter { Status = InvFormStatus.Pending, PageSize = 50 })).Items;
+        return View("ShowPopupCustomer", await w7.SearchPopupCustomersAsync(filter));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Route("InvCusReturn/AttachCustomer")]
+    [Route("InvF_InventoryCusReturn/AttachCustomer")]
+    public async Task<IActionResult> AttachCustomer([FromServices] IWave7Service w7, int cusReturnId, string customerCode)
+    {
+        var r = await w7.AttachCustomerToCusReturnAsync(cusReturnId, customerCode, Actor());
+        TempData[r.Ok ? "Success" : "Error"] = r.Ok ? r.Msg : $"[{r.ErrCode}] {r.Msg}";
+        return RedirectToAction(nameof(ShowPopupCustomer), new { cusReturnId });
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════

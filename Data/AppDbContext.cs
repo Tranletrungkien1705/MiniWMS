@@ -45,6 +45,17 @@ public class AppDbContext : DbContext
     public DbSet<MapUserInNotifyType> MapUserInNotifyTypes => Set<MapUserInNotifyType>();
     public DbSet<MstBrand> MstBrands => Set<MstBrand>();
     public DbSet<PrdBom> PrdBoms => Set<PrdBom>();
+    // ── Wave 7 DbSets ──
+    public DbSet<SysUser> SysUsers => Set<SysUser>();
+    public DbSet<MstNnt> MstNnts => Set<MstNnt>();
+    public DbSet<OsInosPackage> OsInosPackages => Set<OsInosPackage>();
+    public DbSet<InosDiscountCode> InosDiscountCodes => Set<InosDiscountCode>();
+    public DbSet<InosLicOrder> InosLicOrders => Set<InosLicOrder>();
+    public DbSet<InosLicOrderDetail> InosLicOrderDetails => Set<InosLicOrderDetail>();
+    public DbSet<MstBusinessGroup> MstBusinessGroups => Set<MstBusinessGroup>();
+    public DbSet<InvInFg> InvInFgs => Set<InvInFg>();
+    public DbSet<InvInFgLine> InvInFgLines => Set<InvInFgLine>();
+    public DbSet<InvInFgSerial> InvInFgSerials => Set<InvInFgSerial>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -344,6 +355,66 @@ public class AppDbContext : DbContext
             e.Property(x => x.Qty).HasPrecision(18, 4);
             e.HasIndex(x => new { x.OrgId, x.ProductCodeParent, x.ProductCode }).IsUnique();
             e.HasOne(x => x.ProductParent).WithMany().HasForeignKey(x => x.ProductParentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysUser>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstNnt>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Mst }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<OsInosPackage>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.PackageCode }).IsUnique();
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InosDiscountCode>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
+            e.Property(x => x.DiscountAmount).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InosLicOrder>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.OrderCode }).IsUnique();
+            e.Property(x => x.DiscountAmount).HasPrecision(18, 2);
+            e.Property(x => x.TotalCost).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InosLicOrderDetail>(e =>
+        {
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.HasOne(x => x.LicOrder).WithMany(x => x.Details).HasForeignKey(x => x.LicOrderId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstBusinessGroup>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.BusinessGroupCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInFg>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
+            e.Ignore(x => x.TotalQty); e.Ignore(x => x.SkycicStatus);
+            e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInFgLine>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.HasOne(x => x.InFg).WithMany(x => x.Lines).HasForeignKey(x => x.InFgId);
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInFgSerial>(e =>
+        {
+            e.HasOne(x => x.InFg).WithMany(x => x.Serials).HasForeignKey(x => x.InFgId);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
