@@ -53,7 +53,16 @@
                 <label class="form-label small fw-semibold">MST tổ chức</label>
                 <input type="text" id="mst" name="mst" class="form-control form-control-sm" value="@Model.MstFilter" placeholder="0100109106" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Số dòng</label>
+                <select name="pageSize" class="form-select form-select-sm">
+                    @foreach (var sz in new[] { 10, 20, 50, 100 })
+                    {
+                        <option value="@sz" selected="@(Model.PageSize == sz)">@sz</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
                 <button type="submit" class="btn btn-sm btn-primary w-100">Tìm kiếm</button>
             </div>
         </form>
@@ -62,7 +71,10 @@
 
 <div class="card mb-3">
     <div class="card-body">
-        <h6 class="fw-bold mb-2">Danh sách Mẫu hóa đơn / Gói License (@Model.TempInvoices.Count)</h6>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">Danh sách Mẫu hóa đơn / Gói License (@Model.TotalCount)</h6>
+            <span class="small text-muted">Trang @Model.Page / @Model.TotalPages</span>
+        </div>
         <div class="table-responsive">
             <table id="dynamic-table" class="table table-sm table-bordered table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -107,6 +119,22 @@
                 </tbody>
             </table>
         </div>
+        @if (Model.TotalPages > 1)
+        {
+            var fromStr = Model.FromDate.ToString("yyyy-MM-dd");
+            var toStr = Model.ToDate.ToString("yyyy-MM-dd");
+            <nav class="mt-2 d-flex justify-content-between align-items-center" aria-label="Phân trang License">
+                <span class="small text-muted">Hiển thị @Model.TempInvoices.Count / @Model.TotalCount bản ghi</span>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="/Home/License?fromdate=@Uri.EscapeDataString(fromStr)&todate=@Uri.EscapeDataString(toStr)&mst=@Uri.EscapeDataString(Model.MstFilter ?? "")&pageSize=@Model.PageSize&page=@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
     </div>
 </div>
 

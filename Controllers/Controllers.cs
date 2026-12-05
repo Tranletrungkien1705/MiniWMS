@@ -45,13 +45,16 @@ public class ProductController(IWmsService svc, IWave2Service w2) : Controller
     }
 
     /// <summary>Cập nhật thông tin hàng hóa kho (port 1:1 ProductInformation_Update.cshtml — Mst_Product).</summary>
-    public async Task<IActionResult> Update(int? id)
+    public async Task<IActionResult> Update(int? id, string? code = null)
     {
         var all = await svc.ProductsAsync();
         ViewBag.AllProducts = all;
         Product model;
         if (id.HasValue && id.Value > 0)
             model = await w2.GetProductAsync(id.Value) ?? new Product { ProductType = "PRODUCT", FlagActive = true, FlagBuy = true, FlagSell = true, ValConvert = 1m };
+        else if (!string.IsNullOrWhiteSpace(code))
+            model = all.FirstOrDefault(p => string.Equals(p.Code, code.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? new Product { ProductType = "PRODUCT", FlagActive = true, FlagBuy = true, FlagSell = true, ValConvert = 1m };
         else if (all.FirstOrDefault() is { } first)
             model = first;
         else

@@ -1,0 +1,185 @@
+@model MiniWMS.Services.InvoiceSummaryDashboardDto
+@{
+    ViewData["Title"] = "Báo cáo tình hình sử dụng hóa đơn";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Báo cáo tình hình sử dụng hóa đơn <span class="badge bg-info text-dark">port 1:1 RptSv_Rpt_InvoiceSummary_01.cshtml — RptSv_Rpt_InvoiceSummary_01</span></h1>
+    <a class="btn btn-sm btn-outline-secondary" href="/Home/License">Quản lý License &amp; Mẫu HĐ</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body py-2">
+            <div class="small text-muted">Tổng SL phát hành</div>
+            <div class="stat-num text-primary">@Model.TotalIssuedSum.ToString("N0")</div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body py-2">
+            <div class="small text-muted">Tổng SL đã sử dụng</div>
+            <div class="stat-num text-success">@Model.TotalUsedSum.ToString("N0")</div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body py-2">
+            <div class="small text-muted">Tổng SL xóa bỏ</div>
+            <div class="stat-num text-danger">@Model.TotalDelSum.ToString("N0")</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/Report/RptSv_Rpt_InvoiceSummary_01" id="manageForm" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="fromdate">Ngày tạo từ</label>
+                <input id="fromdate" type="date" name="fromdate" class="form-control form-control-sm" value="@Model.FromDate" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="todate">Đến ngày</label>
+                <input id="todate" type="date" name="todate" class="form-control form-control-sm" value="@Model.ToDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="mst">MST đơn vị</label>
+                <input id="mst" type="text" name="mst" class="form-control form-control-sm" value="@Model.MstFilter" placeholder="0100109106" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="invoiceType">Loại HĐ</label>
+                <input id="invoiceType" type="text" name="invoiceType" class="form-control form-control-sm" value="@Model.InvoiceTypeFilter" placeholder="01GTKT" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold" for="pageSize">Dòng</label>
+                <select id="pageSize" name="pageSize" class="form-select form-select-sm">
+                    @foreach (var sz in new[] { 10, 20, 50 })
+                    {
+                        <option value="@sz" selected="@(Model.Paged.PageSize == sz)">@sz</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tìm kiếm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Chi tiết tình hình sử dụng hóa đơn (@Model.Paged.TotalCount)</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th rowspan="2" class="text-center align-middle">STT</th>
+                        <th rowspan="2" class="align-middle">Kỳ / Tháng</th>
+                        <th rowspan="2" class="align-middle">MST</th>
+                        <th rowspan="2" class="align-middle">Loại HĐ</th>
+                        <th rowspan="2" class="align-middle">Mẫu số HĐ</th>
+                        <th rowspan="2" class="align-middle">Ký hiệu HĐ</th>
+                        <th colspan="3" class="text-center">Tổng số</th>
+                        <th rowspan="2" class="text-end align-middle">Số lượng sử dụng</th>
+                        <th colspan="2" class="text-center">Xóa bỏ</th>
+                    </tr>
+                    <tr>
+                        <th class="text-end">Từ số</th>
+                        <th class="text-end">Đến số</th>
+                        <th class="text-end">Cộng</th>
+                        <th class="text-end">Số lượng</th>
+                        <th>Số HĐ xóa</th>
+                    </tr>
+                </thead>
+                <tbody id="table-tbodyID">
+                    @if (Model.Paged.Items.Count == 0)
+                    {
+                        <tr><td colspan="12" class="text-center text-muted py-3">Không có dữ liệu báo cáo hóa đơn trong kỳ.</td></tr>
+                    }
+                    else
+                    {
+                        var stt = (Model.Paged.Page - 1) * Model.Paged.PageSize + 1;
+                        foreach (var it in Model.Paged.Items)
+                        {
+                            <tr>
+                                <td class="text-center">@stt</td>
+                                <td>@it.Month</td>
+                                <td>@it.MST</td>
+                                <td>@it.InvoiceType</td>
+                                <td>@it.FormNo</td>
+                                <td>@it.Sign</td>
+                                <td class="text-end">@it.InvoiceNoFrom</td>
+                                <td class="text-end">@it.InvoiceNoTo</td>
+                                <td class="text-end fw-semibold">@it.InvoiceTotal</td>
+                                <td class="text-end text-success">@it.TotalUsed</td>
+                                <td class="text-end text-danger">@it.TotalDel</td>
+                                <td>@it.ListInvoiceNoDel</td>
+                            </tr>
+                            stt++;
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Paged.TotalPages > 1)
+        {
+            <nav class="mt-2 d-flex justify-content-between align-items-center" aria-label="Phân trang RptInvoiceSummary">
+                <span class="small text-muted">Trang @Model.Paged.Page / @Model.Paged.TotalPages</span>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.Paged.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Paged.Page ? "active" : "")">
+                            <a class="page-link" href="/Report/RptSv_Rpt_InvoiceSummary_01?fromdate=@Uri.EscapeDataString(Model.FromDate)&todate=@Uri.EscapeDataString(Model.ToDate)&mst=@Uri.EscapeDataString(Model.MstFilter ?? "")&invoiceType=@Uri.EscapeDataString(Model.InvoiceTypeFilter ?? "")&pageSize=@Model.Paged.PageSize&page=@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Khai báo / Cập nhật dòng báo cáo sử dụng hóa đơn</h6>
+        <form method="post" action="/Report/RptSv_Rpt_InvoiceSummary_01/Save" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2">
+                <label class="form-label small">Kỳ (yyyy-MM-dd)</label>
+                <input type="text" name="month" class="form-control form-control-sm" value="@DateTime.UtcNow.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">MST</label>
+                <input type="text" name="mst" class="form-control form-control-sm" value="0100109106" required />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Loại HĐ</label>
+                <input type="text" name="invoiceType" class="form-control form-control-sm" value="01GTKT" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Mẫu số</label>
+                <input type="text" name="formNo" class="form-control form-control-sm" value="1" required />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Ký hiệu</label>
+                <input type="text" name="sign" class="form-control form-control-sm" value="C26W7T" required />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Từ số</label>
+                <input type="number" name="invoiceNoFrom" class="form-control form-control-sm" value="1" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Đến số</label>
+                <input type="number" name="invoiceNoTo" class="form-control form-control-sm" value="20" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Đã dùng</label>
+                <input type="number" name="totalUsed" class="form-control form-control-sm" value="18" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Xóa bỏ</label>
+                <input type="number" name="totalDel" class="form-control form-control-sm" value="2" />
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -18,8 +18,8 @@ public class ApiTurboBWave6Controller(ITurboBWave6Service w6) : ControllerBase
 
     // Màn 1: Home/License
     [HttpGet("home/license")]
-    public async Task<IActionResult> GetLicense([FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] string? mst)
-        => Ok(await w6.GetLicenseDashboardAsync(fromDate, toDate, mst));
+    public async Task<IActionResult> GetLicense([FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] string? mst, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        => Ok(await w6.GetLicenseDashboardAsync(fromDate, toDate, mst, page, pageSize));
 
     [HttpPost("home/license/temp-invoices")]
     public async Task<IActionResult> CreateTempInvoice([FromBody] InvoiceTempInvoiceCreateReq req)
@@ -44,9 +44,9 @@ public class ApiTurboBWave6Controller(ITurboBWave6Service w6) : ControllerBase
 
     // Màn 2: InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn
     [HttpGet("cus-return/info")]
-    public async Task<IActionResult> GetCusReturnInfo([FromQuery] string? ifInvCusReturnNo)
+    public async Task<IActionResult> GetCusReturnInfo([FromQuery] string? ifInvCusReturnNo, [FromQuery] bool createNew = false)
     {
-        var dto = await w6.GetCusReturnInfoAsync(ifInvCusReturnNo);
+        var dto = await w6.GetCusReturnInfoAsync(ifInvCusReturnNo, createNew);
         return Ok(new
         {
             dto.ViewType,

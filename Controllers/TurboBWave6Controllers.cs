@@ -16,9 +16,9 @@ public class TurboBWave6HomeController(ITurboBWave6Service w6) : Controller
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
     [HttpGet("/Home/License")]
-    public async Task<IActionResult> License(DateTime? fromdate, DateTime? todate, string? mst)
+    public async Task<IActionResult> License(DateTime? fromdate, DateTime? todate, string? mst, int page = 1, int pageSize = 20)
     {
-        var dto = await w6.GetLicenseDashboardAsync(fromdate, todate, mst);
+        var dto = await w6.GetLicenseDashboardAsync(fromdate, todate, mst, page, pageSize);
         return View("~/Views/Home/License.cshtml", dto);
     }
 
@@ -86,9 +86,11 @@ public class TurboBWave6CusReturnController(ITurboBWave6Service w6) : Controller
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "web";
 
     [HttpGet("/InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn")]
-    public async Task<IActionResult> Info(string? if_invcusreturnno)
+    public async Task<IActionResult> Info(string? if_invcusreturnno, string? mode)
     {
-        var dto = await w6.GetCusReturnInfoAsync(if_invcusreturnno);
+        var createNew = string.Equals(mode, "create", StringComparison.OrdinalIgnoreCase)
+            || (HttpContext?.Request.Query.ContainsKey("if_invcusreturnno") == true && string.IsNullOrWhiteSpace(if_invcusreturnno));
+        var dto = await w6.GetCusReturnInfoAsync(if_invcusreturnno, createNew);
         return View("~/Views/InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn.cshtml", dto);
     }
 

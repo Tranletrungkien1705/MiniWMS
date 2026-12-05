@@ -23,6 +23,10 @@ public sealed class LicenseDashboardDto
     public DateTime FromDate { get; set; }
     public DateTime ToDate { get; set; }
     public string? MstFilter { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+    public int TotalCount { get; set; }
+    public int TotalPages { get; set; } = 1;
 }
 
 public sealed class InvoiceTempInvoiceCreateReq
@@ -254,6 +258,7 @@ public sealed class SaveExportCrossLineReq
 
 public sealed class ProductLoadDataItemDto
 {
+    public int ProductId { get; set; }
     public string ProductCode { get; set; } = "";
     public string ProductCodeUser { get; set; } = "";
     public string ProductName { get; set; } = "";
@@ -407,13 +412,13 @@ public sealed class MstGovIdTypePartialReq
 public interface ITurboBWave6Service
 {
     // Màn 1: Home/License
-    Task<LicenseDashboardDto> GetLicenseDashboardAsync(DateTime? fromDate, DateTime? toDate, string? mst);
+    Task<LicenseDashboardDto> GetLicenseDashboardAsync(DateTime? fromDate, DateTime? toDate, string? mst, int page = 1, int pageSize = 20);
     Task<InvoiceTempInvoice> CreateTempInvoiceAsync(InvoiceTempInvoiceCreateReq req, string actor);
     Task<InvoiceTempInvoice> UpdateTempInvoicePartialAsync(string tInvoiceCode, InvoiceTempInvoicePartialReq req, string actor);
     Task<BuyInvoiceLicenseResult> BuyInvoiceLicenseAsync(BuyInvoiceLicenseReq req, string actor);
 
     // Màn 2: InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn
-    Task<CusReturnInfoViewDto> GetCusReturnInfoAsync(string? ifInvCusReturnNo);
+    Task<CusReturnInfoViewDto> GetCusReturnInfoAsync(string? ifInvCusReturnNo, bool createNew = false);
     Task<InvCusReturn> SaveCusReturnInfoAsync(CusReturnInfoSaveReq req, string actor);
     Task<InvCusReturn> UpdateCusReturnInfoPartialAsync(string ifInvCusReturnNo, CusReturnInfoPartialReq req, string actor);
 
@@ -469,28 +474,36 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
     // MÀN 1: Home/License
     // ═══════════════════════════════════════════════════════════════════════
 
-    public async Task<LicenseDashboardDto> GetLicenseDashboardAsync(DateTime? fromDate, DateTime? toDate, string? mst)
+    public async Task<LicenseDashboardDto> GetLicenseDashboardAsync(DateTime? fromDate, DateTime? toDate, string? mst, int page = 1, int pageSize = 20)
     {
         var now = DateTime.UtcNow;
         var from = fromDate?.Date ?? new DateTime(now.Year, 1, 1);
         var to = toDate?.Date.AddDays(1).AddTicks(-1) ?? now.Date.AddDays(1).AddTicks(-1);
+        var safePage = Math.Max(1, page);
+        var safeSize = Math.Clamp(pageSize, 1, 200);
 
         var query = db.InvoiceTempInvoices.AsQueryable();
         query = query.Where(t => t.CreateDTimeUTC >= from && t.CreateDTimeUTC <= to);
         if (!string.IsNullOrWhiteSpace(mst))
         {
-            var pat = LikePat(mst);
-            query = query.Where(t => EF.Functions.Like(t.MST, pat));
+            var mstExact = mst.Trim();
+            query = query.Where(t => t.MST == mstExact);
         }
 
-        var temps = await query.OrderByDescending(t => t.CreateDTimeUTC).ThenByDescending(t => t.Id).ToListAsync();
+        var ordered = query.OrderByDescending(t => t.CreateDTimeUTC).ThenByDescending(t => t.Id);
+        var allFiltered = await ordered.ToListAsync();
+        var totalCount = allFiltered.Count;
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)safeSize));
+        if (safePage > totalPages) safePage = totalPages;
+        var temps = allFiltered.Skip((safePage - 1) * safeSize).Take(safeSize).ToList();
+
         var licenses = await db.OsInosOrgLicenses.OrderByDescending(l => l.StartDate).ThenByDescending(l => l.Id).ToListAsync();
 
-        var totalFromRange = temps.Sum(t => Math.Max(0, t.EndInvoiceNo - t.StartInvoiceNo + 1));
+        var totalFromRange = allFiltered.Sum(t => Math.Max(0, t.EndInvoiceNo - t.StartInvoiceNo + 1));
         var totalFromLicense = licenses.Count(l => string.Equals(l.LicStatus, "ACTIVE", StringComparison.OrdinalIgnoreCase)) * 200;
         var totalQty = Math.Max(totalFromRange, totalFromLicense);
-        var totalUsed = temps.Sum(t => t.QtyUsed);
-        var totalIssued = temps.Count(t => string.Equals(t.TInvoiceStatus, "ISSUED", StringComparison.OrdinalIgnoreCase));
+        var totalUsed = allFiltered.Sum(t => t.QtyUsed);
+        var totalIssued = allFiltered.Count(t => string.Equals(t.TInvoiceStatus, "ISSUED", StringComparison.OrdinalIgnoreCase));
 
         return new LicenseDashboardDto
         {
@@ -502,7 +515,11 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             RemainingQty = Math.Max(0, totalQty - totalUsed),
             FromDate = from,
             ToDate = to,
-            MstFilter = mst?.Trim()
+            MstFilter = mst?.Trim(),
+            Page = safePage,
+            PageSize = safeSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages
         };
     }
 
@@ -694,20 +711,20 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
     // MÀN 2: InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn
     // ═══════════════════════════════════════════════════════════════════════
 
-    public async Task<CusReturnInfoViewDto> GetCusReturnInfoAsync(string? ifInvCusReturnNo)
+    public async Task<CusReturnInfoViewDto> GetCusReturnInfoAsync(string? ifInvCusReturnNo, bool createNew = false)
     {
         var allDocs = await db.InvCusReturns.Include(x => x.Warehouse).OrderByDescending(x => x.Id).ToListAsync();
         var customers = await db.Customers.Where(c => c.FlagActive).OrderBy(c => c.CustomerCode).ToListAsync();
         var warehouses = await db.Warehouses.OrderBy(w => w.Code).ToListAsync();
 
         InvCusReturn? target = null;
-        if (!string.IsNullOrWhiteSpace(ifInvCusReturnNo))
+        if (!createNew && !string.IsNullOrWhiteSpace(ifInvCusReturnNo))
         {
             var code = ifInvCusReturnNo.Trim();
             target = await db.InvCusReturns.Include(x => x.Warehouse).Include(x => x.Lines).ThenInclude(l => l.Product)
                 .FirstOrDefaultAsync(x => x.Code == code);
         }
-        else if (allDocs.Count > 0)
+        else if (!createNew && allDocs.Count > 0)
         {
             target = await db.InvCusReturns.Include(x => x.Warehouse).Include(x => x.Lines).ThenInclude(l => l.Product)
                 .FirstOrDefaultAsync(x => x.Id == allDocs[0].Id);
@@ -856,8 +873,8 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
 
         if (!string.IsNullOrWhiteSpace(ifInvCusReturnNo))
         {
-            var pat = LikePat(ifInvCusReturnNo);
-            query = query.Where(l => EF.Functions.Like(l.CusReturn.Code, pat));
+            var docNoExact = ifInvCusReturnNo.Trim();
+            query = query.Where(l => l.CusReturn.Code == docNoExact);
         }
         if (!string.IsNullOrWhiteSpace(productCode))
         {
@@ -1246,6 +1263,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             var root = p.ProductCodeRoot ?? p.Code;
             return new ProductLoadDataItemDto
             {
+                ProductId = p.Id,
                 ProductCode = p.Code,
                 ProductCodeUser = p.ProductCodeUser ?? p.Code,
                 ProductName = p.Name,
@@ -1530,9 +1548,8 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(c => c.FlagDealer);
         if (!string.IsNullOrWhiteSpace(mst))
         {
-            var pat = LikePat(mst);
-            query = query.Where(c => (c.Mst != null && EF.Functions.Like(c.Mst, pat))
-                                  || (c.TaxCode != null && EF.Functions.Like(c.TaxCode, pat)));
+            var mstExact = mst.Trim();
+            query = query.Where(c => c.Mst == mstExact || c.TaxCode == mstExact);
         }
         if (!string.IsNullOrWhiteSpace(q))
         {

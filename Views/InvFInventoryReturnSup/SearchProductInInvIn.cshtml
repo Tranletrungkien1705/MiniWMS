@@ -1,0 +1,135 @@
+@model MiniWMS.Services.PagedResultW7<MiniWMS.Services.ProductInInvInRowDto>
+@{
+    ViewData["Title"] = "Tìm kiếm hàng hóa theo phiếu nhập (Trả NCC)";
+    var customerCode = (ViewBag.CustomerCode as string) ?? "";
+    var ifInvInNo = (ViewBag.IfInvInNo as string) ?? "";
+    var productCode = (ViewBag.ProductCode as string) ?? "";
+    var productName = (ViewBag.ProductName as string) ?? "";
+    var retSupNo = (ViewBag.IfInvReturnSupNo as string) ?? "";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tìm kiếm hàng hóa theo phiếu nhập kho <span class="badge bg-info text-dark">port 1:1 SearchProductInInvIn.cshtml — InvF_InventoryInDtl</span></h1>
+    <a class="btn btn-sm btn-outline-secondary" href="/InvReturnSup/Details">Chi tiết xuất trả NCC</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InvFInventoryReturnSup/SearchProductInInvIn" class="row g-2 align-items-end">
+            <input type="hidden" name="if_invreturnsupno" value="@retSupNo" />
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="if_invinno">Số phiếu nhập</label>
+                <input id="if_invinno" type="text" name="if_invinno" class="form-control form-control-sm" value="@ifInvInNo" placeholder="PN260801-001" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="customercode">Mã NCC</label>
+                <input id="customercode" type="text" name="customercode" class="form-control form-control-sm" value="@customerCode" placeholder="NCC-HTC" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="productcode">Mã hàng hóa</label>
+                <input id="productcode" type="text" name="productcode" class="form-control form-control-sm" value="@productCode" placeholder="PT-..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="productname">Tên hàng hóa</label>
+                <input id="productname" type="text" name="productname" class="form-control form-control-sm" value="@productName" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold" for="recordcount">Dòng</label>
+                <select id="recordcount" name="recordcount" class="form-select form-select-sm">
+                    @foreach (var sz in new[] { 10, 20, 50 })
+                    {
+                        <option value="@sz" selected="@(Model.PageSize == sz)">@sz</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tìm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/InvFInventoryReturnSup/SearchProductInInvIn/AddLines">
+            @Html.AntiForgeryToken()
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Hàng hóa đã nhập kho (@Model.TotalCount)</h6>
+                <div class="d-flex gap-2 align-items-center">
+                    <input type="text" name="if_invreturnsupno" value="@retSupNo" class="form-control form-control-sm" placeholder="Số phiếu trả NCC (VD: RT260815-001)" style="width:220px;" />
+                    <button type="submit" class="btn btn-sm btn-success">Nạp vào phiếu trả NCC</button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width:36px">
+                                <input type="checkbox" class="form-check-input" id="chkAllInvInPrd" />
+                            </th>
+                            <th>Mã hàng hóa</th>
+                            <th>Tên hàng hóa</th>
+                            <th>Đơn vị tính</th>
+                            <th>Số phiếu nhập</th>
+                            <th class="text-end">Số lượng nhập</th>
+                            <th class="text-end">Số lượng đã trả</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-tbodyIDInvInSearch">
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-3">Không tìm thấy hàng hóa theo phiếu nhập phù hợp.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input js-invin-chk" name="selectedProducts" value="@item.ProductCode" />
+                                    </td>
+                                    <td class="fw-semibold">@item.ProductCodeUser</td>
+                                    <td>@item.ProductName</td>
+                                    <td>@item.UnitCode</td>
+                                    <td>@item.IF_InvInNo</td>
+                                    <td class="text-end">@item.Qty.ToString("0.##")</td>
+                                    <td class="text-end">@item.QtyReturn.ToString("0.##")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-2 d-flex justify-content-between align-items-center" aria-label="Phân trang SearchProductInInvIn">
+                <span class="small text-muted">Trang @Model.Page / @Model.TotalPages</span>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="/InvFInventoryReturnSup/SearchProductInInvIn?customercode=@Uri.EscapeDataString(customerCode)&if_invinno=@Uri.EscapeDataString(ifInvInNo)&productcode=@Uri.EscapeDataString(productCode)&productname=@Uri.EscapeDataString(productName)&if_invreturnsupno=@Uri.EscapeDataString(retSupNo)&recordcount=@Model.PageSize&page=@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var chkAll = document.getElementById('chkAllInvInPrd');
+    if (chkAll) {
+        chkAll.addEventListener('change', function () {
+            document.querySelectorAll('.js-invin-chk').forEach(function (c) {
+                c.checked = chkAll.checked;
+            });
+        });
+    }
+})();
+</script>
+}

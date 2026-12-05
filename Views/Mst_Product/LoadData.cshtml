@@ -67,7 +67,7 @@
                                     .ToList();
                                 <tr idx="@(grp.Idx + "." + i)" id="unit_@item.ProductCode" class="data-item trdata js-prd-row"
                                     data-root="trChild-@item.ProductCodeRoot"
-                                    data-edit-url="/Product/Update?code=@item.ProductCode">
+                                    data-edit-url="/Product/Update?id=@item.ProductId">
                                     <td class="text-center">
                                         <input type="checkbox" class="form-check-input cl-check js-prd-chk" name="ckb" value="@item.ProductCode" />
                                         <input type="hidden" name="ListProduct[@(grp.Idx + "." + i)].ProductCode" value="@item.ProductCode" />
