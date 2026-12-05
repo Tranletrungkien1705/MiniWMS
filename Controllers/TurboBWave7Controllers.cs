@@ -26,7 +26,7 @@ public class TurboBWave7OutModalController(ITurboBWave7Service w7) : Controller
 
     [HttpPost("/InvF_InventoryOut/TabXacThuc/Add")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddQr(string if_invoutno, string qrCode, string productCode, string? boxNo, string? canNo, string qrType = "PRODUCT")
+    public async Task<IActionResult> AddQr(string if_invoutno, string qrCode, string productCode, string? boxNo, string? canNo, string qrType = "TEM")
     {
         try
         {

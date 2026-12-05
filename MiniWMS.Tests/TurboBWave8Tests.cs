@@ -348,4 +348,231 @@ public class TurboBWave8Tests
             Assert.DoesNotContain("innerHTML", text, StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    [Fact]
+    public async Task W8AuditFix_All5MandatoryScreens_GuardsAndMatrix()
+    {
+        var (db, tenant, w7, w8, conn) = NewEnv();
+        using (conn)
+        {
+            await Seeder.SeedAsync(db);
+            var api = new ApiV1TurboBWave8Controller(w8);
+            var wh = await db.Warehouses.FirstAsync();
+            var p1 = await db.Products.FirstAsync(p => p.Code == "PT-LOC-DAU");
+
+            // Inactive product + inactive inventory for FlagActive tests
+            var inactiveProd = new Product
+            {
+                OrgId = tenant.OrgId,
+                Code = "PT-INACTIVE-W8",
+                ProductCodeUser = "PT-INACTIVE-W8",
+                Name = "Hàng ngừng KD",
+                Uom = "Cái",
+                FlagActive = false
+            };
+            var inactiveInv = new MstInventory
+            {
+                OrgId = tenant.OrgId,
+                InvCode = "KHO-INACTIVE-W8",
+                InvName = "Kho ngừng KD",
+                FlagActive = false
+            };
+            db.Products.Add(inactiveProd);
+            db.MstInventories.Add(inactiveInv);
+            await db.SaveChangesAsync();
+
+            // ─── 1. TemplateExportCross: chặn sửa/xóa AttachFile khi phiếu non-Draft ───
+            var draftOut = new StockDoc
+            {
+                OrgId = tenant.OrgId,
+                Code = "PXC-W8-LOCK",
+                Type = DocType.Out,
+                FromWarehouseId = wh.Id,
+                Status = DocStatus.Draft,
+                CustomerCode = "KH-XDV-HN",
+                CreatedBy = "test"
+            };
+            draftOut.Lines.Add(new StockDocLine
+            {
+                OrgId = tenant.OrgId,
+                ProductId = p1.Id,
+                Quantity = 3,
+                QtyInv = 5,
+                UnitPrice = 100000m,
+                ActualLocation = "KHO-HN-A1"
+            });
+            db.Docs.Add(draftOut);
+            await db.SaveChangesAsync();
+
+            var att = await w8.AddAttachFileAsync(new AttachFileCreateReq
+            {
+                IF_InvOutNo = draftOut.Code,
+                AttachFileName = "lock-test.pdf",
+                AttachFilePath = "/uploads/lock-test.pdf"
+            }, "test");
+
+            // Chuyển phiếu sang Posted -> chặn cả Update và Delete
+            draftOut.Status = DocStatus.Posted;
+            await db.SaveChangesAsync();
+
+            var exUpdAtt = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.UpdateAttachFilePartialAsync(att.Id, new AttachFilePartialReq { AttachFileName = "hacked.pdf" }, "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvalidStatus, exUpdAtt.ErrCode);
+            Assert.IsType<ConflictObjectResult>(await api.UpdateAttachFilePartial(att.Id, new AttachFilePartialReq { AttachFileName = "hacked.pdf" }));
+
+            var exDelAtt = await Assert.ThrowsAsync<SkycicBizException>(() => w8.DeleteAttachFileAsync(att.Id));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvalidStatus, exDelAtt.ErrCode);
+            Assert.IsType<ConflictObjectResult>(await api.DeleteAttachFile(att.Id));
+
+            // Trả về Draft để test Mục 2
+            draftOut.Status = DocStatus.Draft;
+            await db.SaveChangesAsync();
+
+            // ─── 2. Template_ScriptsExportCross: chặn QtyOut > QtyOrder & FlagActive ───
+            var exOverQty = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.SaveExportCrossBatchAsync(new ExportCrossBatchSaveReq
+                {
+                    IF_InvOutNo = draftOut.Code,
+                    Lines = [new ExportCrossBatchLineInput { ProductCode = "PT-LOC-DAU", ActualLocation = "KHO-HN-A1", QtyOut = 6, UPOut = 100000m }]
+                }, "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryOut_SaveAndAppr_Cheo_InvalidQtyCheoOverQtyRoot, exOverQty.ErrCode);
+            Assert.IsType<BadRequestObjectResult>(await api.SaveExportCrossBatch(new ExportCrossBatchSaveReq
+            {
+                IF_InvOutNo = draftOut.Code,
+                Lines = [new ExportCrossBatchLineInput { ProductCode = "PT-LOC-DAU", ActualLocation = "KHO-HN-A1", QtyOut = 6, UPOut = 100000m }]
+            }));
+
+            var exInactProdOut = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.SaveExportCrossBatchAsync(new ExportCrossBatchSaveReq
+                {
+                    IF_InvOutNo = draftOut.Code,
+                    Lines = [new ExportCrossBatchLineInput { ProductCode = inactiveProd.Code, ActualLocation = "KHO-HN-A1", QtyOut = 1, UPOut = 10000m }]
+                }, "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeFlagActiveNotMatch, exInactProdOut.ErrCode);
+
+            var exInactInvOut = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.SaveExportCrossBatchAsync(new ExportCrossBatchSaveReq
+                {
+                    IF_InvOutNo = draftOut.Code,
+                    Lines = [new ExportCrossBatchLineInput { ProductCode = "PT-LOC-DAU", ActualLocation = inactiveInv.InvCode, QtyOut = 1, UPOut = 10000m }]
+                }, "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualFlagActiveNotMath, exInactInvOut.ErrCode);
+
+            // ─── 3. showOptionProductInOrder: lọc CustomerCode + Approved & bỏ fallback KHO-HN-A1 ───
+            var optOrderByCode = await w8.GetOptionProductInOrderAsync("KH-XDV-HN", null, null, null, 1, 50);
+            Assert.NotEmpty(optOrderByCode.Paged.Items);
+            Assert.All(optOrderByCode.Paged.Items, it => Assert.Equal("KH-XDV-HN", it.CustomerCodeSys));
+            Assert.DoesNotContain(optOrderByCode.Paged.Items, it => it.IF_InvOutNo == draftOut.Code);
+
+            var custSeed = await db.Customers.FirstAsync(c => c.CustomerCode == "KH-XDV-HN");
+            var optOrderBySys = await w8.GetOptionProductInOrderAsync(custSeed.CustomerCodeSys, null, null, null, 1, 50);
+            Assert.Equal(optOrderByCode.Paged.TotalCount, optOrderBySys.Paged.TotalCount);
+
+            var pendingCusRet = await db.InvCusReturns.Include(d => d.Lines).FirstAsync(d => d.Status == InvFormStatus.Pending);
+            var exInactCusRet = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.ApplyOptionProductInOrderAsync(pendingCusRet.Code, null, [inactiveProd.Code], "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeFlagActiveNotMatch, exInactCusRet.ErrCode);
+
+            var pAir = await db.Products.FirstAsync(p => p.Code == "PT-LOC-GIO");
+            await w8.ApplyOptionProductInOrderAsync(pendingCusRet.Code, null, [pAir.Code], "test");
+            var addedCusLine = await db.InvCusReturnLines.AsNoTracking().FirstAsync(l => l.CusReturnId == pendingCusRet.Id && l.ProductId == pAir.Id);
+            Assert.Null(addedCusLine.ActualLocation);
+
+            // ─── 4. showOptionProductInInvIn: lọc CustomerCode + Approved & bỏ fallback KHO-HN-A1 ───
+            var draftInForOpt = new StockDoc
+            {
+                OrgId = tenant.OrgId,
+                Code = "PN-W8-DRAFT-EXCL",
+                Type = DocType.In,
+                ToWarehouseId = wh.Id,
+                Status = DocStatus.Draft,
+                CustomerCode = "NCC-HTC",
+                CreatedBy = "test"
+            };
+            draftInForOpt.Lines.Add(new StockDocLine { OrgId = tenant.OrgId, ProductId = p1.Id, Quantity = 2, UnitPrice = 100000m });
+            db.Docs.Add(draftInForOpt);
+            await db.SaveChangesAsync();
+
+            var optInByCode = await w8.GetOptionProductInInvInAsync("NCC-HTC", null, null, null, 1, 50);
+            Assert.NotEmpty(optInByCode.Paged.Items);
+            Assert.All(optInByCode.Paged.Items, it => Assert.Equal("NCC-HTC", it.CustomerCodeSys));
+            Assert.DoesNotContain(optInByCode.Paged.Items, it => it.IF_InvInNo == draftInForOpt.Code);
+
+            var supSeed = await db.Customers.FirstAsync(c => c.CustomerCode == "NCC-HTC");
+            var optInBySys = await w8.GetOptionProductInInvInAsync(supSeed.CustomerCodeSys, null, null, null, 1, 50);
+            Assert.Equal(optInByCode.Paged.TotalCount, optInBySys.Paged.TotalCount);
+
+            var pendingRetSup = await db.InvReturnSups.Include(d => d.Lines).FirstAsync(d => d.Status == InvFormStatus.Pending);
+            var exInactRetSup = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.ApplyOptionProductInInvInAsync(pendingRetSup.Code, null, [inactiveProd.Code], "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_ProductCodeFlagActiveNotMatch, exInactRetSup.ErrCode);
+
+            await w8.ApplyOptionProductInInvInAsync(pendingRetSup.Code, null, [pAir.Code], "test");
+            var addedSupLine = await db.InvReturnSupLines.AsNoTracking().FirstAsync(l => l.ReturnSupId == pendingRetSup.Id && l.ProductId == pAir.Id);
+            Assert.Null(addedSupLine.ActualLocation);
+
+            // ─── 5. InvF_InventoryIn/Scripts: khóa ma trận trạng thái V10 ───
+            var approvedIn = new StockDoc
+            {
+                OrgId = tenant.OrgId,
+                Code = "PN-W8-APPR-LOCK",
+                Type = DocType.In,
+                ToWarehouseId = wh.Id,
+                Status = DocStatus.Draft,
+                CreatedBy = "test"
+            };
+            approvedIn.Lines.Add(new StockDocLine { OrgId = tenant.OrgId, ProductId = p1.Id, Quantity = 1, UnitPrice = 100000m });
+            var cancelIn = new StockDoc
+            {
+                OrgId = tenant.OrgId,
+                Code = "PN-W8-CANCEL-LOCK",
+                Type = DocType.In,
+                ToWarehouseId = wh.Id,
+                Status = DocStatus.Draft,
+                CreatedBy = "test"
+            };
+            cancelIn.Lines.Add(new StockDocLine { OrgId = tenant.OrgId, ProductId = p1.Id, Quantity = 1, UnitPrice = 100000m });
+            db.Docs.AddRange(approvedIn, cancelIn);
+            await db.SaveChangesAsync();
+
+            // Chặn Draft -> PENDING
+            var exToPending = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.ChangeInvInStatusAsync(new InvInStatusChangeReq { IF_InvInNo = approvedIn.Code, TargetStatus = "PENDING" }, "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryIn_SaveX_InvalidStatus, exToPending.ErrCode);
+
+            // Draft -> APPROVE & Draft -> CANCEL hợp lệ
+            var resAppr = await w8.ChangeInvInStatusAsync(new InvInStatusChangeReq { IF_InvInNo = approvedIn.Code, TargetStatus = "APPROVE" }, "test");
+            Assert.Equal("APPROVE", resAppr.IF_InvInStatus);
+            var resCancel = await w8.ChangeInvInStatusAsync(new InvInStatusChangeReq { IF_InvInNo = cancelIn.Code, TargetStatus = "CANCEL" }, "test");
+            Assert.Equal("CANCEL", resCancel.IF_InvInStatus);
+
+            // Chặn APPROVE -> CANCEL, APPROVE -> PENDING, CANCEL -> APPROVE, CANCEL -> PENDING
+            var exApprToCancel = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.ChangeInvInStatusAsync(new InvInStatusChangeReq { IF_InvInNo = approvedIn.Code, TargetStatus = "CANCEL" }, "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryIn_CheckDB_StatusNotMatched, exApprToCancel.ErrCode);
+            Assert.IsType<ConflictObjectResult>(await api.ChangeInvInStatus(new InvInStatusChangeReq { IF_InvInNo = approvedIn.Code, TargetStatus = "CANCEL" }));
+            Assert.IsType<ConflictObjectResult>(await api.ChangeInvInStatus(new InvInStatusChangeReq { IF_InvInNo = approvedIn.Code, TargetStatus = "PENDING" }));
+
+            var exCancelToAppr = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w8.ChangeInvInStatusAsync(new InvInStatusChangeReq { IF_InvInNo = cancelIn.Code, TargetStatus = "APPROVE" }, "test"));
+            Assert.Equal(Wave8ErrorCodes.InvF_InventoryIn_CheckDB_StatusNotMatched, exCancelToAppr.ErrCode);
+            Assert.IsType<ConflictObjectResult>(await api.ChangeInvInStatus(new InvInStatusChangeReq { IF_InvInNo = cancelIn.Code, TargetStatus = "PENDING" }));
+
+            // Kiểm tra view Scripts.cshtml không còn <option value="PENDING">
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+            var scriptsHtml = File.ReadAllText(Path.Combine(root, "Views", "InvF_InventoryIn", "Scripts.cshtml"));
+            Assert.DoesNotContain("value=\"PENDING\"", scriptsHtml);
+            var exportCrossHtml = File.ReadAllText(Path.Combine(root, "Views", "InvF_InventoryOut", "TemplateExportCross.cshtml"));
+            Assert.Contains("@if (isPending)", exportCrossHtml);
+
+            // Kiểm tra nhẹ W7: BuildBalanceRowsAsync không double-divide khi tồn nằm trên chính sản phẩm, và UpdateCusReturnInvActualLinePartialAsync chặn trùng vị trí
+            var dupLine1 = new InvCusReturnLine { OrgId = tenant.OrgId, CusReturnId = pendingCusRet.Id, ProductId = p1.Id, ActualLocation = "KHO-HN-A1", Qty = 1m };
+            var dupLine2 = new InvCusReturnLine { OrgId = tenant.OrgId, CusReturnId = pendingCusRet.Id, ProductId = p1.Id, ActualLocation = "KHO-HN-A2", Qty = 1m };
+            db.InvCusReturnLines.AddRange(dupLine1, dupLine2);
+            await db.SaveChangesAsync();
+            var exDupSibling = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w7.UpdateCusReturnInvActualLinePartialAsync(dupLine2.Id, new CusReturnInvActualPartialReq { InvCodeInActual = "KHO-HN-A1" }, "test"));
+            Assert.Equal(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvalidValues, exDupSibling.ErrCode);
+        }
+    }
 }

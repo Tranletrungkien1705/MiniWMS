@@ -164,12 +164,19 @@
                                 <td>@(f.FlagActive ? "Hoạt động" : "Ẩn")</td>
                                 <td>@f.LogLUBy</td>
                                 <td class="text-center">
-                                    <form method="post" action="/InvF_InventoryOut/TemplateExportCross/DeleteAttachFile" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@f.Id" />
-                                        <input type="hidden" name="if_invoutno" value="@Model.IF_InvOutNo" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Xóa</button>
-                                    </form>
+                                    @if (isPending)
+                                    {
+                                        <form method="post" action="/InvF_InventoryOut/TemplateExportCross/DeleteAttachFile" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@f.Id" />
+                                            <input type="hidden" name="if_invoutno" value="@Model.IF_InvOutNo" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Xóa</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
                                 </td>
                             </tr>
                         }

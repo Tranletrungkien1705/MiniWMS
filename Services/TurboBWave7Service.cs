@@ -544,6 +544,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         var targetProdId = prod.Id;
 
         var byLoc = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var usedBase = false;
         var lots = await db.InvBalanceLots.AsNoTracking()
             .Where(l => l.ProductId == targetProdId && l.QtyTotalOk > 0)
             .ToListAsync();
@@ -552,6 +553,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             lots = await db.InvBalanceLots.AsNoTracking()
                 .Where(l => l.ProductId == baseProd.Id && l.QtyTotalOk > 0)
                 .ToListAsync();
+            usedBase = lots.Count > 0;
         }
         foreach (var l in lots)
         {
@@ -571,6 +573,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
                     .Include(l => l.Doc)
                     .Where(l => l.ProductId == baseProd.Id && l.Doc != null && l.Doc.Status == DocStatus.Posted)
                     .ToListAsync();
+                usedBase = postedLines.Count > 0;
             }
             foreach (var l in postedLines)
             {
@@ -591,7 +594,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         var result = new List<TonKhoPhanBoRowDto>();
         foreach (var kv in byLoc.Where(k => k.Value > 0).OrderByDescending(k => k.Value))
         {
-            var converted = Math.Round(kv.Value / valConvert, 2);
+            var converted = usedBase ? Math.Round(kv.Value / valConvert, 2) : kv.Value;
             result.Add(new TonKhoPhanBoRowDto
             {
                 InvCode = kv.Key,
@@ -859,6 +862,10 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
                 ?? throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_InvCodeActualNotFound, $"Không tìm thấy vị trí kho '{invCode}'.");
             if (!inv.FlagActive)
                 throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_InvCodeActualFlagActiveNotMath, $"Vị trí kho '{invCode}' đang ngừng hoạt động.");
+            var dupSibling = await db.InvCusReturnLines.AnyAsync(l =>
+                l.CusReturnId == line.CusReturnId && l.ProductId == line.ProductId && l.Id != line.Id && l.ActualLocation == invCode);
+            if (dupSibling)
+                throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvalidValues, $"Vị trí nhập '{invCode}' đã tồn tại trên dòng khác của cùng hàng hóa.");
             line.ActualLocation = invCode;
         }
         if (req.Qty.HasValue)

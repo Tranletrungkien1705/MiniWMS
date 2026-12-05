@@ -27,8 +27,11 @@ public static class Wave8ErrorCodes
     public const string InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound = "ErridnInventory.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound";
     public const string InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblInvalid = "ErridnInventory.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblInvalid";
     public const string InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeNotFound = "ErridnInventory.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeNotFound";
+    public const string InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeFlagActiveNotMatch = "ErridnInventory.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeFlagActiveNotMatch";
     public const string InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualNotFound = "ErridnInventory.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualNotFound";
+    public const string InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualFlagActiveNotMath = "ErridnInventory.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualFlagActiveNotMath";
     public const string InvF_InventoryOut_SaveX_InvF_InventoryOutAttachFileTblNotFound = "ErridnInventory.InvF_InventoryOut_SaveX_InvF_InventoryOutAttachFileTblNotFound";
+    public const string InvF_InventoryOut_SaveAndAppr_Cheo_InvalidQtyCheoOverQtyRoot = "ErridnInventory.InvF_InventoryOut_SaveAndAppr_Cheo_InvalidQtyCheoOverQtyRoot";
 
     // InvF_InventoryIn (Scripts & showInvCodeInActual_Old)
     public const string InvF_InventoryIn_CheckDB_InvInNoNotFound = "ErridnInventory.InvF_InventoryIn_CheckDB_InvInNoNotFound";
@@ -52,6 +55,7 @@ public static class Wave8ErrorCodes
     public const string InvF_InventoryCusReturn_CheckDB_StatusNotMatched = "ErridnInventory.InvF_InventoryCusReturn_CheckDB_StatusNotMatched";
     public const string InvF_InventoryCusReturn_SaveX_InvalidValues = "ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidValues";
     public const string InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound = "ErridnInventory.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound";
+    public const string InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeFlagActiveNotMatch = "ErridnInventory.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeFlagActiveNotMatch";
 
     // InvF_InvAudit (Template)
     public const string InvF_InvAudit_CheckDB_IF_InvAudNoNotFound = "ErridnInventory.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound";
@@ -62,6 +66,7 @@ public static class Wave8ErrorCodes
     public const string Mst_Inventory_CheckDB_InventoryNotFound = "ErridnInventory.Mst_Inventory_CheckDB_InventoryNotFound";
     public const string Mst_Inventory_CheckDB_InventoryStatusNotMatched = "ErridnInventory.Mst_Inventory_CheckDB_InventoryStatusNotMatched";
     public const string Mst_Product_CheckListDB_MstProductTbl_ProductCodeNotFound = "ErridnInventory.Mst_Product_CheckListDB_MstProductTbl_ProductCodeNotFound";
+    public const string Mst_Product_CheckListDB_MstProductTbl_ProductCodeFlagActiveNotMatch = "ErridnInventory.Mst_Product_CheckListDB_MstProductTbl_ProductCodeFlagActiveNotMatch";
 }
 
 /// <summary>

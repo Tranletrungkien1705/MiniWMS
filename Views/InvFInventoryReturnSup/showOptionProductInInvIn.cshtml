@@ -23,7 +23,7 @@
                     <option value="">-- Tất cả NCC --</option>
                     @foreach (var s in Model.Suppliers)
                     {
-                        <option value="@s.CustomerCodeSys" selected="@(string.Equals(s.CustomerCodeSys, supFilter, StringComparison.Ordinal))">@s.CustomerCode — @s.CustomerName</option>
+                        <option value="@s.CustomerCode" selected="@(string.Equals(s.CustomerCode, supFilter, StringComparison.Ordinal) || string.Equals(s.CustomerCodeSys, supFilter, StringComparison.Ordinal))">@s.CustomerCode — @s.CustomerName</option>
                     }
                 </select>
             </div>

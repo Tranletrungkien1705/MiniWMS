@@ -512,13 +512,16 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         var pc = req.ProductCode.Trim();
         var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pc)
             ?? throw new SkycicBizException(Wave8ErrorCodes.Inv_CostPriceHist_AddMultiX_ProductCodeUserNotFound, $"Không tìm thấy hàng hóa '{pc}'.");
+        if (!prod.FlagActive)
+            throw new SkycicBizException(Wave8ErrorCodes.Mst_Product_CheckListDB_MstProductTbl_ProductCodeFlagActiveNotMatch, $"Hàng hóa '{pc}' đang ngừng hoạt động.");
 
         var invCode = string.IsNullOrWhiteSpace(req.InvCode) ? "I" : req.InvCode.Trim();
         if (!string.Equals(invCode, "I", StringComparison.Ordinal))
         {
-            var invExists = await db.MstInventories.AnyAsync(i => i.InvCode == invCode);
-            if (!invExists)
-                throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryNotFound, $"Không tìm thấy kho '{invCode}'.");
+            var inv = await db.MstInventories.FirstOrDefaultAsync(i => i.InvCode == invCode)
+                ?? throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryNotFound, $"Không tìm thấy kho '{invCode}'.");
+            if (!inv.FlagActive)
+                throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryStatusNotMatched, $"Kho '{invCode}' đang ngừng hoạt động.");
         }
 
         var eff = req.EffectDTimeUTC ?? DateTime.UtcNow;
@@ -561,6 +564,13 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         }
         else
         {
+            if (req.FlagIsCurrent)
+            {
+                var prevCurrents = await db.InvCostPriceHists
+                    .Where(x => x.Id != existing.Id && x.ProductCode == pc && x.InvCode == invCode && x.FlagIsCurrent)
+                    .ToListAsync();
+                foreach (var prev in prevCurrents) prev.FlagIsCurrent = false;
+            }
             existing.UPInv = req.UPInv;
             if (req.FormNo != null) existing.FormNo = req.FormNo.Trim();
             if (req.CalcPeriodName != null) existing.CalcPeriodName = req.CalcPeriodName.Trim();
@@ -756,6 +766,11 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         var cur = await db.InvFInventoryOutAttachFiles.FirstOrDefaultAsync(f => f.Id == id)
             ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutAttachFileTblNotFound, $"Không tìm thấy file đính kèm #{id}.");
 
+        var doc = await db.Docs.FirstOrDefaultAsync(d => d.Code == cur.IF_InvOutNo && d.Type == DocType.Out)
+            ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_CheckDB_InvOutNoNotFound, $"Không tìm thấy phiếu xuất '{cur.IF_InvOutNo}'.");
+        if (doc.Status != DocStatus.Draft)
+            throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvalidStatus, $"Phiếu '{cur.IF_InvOutNo}' ở trạng thái {DocStatusToSkycic(doc.Status)}, chỉ sửa file đính kèm khi PENDING.");
+
         if (req.AttachFileName != null)
         {
             if (string.IsNullOrWhiteSpace(req.AttachFileName))
@@ -784,6 +799,10 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
     {
         var cur = await db.InvFInventoryOutAttachFiles.FirstOrDefaultAsync(f => f.Id == id)
             ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutAttachFileTblNotFound, $"Không tìm thấy file đính kèm #{id}.");
+        var doc = await db.Docs.FirstOrDefaultAsync(d => d.Code == cur.IF_InvOutNo && d.Type == DocType.Out)
+            ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_CheckDB_InvOutNoNotFound, $"Không tìm thấy phiếu xuất '{cur.IF_InvOutNo}'.");
+        if (doc.Status != DocStatus.Draft)
+            throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvalidStatus, $"Phiếu '{cur.IF_InvOutNo}' ở trạng thái {DocStatusToSkycic(doc.Status)}, chỉ xóa file đính kèm khi PENDING.");
         db.InvFInventoryOutAttachFiles.Remove(cur);
         await db.SaveChangesAsync();
     }
@@ -818,13 +837,38 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
             {
                 var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pc)
                     ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeNotFound, $"Không tìm thấy hàng hóa '{pc}'.");
+                if (!prod.FlagActive)
+                    throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeFlagActiveNotMatch, $"Hàng hóa '{pc}' đang ngừng hoạt động.");
                 resolvedProducts[pc] = prod;
             }
             if (!string.IsNullOrWhiteSpace(l.ActualLocation))
             {
                 var loc = l.ActualLocation.Trim();
-                if (!await db.MstInventories.AnyAsync(i => i.InvCode == loc))
-                    throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualNotFound, $"Không tìm thấy vị trí kho xuất '{loc}'.");
+                var inv = await db.MstInventories.FirstOrDefaultAsync(i => i.InvCode == loc)
+                    ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualNotFound, $"Không tìm thấy vị trí kho xuất '{loc}'.");
+                if (!inv.FlagActive)
+                    throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualFlagActiveNotMath, $"Vị trí kho xuất '{loc}' đang ngừng hoạt động.");
+            }
+        }
+
+        var existingLines = await db.DocLines
+            .Include(l => l.Product)
+            .Where(l => l.DocId == doc.Id)
+            .ToListAsync();
+
+        // Giữ lại QtyInv (QtyOrder ban đầu) để kiểm tra SL xuất chéo không vượt SL gốc và tính QtyRemain chính xác
+        var qtyOrderMap = existingLines
+            .GroupBy(l => l.Product.Code)
+            .ToDictionary(g => g.Key, g => g.Max(x => x.QtyInv > 0 ? x.QtyInv : x.Quantity), StringComparer.Ordinal);
+
+        foreach (var l in inputLines)
+        {
+            var pc = l.ProductCode.Trim();
+            if (qtyOrderMap.TryGetValue(pc, out var qo) && l.QtyOut > qo)
+            {
+                throw new SkycicBizException(
+                    Wave8ErrorCodes.InvF_InventoryOut_SaveAndAppr_Cheo_InvalidQtyCheoOverQtyRoot,
+                    $"Số lượng xuất chéo ({l.QtyOut}) của '{pc}' vượt quá số lượng phiếu gốc ({qo}).");
             }
         }
 
@@ -837,19 +881,9 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
                 .Select(c => c.Trim()),
                 StringComparer.Ordinal);
 
-            var existingLines = await db.DocLines
-                .Include(l => l.Product)
-                .Where(l => l.DocId == doc.Id)
-                .ToListAsync();
-
             var toRemove = req.Scoped
                 ? existingLines.Where(l => visibleSet.Contains(l.Product.Code)).ToList()
                 : existingLines;
-
-            // Giữ lại QtyInv (QtyOrder ban đầu) để tính QtyRemain chính xác
-            var qtyOrderMap = existingLines
-                .GroupBy(l => l.Product.Code)
-                .ToDictionary(g => g.Key, g => g.Max(x => x.QtyInv > 0 ? x.QtyInv : x.Quantity), StringComparer.Ordinal);
 
             db.DocLines.RemoveRange(toRemove);
 
@@ -857,7 +891,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
             {
                 var pc = l.ProductCode.Trim();
                 var prod = resolvedProducts[pc];
-                var qtyOrder = qtyOrderMap.TryGetValue(pc, out var qo) ? Math.Max(qo, l.QtyOut) : l.QtyOut;
+                var qtyOrder = qtyOrderMap.TryGetValue(pc, out var qo) ? qo : l.QtyOut;
                 var valBefore = l.QtyOut * l.UPOut;
                 var valDesc = l.QtyOut * l.UPOutDesc;
                 var valAfter = l.QtyOut * (l.UPOut - l.UPOutDesc);
@@ -1158,8 +1192,13 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
 
         var code = req.TemplateCode.Trim().ToUpperInvariant();
         var invCode = req.InvCodeAudit?.Trim() ?? "";
-        if (!string.IsNullOrEmpty(invCode) && !await db.MstInventories.AnyAsync(i => i.InvCode == invCode))
-            throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryNotFound, $"Không tìm thấy kho '{invCode}'.");
+        if (!string.IsNullOrEmpty(invCode))
+        {
+            var inv = await db.MstInventories.FirstOrDefaultAsync(i => i.InvCode == invCode)
+                ?? throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryNotFound, $"Không tìm thấy kho '{invCode}'.");
+            if (!inv.FlagActive)
+                throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryStatusNotMatched, $"Kho '{invCode}' đang ngừng hoạt động.");
+        }
 
         var cur = await db.InvFAuditTemplateConfigs.FirstOrDefaultAsync(t => t.TemplateCode == code);
         if (cur == null)
@@ -1209,8 +1248,13 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         if (req.InvCodeAudit != null)
         {
             var invCode = req.InvCodeAudit.Trim();
-            if (!string.IsNullOrEmpty(invCode) && !await db.MstInventories.AnyAsync(i => i.InvCode == invCode))
-                throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryNotFound, $"Không tìm thấy kho '{invCode}'.");
+            if (!string.IsNullOrEmpty(invCode))
+            {
+                var inv = await db.MstInventories.FirstOrDefaultAsync(i => i.InvCode == invCode)
+                    ?? throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryNotFound, $"Không tìm thấy kho '{invCode}'.");
+                if (!inv.FlagActive)
+                    throw new SkycicBizException(Wave8ErrorCodes.Mst_Inventory_CheckDB_InventoryStatusNotMatched, $"Kho '{invCode}' đang ngừng hoạt động.");
+            }
             cur.InvCodeAudit = invCode;
         }
         if (req.DefaultInventoryAction != null) cur.DefaultInventoryAction = req.DefaultInventoryAction.Trim().ToUpperInvariant();
@@ -1236,6 +1280,8 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
 
         var tmpl = await db.InvFAuditTemplateConfigs.FirstOrDefaultAsync(t => t.TemplateCode == tmplCode)
             ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound, $"Không tìm thấy mẫu kiểm kê '{tmplCode}'.");
+        if (!tmpl.FlagActive)
+            throw new SkycicBizException(Wave8ErrorCodes.InvF_InvAudit_CheckDB_StatusNotMatched, $"Mẫu kiểm kê '{tmplCode}' đang ngừng hoạt động.");
 
         var audit = await db.InvAudits.FirstOrDefaultAsync(a => a.Code == audNo)
             ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InvAudit_CheckDB_IF_InvAudNoNotFound, $"Không tìm thấy phiếu kiểm kê '{audNo}'.");
@@ -1286,12 +1332,18 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         var query = db.DocLines.AsNoTracking()
             .Include(l => l.Doc)
             .Include(l => l.Product)
-            .Where(l => l.Doc.Type == DocType.Out);
+            .Where(l => l.Doc.Type == DocType.Out && l.Doc.Status == DocStatus.Posted);
 
         if (!string.IsNullOrWhiteSpace(customerCodeSys))
         {
             var cc = customerCodeSys.Trim();
-            query = query.Where(l => l.Doc.CustomerCode == cc);
+            var matchedCustomerCode = await db.Customers.AsNoTracking()
+                .Where(c => c.CustomerCode == cc || c.CustomerCodeSys == cc)
+                .Select(c => c.CustomerCode)
+                .FirstOrDefaultAsync();
+            query = string.IsNullOrEmpty(matchedCustomerCode)
+                ? query.Where(l => l.Doc.CustomerCode == cc)
+                : query.Where(l => l.Doc.CustomerCode == cc || l.Doc.CustomerCode == matchedCustomerCode);
         }
         if (!string.IsNullOrWhiteSpace(ifInvOutNo))
         {
@@ -1337,7 +1389,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         }).ToList();
 
         var customers = await db.Customers.AsNoTracking().OrderBy(c => c.CustomerCode).ToListAsync();
-        var outDocCodes = await db.Docs.AsNoTracking().Where(d => d.Type == DocType.Out).OrderByDescending(d => d.Id).Select(d => d.Code).ToListAsync();
+        var outDocCodes = await db.Docs.AsNoTracking().Where(d => d.Type == DocType.Out && d.Status == DocStatus.Posted).OrderByDescending(d => d.Id).Select(d => d.Code).ToListAsync();
         var cusRetCodes = await db.InvCusReturns.AsNoTracking().OrderByDescending(d => d.Status == InvFormStatus.Pending).ThenByDescending(d => d.Id).Select(d => d.Code).ToListAsync();
 
         return new OptionProductInOrderViewDto
@@ -1384,12 +1436,14 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
             {
                 var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pc)
                     ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound, $"Không tìm thấy hàng hóa '{pc}'.");
+                if (!prod.FlagActive)
+                    throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeFlagActiveNotMatch, $"Hàng hóa '{pc}' đang ngừng hoạt động.");
 
                 StockDocLine? outLine = null;
                 if (!string.IsNullOrWhiteSpace(ifInvOutNo))
                 {
                     var outNo = ifInvOutNo.Trim();
-                    outLine = await db.DocLines.Include(l => l.Doc).FirstOrDefaultAsync(l => l.Doc.Code == outNo && l.Doc.Type == DocType.Out && l.ProductId == prod.Id);
+                    outLine = await db.DocLines.Include(l => l.Doc).FirstOrDefaultAsync(l => l.Doc.Code == outNo && l.Doc.Type == DocType.Out && l.Doc.Status == DocStatus.Posted && l.ProductId == prod.Id);
                 }
 
                 var exists = doc.Lines.FirstOrDefault(l => l.ProductId == prod.Id);
@@ -1405,7 +1459,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
                         CusReturnId = doc.Id,
                         ProductId = prod.Id,
                         ProductCodeRoot = prod.ProductCodeRoot ?? prod.Code,
-                        ActualLocation = outLine?.ActualLocation ?? "KHO-HN-A1",
+                        ActualLocation = outLine?.ActualLocation,
                         Qty = 1m,
                         UnitCode = prod.Uom,
                         UpCusReturn = up,
@@ -1460,12 +1514,18 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         var query = db.DocLines.AsNoTracking()
             .Include(l => l.Doc)
             .Include(l => l.Product)
-            .Where(l => l.Doc.Type == DocType.In);
+            .Where(l => l.Doc.Type == DocType.In && l.Doc.Status == DocStatus.Posted);
 
         if (!string.IsNullOrWhiteSpace(customerCodeSys))
         {
             var cc = customerCodeSys.Trim();
-            query = query.Where(l => l.Doc.CustomerCode == cc);
+            var matchedCustomerCode = await db.Customers.AsNoTracking()
+                .Where(c => c.CustomerCode == cc || c.CustomerCodeSys == cc)
+                .Select(c => c.CustomerCode)
+                .FirstOrDefaultAsync();
+            query = string.IsNullOrEmpty(matchedCustomerCode)
+                ? query.Where(l => l.Doc.CustomerCode == cc)
+                : query.Where(l => l.Doc.CustomerCode == cc || l.Doc.CustomerCode == matchedCustomerCode);
         }
         if (!string.IsNullOrWhiteSpace(ifInvInNo))
         {
@@ -1510,7 +1570,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         }).ToList();
 
         var suppliers = await db.Customers.AsNoTracking().OrderBy(c => c.CustomerCode).ToListAsync();
-        var inDocCodes = await db.Docs.AsNoTracking().Where(d => d.Type == DocType.In).OrderByDescending(d => d.Id).Select(d => d.Code).ToListAsync();
+        var inDocCodes = await db.Docs.AsNoTracking().Where(d => d.Type == DocType.In && d.Status == DocStatus.Posted).OrderByDescending(d => d.Id).Select(d => d.Code).ToListAsync();
         var retSupCodes = await db.InvReturnSups.AsNoTracking().OrderByDescending(d => d.Status == InvFormStatus.Pending).ThenByDescending(d => d.Id).Select(d => d.Code).ToListAsync();
 
         return new OptionProductInInvInViewDto
@@ -1557,12 +1617,14 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
             {
                 var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pc)
                     ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_ProductCodeNotFound, $"Không tìm thấy hàng hóa '{pc}'.");
+                if (!prod.FlagActive)
+                    throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryReturnSup_SaveX_InvF_InventoryReturnSupDtlTbl_ProductCodeFlagActiveNotMatch, $"Hàng hóa '{pc}' đang ngừng hoạt động.");
 
                 StockDocLine? inLine = null;
                 if (!string.IsNullOrWhiteSpace(ifInvInNo))
                 {
                     var inNo = ifInvInNo.Trim();
-                    inLine = await db.DocLines.Include(l => l.Doc).FirstOrDefaultAsync(l => l.Doc.Code == inNo && l.Doc.Type == DocType.In && l.ProductId == prod.Id);
+                    inLine = await db.DocLines.Include(l => l.Doc).FirstOrDefaultAsync(l => l.Doc.Code == inNo && l.Doc.Type == DocType.In && l.Doc.Status == DocStatus.Posted && l.ProductId == prod.Id);
                 }
 
                 var exists = doc.Lines.FirstOrDefault(l => l.ProductId == prod.Id);
@@ -1574,7 +1636,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
                         OrgId = tenant.OrgId,
                         ReturnSupId = doc.Id,
                         ProductId = prod.Id,
-                        ActualLocation = inLine?.ActualLocation ?? "KHO-HN-A1",
+                        ActualLocation = inLine?.ActualLocation,
                         Qty = 1m,
                         QtyTotalOk = inLine?.Quantity ?? 1m,
                         UpInv = prod.CostPrice,
@@ -1695,6 +1757,8 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
 
         var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pc)
             ?? throw new SkycicBizException(Wave8ErrorCodes.Mst_Product_CheckListDB_MstProductTbl_ProductCodeNotFound, $"Không tìm thấy hàng hóa '{pc}'.");
+        if (!prod.FlagActive)
+            throw new SkycicBizException(Wave8ErrorCodes.Mst_Product_CheckListDB_MstProductTbl_ProductCodeFlagActiveNotMatch, $"Hàng hóa '{pc}' đang ngừng hoạt động.");
 
         var locs = req.Locations ?? [];
         if (locs.Count == 0)
@@ -1852,13 +1916,12 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
             ?? throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryIn_CheckDB_InvInNoNotFound, $"Không tìm thấy phiếu nhập '{docNo}'.");
 
         var target = (req.TargetStatus ?? "").Trim().ToUpperInvariant();
-        if (target is not ("PENDING" or "APPROVE" or "CANCEL"))
-            throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryIn_SaveX_InvalidStatus, $"Trạng thái đích '{req.TargetStatus}' không hợp lệ.");
+        if (target is not ("APPROVE" or "CANCEL"))
+            throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryIn_SaveX_InvalidStatus, $"Trạng thái đích '{req.TargetStatus}' không hợp lệ (chỉ hỗ trợ APPROVE hoặc CANCEL).");
 
-        if (target == "APPROVE" && doc.Status != DocStatus.Draft)
-            throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryIn_CheckDB_StatusNotMatched, $"Chỉ phiếu PENDING mới được duyệt APPROVE (hiện tại: {DocStatusToSkycic(doc.Status)}).");
-        if (target == "CANCEL" && doc.Status == DocStatus.Cancelled)
-            throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryIn_CheckDB_StatusNotMatched, $"Phiếu '{docNo}' đã ở trạng thái CANCEL.");
+        // Khóa đúng ma trận trạng thái V10 (InvF_InventoryIn_ApprX & InvF_InventoryIn_CancelX): chỉ PENDING -> APPROVE / CANCEL
+        if (doc.Status != DocStatus.Draft)
+            throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryIn_CheckDB_StatusNotMatched, $"Chỉ phiếu PENDING mới được chuyển sang {target} (hiện tại: {DocStatusToSkycic(doc.Status)}).");
         if (target == "APPROVE" && doc.Lines.Count == 0)
             throw new SkycicBizException(Wave8ErrorCodes.InvF_InventoryIn_SaveX_InvFInventoryInDtlTblNotFound, $"Phiếu '{docNo}' chưa có dòng hàng hóa nào để duyệt.");
 
@@ -1866,12 +1929,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         if (req.FlagSynced.HasValue) doc.FlagSynced = req.FlagSynced.Value;
         if (req.Remark != null) doc.Note = req.Remark.Trim();
 
-        doc.Status = target switch
-        {
-            "APPROVE" => DocStatus.Posted,
-            "CANCEL" => DocStatus.Cancelled,
-            _ => DocStatus.Draft
-        };
+        doc.Status = target == "APPROVE" ? DocStatus.Posted : DocStatus.Cancelled;
         foreach (var l in doc.Lines)
         {
             l.StatusDtl = target;
