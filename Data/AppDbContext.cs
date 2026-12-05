@@ -56,6 +56,16 @@ public class AppDbContext : DbContext
     public DbSet<InvInFg> InvInFgs => Set<InvInFg>();
     public DbSet<InvInFgLine> InvInFgLines => Set<InvInFgLine>();
     public DbSet<InvInFgSerial> InvInFgSerials => Set<InvInFgSerial>();
+    // ── Wave 8 DbSets ──
+    public DbSet<MstGovTaxId> MstGovTaxIds => Set<MstGovTaxId>();
+    public DbSet<MstProvince> MstProvinces => Set<MstProvince>();
+    public DbSet<MstDistrict> MstDistricts => Set<MstDistrict>();
+    public DbSet<MstWard> MstWards => Set<MstWard>();
+    public DbSet<SysGroup> SysGroups => Set<SysGroup>();
+    public DbSet<SysObject> SysObjects => Set<SysObject>();
+    public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
+    public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
+    public DbSet<MstUserMapInventory> MstUserMapInventories => Set<MstUserMapInventory>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -416,6 +426,51 @@ public class AppDbContext : DbContext
         {
             e.HasOne(x => x.InFg).WithMany(x => x.Serials).HasForeignKey(x => x.InFgId);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstGovTaxId>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GovTaxId }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstProvince>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ProvinceCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstDistrict>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.DistrictCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstWard>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.WardCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysGroup>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysObject>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ObjectCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysAccess>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysUserInGroup>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GroupCode, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstUserMapInventory>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.InvCode, x.UserCode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

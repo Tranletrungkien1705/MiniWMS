@@ -1,0 +1,95 @@
+@{
+    ViewData["Title"] = "Danh mục Cơ quan thuế (Mst_GovTaxID)";
+    var items = ViewBag.Items as List<MstGovTaxId> ?? [];
+    var provinces = ViewBag.Provinces as List<MstProvince> ?? [];
+    var districts = ViewBag.Districts as List<MstDistrict> ?? [];
+    string districtCode = ViewBag.DistrictCode ?? "";
+    string provinceCode = ViewBag.ProvinceCode ?? "";
+    string keyword = ViewBag.Keyword ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Cơ quan thuế / Chi cục thuế (port 1:1 LoadMst_GovTaxID.cshtml — Mst_GovTaxID)</h1>
+        <div class="small text-muted">Tra cứu &amp; nạp danh sách CQT theo Tỉnh/Huyện; hỗ trợ dropdown chuẩn <code>&lt;option value="GovTaxID" desc="GovTaxName"&gt;</code>.</div>
+    </div>
+    <a href="/AdminBase/LoadMst_GovTaxIDInSolution" class="btn btn-outline-secondary btn-sm">CQT trong Solution</a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/LoadData/LoadMst_GovTaxID" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tỉnh / Thành phố</label>
+            <select name="provinceCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var p in provinces) { <option value="@p.ProvinceCode" selected="@(p.ProvinceCode == provinceCode)">@p.ProvinceCode — @p.ProvinceName</option> }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Quận / Huyện</label>
+            <select name="districtCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var d in districts) { <option value="@d.DistrictCode" selected="@(d.DistrictCode == districtCode)">@d.DistrictCode — @d.DistrictName (@d.ProvinceCode)</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Từ khóa (LIKE)</label>
+            <input name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="Mã CQT, tên chi cục, địa chỉ..." />
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+    <label class="form-label small fw-semibold mb-1">Dropdown chuẩn Skycic (<code>LoadMst_GovTaxID</code>)</label>
+    <select id="ddlGovTaxId" class="form-select form-select-sm">
+        <option value=""></option>
+        @foreach (var item in items)
+        {
+            <option value="@item.GovTaxId" data-desc="@item.GovTaxName">@item.GovTaxId — @item.GovTaxName</option>
+        }
+    </select>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+    <h6 class="fw-bold mb-2">Thêm mới Cơ quan thuế (Mst_GovTaxID)</h6>
+    <form method="post" action="/LoadData/SaveMst_GovTaxID" class="row g-2 align-items-end">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="isNew" value="true" />
+        <div class="col-md-2"><label class="form-label small mb-1">Mã CQT *</label><input name="GovTaxId" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Tên CQT *</label><input name="GovTaxName" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Mã Tỉnh</label><input name="ProvinceCode" value="@provinceCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Mã Huyện</label><input name="DistrictCode" value="@districtCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Địa chỉ</label><input name="Address" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Lưu</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>GovTaxID</th><th>GovTaxName</th><th>ProvinceCode</th><th>DistrictCode</th><th>GovTaxIDParent</th>
+                <th>BUCode</th><th>Level</th><th>Địa chỉ</th><th>Email / ĐT</th><th>Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var x in items)
+        {
+            <tr>
+                <td class="fw-bold"><code>@x.GovTaxId</code></td>
+                <td>@x.GovTaxName</td>
+                <td>@(x.ProvinceCode ?? "—")</td>
+                <td>@(x.DistrictCode ?? "—")</td>
+                <td>@(x.GovTaxIdParent ?? "—")</td>
+                <td>@(x.GovTaxIdBuCode ?? "—")</td>
+                <td>@(x.GovTaxIdLevel ?? x.Level ?? "—")</td>
+                <td>@(x.Address ?? "—")</td>
+                <td>@(x.ContactEmail ?? "—") @(string.IsNullOrEmpty(x.ContactPhone) ? "" : "/ " + x.ContactPhone)</td>
+                <td><span class="badge bg-@(x.FlagActive ? "success" : "secondary")">@(x.FlagActive ? "Hoạt động" : "Ngừng")</span></td>
+            </tr>
+        }
+        @if (items.Count == 0) { <tr><td colspan="10" class="text-center text-muted py-3">Không có cơ quan thuế phù hợp.</td></tr> }
+        </tbody>
+    </table>
+</div></div>

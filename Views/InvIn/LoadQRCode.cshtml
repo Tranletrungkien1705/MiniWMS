@@ -1,0 +1,96 @@
+@model StockDoc?
+@{
+    ViewData["Title"] = Model != null ? $"Nạp QR nhập kho — {Model.Code}" : "Nạp hàng loạt mã QR nhập kho";
+    var allDocs = ViewBag.AllDocs as List<StockDoc> ?? [];
+    var products = ViewBag.Products as List<PhuTungSerPackRow> ?? [];
+    var rows = ViewBag.Rows as List<InvInQr> ?? [];
+    string keyword = ViewBag.Keyword ?? "";
+    var isPending = Model != null && Model.Status == DocStatus.Draft;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Nạp hàng loạt mã xác thực QR nhập kho (port 1:1 LoadQRCode.cshtml — InvF_InventoryInQR)</h1>
+        <div class="small text-muted">
+            @if (Model != null)
+            {
+                <span>Phiếu nhập: <b>@Model.Code</b> · Trạng thái: <span class="badge bg-@(isPending ? "warning text-dark" : "success")">@Model.SkycicStatus</span> · Tổng QR: <b>@rows.Count</b></span>
+            }
+            else { <span>Chưa có phiếu nhập kho nào.</span> }
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selQrLoadDoc" class="form-select form-select-sm" style="width:220px">
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(Model != null && d.Id == Model.Id)">@d.Code (@d.SkycicStatus)</option> }
+        </select>
+        @if (Model != null) { <a href="/InvIn/AuthenticationInformation/@Model.Id" class="btn btn-outline-secondary btn-sm">Xác thực QR</a> }
+    </div>
+</div>
+
+@if (isPending)
+{
+<div class="card mb-3"><div class="card-body">
+    <h6 class="fw-bold mb-2">Nạp danh sách mã QR đa dòng (tách biến cục bộ từng dòng, không rò LOT/SHIFT/KCS)</h6>
+    <form method="post" action="/InvIn/BatchLoadQRCode" class="row g-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="docId" value="@Model!.Id" />
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Hàng hóa mặc định (khi dòng không ghi ProductCodeUser)</label>
+            <select name="defaultProductId" class="form-select form-select-sm">
+                @foreach (var p in products) { <option value="@p.ProductId">@p.ProductCodeUser — @p.ProductName</option> }
+            </select>
+        </div>
+        <div class="col-md-8">
+            <label class="form-label small mb-1">Dữ liệu QR (mỗi dòng <code>ProductCodeUser=PT-LOC-DAU;QRCode=QR01;BoxNo=B1;CanNo=C1;LOT=L1;SHIFT=CA1;KCS=K1</code>)</label>
+            <textarea name="rawText" rows="3" class="form-control form-control-sm font-monospace" required placeholder="QRCode=QR-LOAD-01;BoxNo=B1;LOT=LOT01;SHIFT=CA1;KCS=KCS1&#10;QRCode=QR-LOAD-02;BoxNo=B2"></textarea>
+        </div>
+        <div class="col-12 text-end"><button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-qr-code me-1"></i>Nạp QR hàng loạt</button></div>
+    </form>
+</div></div>
+}
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/InvIn/LoadQRCode" class="row g-2 align-items-end">
+        @if (Model != null) { <input type="hidden" name="id" value="@Model.Id" /> }
+        <div class="col-md-10"><label class="form-label small mb-1">Lọc mã QR / BoxNo / CanNo / Lô (LIKE)</label><input name="keyword" value="@keyword" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>STT</th><th>Mã hàng hóa</th><th>Tên hàng hóa</th><th>Mã xác thực (QRCode)</th>
+                <th>Mã hộp (BoxNo)</th><th>Mã thùng (CanNo)</th><th>Lô sản xuất (ProductLotNo)</th><th>Ca SX (ShiftInCode)</th><th>KCS (UserKCS)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @for (int idx = 0; idx < rows.Count; idx++)
+        {
+            var item = rows[idx];
+            <tr>
+                <td class="text-center">@(idx + 1)</td>
+                <td><code>@(item.Product?.ProductCodeUser ?? item.Product?.Code ?? "")</code></td>
+                <td>@(item.Product?.Name ?? "")</td>
+                <td class="fw-bold">@item.QrCode</td>
+                <td>@(item.BoxNo ?? "—")</td>
+                <td>@(item.CanNo ?? "—")</td>
+                <td>@(item.ProductLotNo ?? "—")</td>
+                <td>@(item.ShiftInCode ?? "—")</td>
+                <td>@(item.UserKcs ?? "—")</td>
+            </tr>
+        }
+        @if (rows.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-3">Chưa có mã QR nào cho phiếu nhập này.</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selQrLoadDoc');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvIn/LoadQRCode/' + sel.value; });
+});
+</script>
+}

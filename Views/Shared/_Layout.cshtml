@@ -49,6 +49,7 @@
             <a class="nav-link" href="/InvIn/Serial"><i class="bi bi-upc-scan"></i> Serial nhập kho</a>
             <a class="nav-link" href="/InvIn/QrCode"><i class="bi bi-qr-code"></i> QR nhập kho</a>
             <a class="nav-link" href="/InvIn/AuthenticationInformation"><i class="bi bi-shield-check"></i> Xác thực QR nhập</a>
+            <a class="nav-link" href="/InvIn/LoadQRCode"><i class="bi bi-qr-code-scan"></i> Nạp QR nhập kho</a>
             <a class="nav-link" href="/InvIn/ShowPopupInvF_InventoryIn_UpdBusinessGroupCode"><i class="bi bi-building-gear"></i> Cập nhật CN Nhập</a>
             <a class="nav-link @(Nav("InvInFg"))" href="/InvInFg/Detail"><i class="bi bi-box-seam"></i> Chi tiết nhập TP (FG)</a>
             <a class="nav-link @(Nav("InvOut"))" href="/InvOut"><i class="bi bi-list-ul"></i> DS Xuất kho</a>
@@ -68,6 +69,7 @@
             <a class="nav-link" href="/InvReturnSup/Combo"><i class="bi bi-diagram-3"></i> Combo trả NCC</a>
             <a class="nav-link @(Nav("InvCusReturn"))" href="/InvCusReturn"><i class="bi bi-list-ul"></i> DS KH trả hàng</a>
             <a class="nav-link" href="/InvCusReturn/Details"><i class="bi bi-arrow-return-right"></i> CT KH trả hàng</a>
+            <a class="nav-link" href="/InvCusReturn/LoadProduct"><i class="bi bi-box-arrow-in-left"></i> Nạp SP KH trả</a>
             <a class="nav-link" href="/InvCusReturn/ProductInformation"><i class="bi bi-upc"></i> Lô/Serial KH trả</a>
             <a class="nav-link" href="/InvCusReturn/ShowPopupCustomer"><i class="bi bi-person-check"></i> Popup KH trả hàng</a>
             <a class="nav-link @(Nav("InvAudit"))" href="/InvAudit/Audit"><i class="bi bi-list-check"></i> DS Kiểm kê kho</a>
@@ -92,7 +94,16 @@
             <a class="nav-link @(Nav("MstBrand"))" href="/MstBrand/BindDataMstBrand"><i class="bi bi-tags"></i> Nhãn hiệu (Brand)</a>
             <a class="nav-link @(Nav("Customer"))" href="/Customer"><i class="bi bi-people"></i> Khách hàng / NCC</a>
             <a class="nav-link @(Nav("ModalCommon"))" href="/ModalCommon/Customer"><i class="bi bi-window"></i> Modal KH dùng chung</a>
+            <a class="nav-link @(Nav("LoadData"))" href="/LoadData/LoadMst_PhuTung_SerPack"><i class="bi bi-wrench"></i> Phụ tùng SerPack</a>
+            <a class="nav-link" href="/LoadData/LoadMst_Province"><i class="bi bi-map"></i> Tỉnh / Thành phố</a>
+            <a class="nav-link" href="/LoadData/LoadMst_Ward"><i class="bi bi-geo-alt-fill"></i> Phường / Xã</a>
+            <a class="nav-link" href="/LoadData/LoadMst_GovTaxID"><i class="bi bi-bank"></i> Cơ quan thuế</a>
+            <a class="nav-link @(Nav("AdminBase"))" href="/AdminBase/LoadMst_GovTaxIDInSolution"><i class="bi bi-bank2"></i> CQT trong Solution</a>
+            <a class="nav-link" href="/LoadData/LoadMst_NNT"><i class="bi bi-building-check"></i> NNT theo Network</a>
             <div class="nav-section">Hệ thống</div>
+            <a class="nav-link @(Nav("SysGroup"))" href="/SysGroup/GetSysObject"><i class="bi bi-shield-lock"></i> Phân quyền Menu nhóm</a>
+            <a class="nav-link" href="/SysGroup/GetSysUser"><i class="bi bi-person-badge"></i> Gán ND vào nhóm</a>
+            <a class="nav-link @(Nav("MstUserMapInventory"))" href="/MstUserMapInventory/GetUserMapInventory"><i class="bi bi-key-fill"></i> Phân quyền kho</a>
             <a class="nav-link @(Nav("MapUserInNotifyType"))" href="/MapUserInNotifyType/BindDataMap_UserInNotifyType"><i class="bi bi-bell"></i> Phân quyền thông báo</a>
             <a class="nav-link @(Nav("SysUser"))" href="/SysUser/ChangePassword"><i class="bi bi-key"></i> Đổi mật khẩu</a>
             <a class="nav-link @(Nav("Account"))" href="/Account/Create"><i class="bi bi-person-plus"></i> Đăng ký tài khoản</a>

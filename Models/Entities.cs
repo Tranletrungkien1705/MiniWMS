@@ -355,6 +355,7 @@ public class InvCusReturnLine : IOrgOwned
     public string? Remark { get; set; }                          // Remark: Ghi chú dòng
     public bool FlagLot { get; set; }                            // mp_FlagLot: Cờ quản lý lô
     public bool FlagSerial { get; set; }                         // mp_FlagSerial: Cờ quản lý serial
+    public bool FlagCombo { get; set; }                          // FlagCombo: Cờ sản phẩm Combo (ProductType == COMBO)
     public string? LotNo { get; set; }                           // ProductLotNo: Số lô trả lại
     public string? SerialNo { get; set; }                        // SerialNo: Số serial trả lại
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
@@ -1452,4 +1453,164 @@ public class InvInFgSerial : IOrgOwned
 
     public InvInFg InFg { get; set; } = null!;
     public Product? Product { get; set; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAVE 8 ENTITIES — PORT 1:1 2020.3.SKYCIC.INVENTORY
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// <summary>
+/// Cơ quan thuế / Chi cục thuế — port 1:1 <c>Mst_GovTaxID</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_GovTaxID.cs, LoadMst_GovTaxID.cshtml &amp; LoadMst_GovTaxIDInSolution.cshtml).
+/// </summary>
+public class MstGovTaxId : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string GovTaxId { get; set; } = "";                   // GovTaxID: Mã cơ quan thuế
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string? GovTaxIdParent { get; set; }                  // GovTaxIDParent: Mã CQT cấp trên
+    public string? GovTaxIdBuCode { get; set; }                  // GovTaxIDBUCode: Mã BU cơ quan thuế
+    public string? GovTaxIdBuPattern { get; set; }               // GovTaxIDBUPattern: Pattern phân cấp CQT
+    public string? ProvinceCode { get; set; }                    // ProvinceCode: Mã tỉnh / thành phố
+    public string? DistrictCode { get; set; }                    // DistrictCode: Mã quận / huyện
+    public string? GovTaxIdLevel { get; set; }                   // GovTaxIDLevel: Cấp cơ quan thuế
+    public string GovTaxName { get; set; } = "";                 // GovTaxName: Tên cơ quan thuế
+    public string? Level { get; set; }                           // Level: Cấp hành chính
+    public string? Address { get; set; }                         // Address: Địa chỉ cơ quan thuế
+    public string? ContactEmail { get; set; }                    // ContactEmail: Email liên hệ
+    public string? ContactPhone { get; set; }                    // ContactPhone: Điện thoại liên hệ
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Danh mục Tỉnh / Thành phố — port 1:1 <c>Mst_Province</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_Province.cs &amp; LoadData/LoadMst_Province.cshtml).
+/// </summary>
+public class MstProvince : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string ProvinceCode { get; set; } = "";               // ProvinceCode: Mã tỉnh / thành phố
+    public string ProvinceName { get; set; } = "";               // ProvinceName: Tên tỉnh / thành phố
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Danh mục Quận / Huyện — port 1:1 <c>Mst_District</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_District.cs, phục vụ ràng buộc FK Tỉnh/Huyện cho Mst_Ward).
+/// </summary>
+public class MstDistrict : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string DistrictCode { get; set; } = "";               // DistrictCode: Mã quận / huyện
+    public string ProvinceCode { get; set; } = "";               // ProvinceCode: Mã tỉnh / thành phố (FK)
+    public string DistrictName { get; set; } = "";               // DistrictName: Tên quận / huyện
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Danh mục Phường / Xã — port 1:1 <c>Mst_Ward</c>
+/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_Ward.cs &amp; LoadData/LoadMst_Ward.cshtml).
+/// </summary>
+public class MstWard : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string WardCode { get; set; } = "";                   // WardCode: Mã phường / xã
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string ProvinceCode { get; set; } = "";               // ProvinceCode: Mã tỉnh / thành phố (FK)
+    public string DistrictCode { get; set; } = "";               // DistrictCode: Mã quận / huyện (FK)
+    public string WardName { get; set; } = "";                   // WardName: Tên phường / xã
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Nhóm người dùng hệ thống — port 1:1 <c>Sys_Group</c>
+/// (idn.Skycic.Inventory.Common/Models/Sys_Group.cs).
+/// </summary>
+public class SysGroup : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string GroupCode { get; set; } = "";                  // GroupCode: Mã nhóm người dùng
+    public string GroupName { get; set; } = "";                  // GroupName: Tên nhóm người dùng
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Đối tượng phân quyền (Menu / Button / Function) — port 1:1 <c>Sys_Object</c>
+/// (idn.Skycic.Inventory.Common/Models/Sys_Object.cs &amp; Sys_Group/GetSysObject.cshtml).
+/// </summary>
+public class SysObject : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string ObjectCode { get; set; } = "";                 // ObjectCode: Mã module / nút / chức năng
+    public string ObjectName { get; set; } = "";                 // ObjectName: Mô tả đối tượng
+    public string? ServiceCode { get; set; }                     // ServiceCode: Mã dịch vụ
+    public string ObjectType { get; set; } = "MENU";             // ObjectType: MENU / BUTTON / FUNC
+    public bool FlagExecModal { get; set; }                      // FlagExecModal: Cờ thực thi qua modal
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hoạt động
+    public string? ParentMenuCode { get; set; }                  // Mã MENU cha (nếu là FUNC) phục vụ recompute MENU+BUTTON+FUNC
+    public string? FunctionCodesCsv { get; set; }                // Danh sách FUNC đi kèm khi gán MENU (SysObjectSetting)
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Quyền truy cập module của nhóm người dùng — port 1:1 <c>Sys_Access</c>
+/// (idn.Skycic.Inventory.Common/Models/Sys_Access.cs &amp; Sys_Group/GetSysObject.cshtml).
+/// </summary>
+public class SysAccess : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string GroupCode { get; set; } = "";                  // GroupCode: Mã nhóm người dùng
+    public string ObjectCode { get; set; } = "";                 // ObjectCode: Mã đối tượng (MENU / BUTTON / FUNC)
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Phân nhóm người dùng — port 1:1 <c>Sys_UserInGroup</c>
+/// (idn.Skycic.Inventory.Common/Models/Sys_UserInGroup.cs &amp; Sys_Group/GetSysUser.cshtml).
+/// </summary>
+public class SysUserInGroup : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string GroupCode { get; set; } = "";                  // GroupCode: Mã nhóm người dùng
+    public string UserCode { get; set; } = "";                   // UserCode: Mã người dùng
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Phân quyền kho cho người dùng — port 1:1 <c>Mst_UserMapInventory</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_UserMapInventory.cs &amp; Mst_UserMapInventory/GetUserMapInventory.cshtml).
+/// </summary>
+public class MstUserMapInventory : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID nội bộ
+    public string? OrgIdRef { get; set; }                        // OrgID: Mã OrgID trên Skycic
+    public string UserCode { get; set; } = "";                   // UserCode: Mã người dùng
+    public string InvCode { get; set; } = "";                    // InvCode: Mã kho (Warehouse.Code)
+    public string? Remark { get; set; }                          // Remark: Ghi chú phân quyền
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
 }

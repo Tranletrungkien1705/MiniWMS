@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Danh mục Tỉnh / Thành phố";
+    var items = ViewBag.Items as List<MstProvince> ?? [];
+    string provinceCode = ViewBag.ProvinceCode ?? "";
+    string keyword = ViewBag.Keyword ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Danh mục Tỉnh / Thành phố (port 1:1 LoadMst_Province.cshtml — Mst_Province)</h1>
+        <div class="small text-muted">Dropdown &amp; danh mục Tỉnh/Thành phố (5 cột: ProvinceCode, ProvinceName, FlagActive, LogLUDTimeUTC, LogLUBy).</div>
+    </div>
+    <a href="/LoadData/LoadMst_Ward" class="btn btn-outline-secondary btn-sm">Quản lý Phường / Xã</a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/LoadData/LoadMst_Province" class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">ProvinceCode đang chọn</label><input name="provinceCode" value="@provinceCode" class="form-control form-control-sm" placeholder="HN" /></div>
+        <div class="col-md-6"><label class="form-label small mb-1">Từ khóa (LIKE)</label><input name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="Hà Nội, HCM..." /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+    <label class="form-label small fw-semibold mb-1">Dropdown chuẩn <code>LoadMst_Province</code></label>
+    <select id="ddlProvince" class="form-select form-select-sm">
+        <optgroup label="">
+            <option value=""></option>
+            @foreach (var item in items)
+            {
+                <option value="@item.ProvinceCode" data-desc="@item.ProvinceName" selected="@(item.ProvinceCode == provinceCode)">@item.ProvinceName (@item.ProvinceCode)</option>
+            }
+        </optgroup>
+        <option value="ADDDATA">+ Thêm dữ liệu</option>
+    </select>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+    <h6 class="fw-bold mb-2">Thêm mới Tỉnh / Thành phố</h6>
+    <form method="post" action="/LoadData/SaveMst_Province" class="row g-2 align-items-end">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="isNew" value="true" />
+        <div class="col-md-3"><label class="form-label small mb-1">Mã Tỉnh *</label><input name="ProvinceCode" class="form-control form-control-sm" required /></div>
+        <div class="col-md-7"><label class="form-label small mb-1">Tên Tỉnh / Thành phố *</label><input name="ProvinceName" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-success btn-sm w-100">Lưu Tỉnh</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light"><tr><th>ProvinceCode</th><th>ProvinceName</th><th>FlagActive</th><th>LogLUDTimeUTC</th><th>LogLUBy</th></tr></thead>
+        <tbody>
+        @foreach (var x in items)
+        {
+            <tr>
+                <td class="fw-bold"><code>@x.ProvinceCode</code></td>
+                <td>@x.ProvinceName</td>
+                <td><span class="badge bg-@(x.FlagActive ? "success" : "secondary")">@(x.FlagActive ? "Hoạt động" : "Ngừng")</span></td>
+                <td>@(x.LogLuAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td>@(x.LogLuBy ?? "—")</td>
+            </tr>
+        }
+        @if (items.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-3">Không có tỉnh/thành nào.</td></tr> }
+        </tbody>
+    </table>
+</div></div>

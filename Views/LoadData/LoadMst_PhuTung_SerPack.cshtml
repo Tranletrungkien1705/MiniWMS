@@ -1,0 +1,143 @@
+@model PagedResult<PhuTungSerPackRow>
+@{
+    ViewData["Title"] = "Chọn phụ tùng dịch vụ (SerPack)";
+    string keyword = ViewBag.Keyword ?? "";
+    int pageSize = ViewBag.PageSize ?? 10;
+    string BuildPageUrl(int p)
+    {
+        var qs = new List<string> { $"page={p}", $"pageSize={pageSize}" };
+        if (!string.IsNullOrWhiteSpace(keyword)) qs.Add($"keyword={Uri.EscapeDataString(keyword)}");
+        return "/LoadData/LoadMst_PhuTung_SerPack?" + string.Join("&", qs);
+    }
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Popup chọn phụ tùng thay thế SerPack (port 1:1 LoadMst_PhuTung_SerPack.cshtml — Mst_Product)</h1>
+        <div class="small text-muted">Lọc hàng hóa bán được (<code>FlagSell=1, FlagActive=1, FlagFG=0, ProductType=PRODUCT</code>) kèm tồn kho <code>QtyTotalOK</code>.</div>
+    </div>
+    <a href="/Product" class="btn btn-outline-secondary btn-sm">Danh mục hàng hóa</a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/LoadData/LoadMst_PhuTung_SerPack" class="row g-2 align-items-end">
+        <div class="col-md-7">
+            <label class="form-label small mb-1">Mã / Tên phụ tùng / Loại xe (LIKE)</label>
+            <input name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="PT-LOC-DAU, Lọc dầu..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Số dòng / trang</label>
+            <select name="pageSize" class="form-select form-select-sm">
+                <option value="5" selected="@(pageSize == 5)">5</option>
+                <option value="10" selected="@(pageSize == 10)">10</option>
+                <option value="20" selected="@(pageSize == 20)">20</option>
+                <option value="50" selected="@(pageSize == 50)">50</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Tìm phụ tùng</button></div>
+    </form>
+</div></div>
+
+<div class="card mb-3"><div class="card-body table-responsive">
+    <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+        <span>Tổng: <b>@Model.TotalCount</b> phụ tùng · Trang <b>@Model.Page/@Math.Max(1, Model.PageCount)</b></span>
+        <button type="button" id="btnPickPhuTung" class="btn btn-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Chọn phụ tùng</button>
+    </div>
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width:42px"><input type="checkbox" id="chkAllPhuTung" class="form-check-input" /></th>
+                <th>Phụ tùng thay thế / Mã PT</th>
+                <th class="text-end">Đơn giá (UPSell) / %VAT</th>
+                <th class="text-center">Tồn kho (QtyTotalOK) / ĐVT</th>
+                <th>Loại xe / Ghi chú (Remark)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input chk-phutung"
+                           data-code="@item.ProductCodeUser" data-name="@item.ProductName"
+                           data-price="@item.UpSell" data-vat="@item.VatRate"
+                           data-qty="@item.QtyTotalOk" data-uom="@item.UnitCode" />
+                </td>
+                <td>
+                    <div class="fw-semibold">@item.ProductName</div>
+                    <code class="text-muted">@item.ProductCodeUser</code>
+                </td>
+                <td class="text-end">
+                    <div class="fw-bold">@item.UpSell.ToString("N0")</div>
+                    <div class="text-muted">VAT @item.VatRate.ToString("0.##")%</div>
+                </td>
+                <td class="text-center">
+                    <div class="fw-bold text-@(item.QtyTotalOk > 0 ? "success" : "danger")">@item.QtyTotalOk.ToString("0.##")</div>
+                    <div class="text-muted">@item.UnitCode</div>
+                </td>
+                <td>@(item.Remark ?? item.ProductGrpCode ?? "—")</td>
+            </tr>
+        }
+        @if (Model.Items.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-3">Không có phụ tùng phù hợp.</td></tr> }
+        </tbody>
+    </table>
+    @if (Model.PageCount > 1)
+    {
+        <nav class="mt-3"><ul class="pagination pagination-sm mb-0">
+            @for (int p = 1; p <= Model.PageCount; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@BuildPageUrl(p)">@p</a></li>
+            }
+        </ul></nav>
+    }
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <h6 class="fw-bold mb-2">Phụ tùng đã chọn (<span id="lblPhuTungCount">0</span>)</h6>
+    <table class="table table-bordered table-sm mb-0 small">
+        <thead class="table-light"><tr><th>Mã PT</th><th>Tên phụ tùng</th><th class="text-end">Đơn giá</th><th class="text-end">VAT (%)</th><th class="text-end">Tồn OK</th><th>ĐVT</th></tr></thead>
+        <tbody id="tbodyPickedPhuTung"></tbody>
+    </table>
+</div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var all = document.getElementById('chkAllPhuTung');
+    if (all) {
+        all.addEventListener('change', function () {
+            document.querySelectorAll('.chk-phutung').forEach(function (c) { c.checked = all.checked; });
+        });
+    }
+    var btn = document.getElementById('btnPickPhuTung');
+    var tbody = document.getElementById('tbodyPickedPhuTung');
+    var lbl = document.getElementById('lblPhuTungCount');
+    if (btn && tbody && lbl) {
+        btn.addEventListener('click', function () {
+            tbody.innerHTML = '';
+            var count = 0;
+            document.querySelectorAll('.chk-phutung:checked').forEach(function (c) {
+                var tr = document.createElement('tr');
+                var cols = [
+                    c.getAttribute('data-code') || '',
+                    c.getAttribute('data-name') || '',
+                    c.getAttribute('data-price') || '0',
+                    c.getAttribute('data-vat') || '0',
+                    c.getAttribute('data-qty') || '0',
+                    c.getAttribute('data-uom') || ''
+                ];
+                cols.forEach(function (val, idx) {
+                    var td = document.createElement('td');
+                    if (idx >= 2 && idx <= 4) td.className = 'text-end';
+                    td.textContent = val;
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+                count++;
+            });
+            lbl.textContent = String(count);
+        });
+    }
+});
+</script>
+}

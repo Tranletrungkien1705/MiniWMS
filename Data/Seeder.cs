@@ -1067,6 +1067,131 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+
+        // ── Wave 8 Seed Data (11 màn LoadData, AdminBase, CusReturn/LoadProduct, InvIn/LoadQRCode, Sys_Group, Mst_UserMapInventory) ──
+        if (!await db.MstProvinces.AnyAsync())
+        {
+            db.MstProvinces.AddRange(
+                new MstProvince { ProvinceCode = "HN", ProvinceName = "Thành phố Hà Nội", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstProvince { ProvinceCode = "HCM", ProvinceName = "Thành phố Hồ Chí Minh", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstProvince { ProvinceCode = "NB", ProvinceName = "Tỉnh Ninh Bình", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstProvince { ProvinceCode = "DN", ProvinceName = "Thành phố Đà Nẵng", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstDistricts.AnyAsync())
+        {
+            db.MstDistricts.AddRange(
+                new MstDistrict { DistrictCode = "CG", ProvinceCode = "HN", DistrictName = "Quận Cầu Giấy", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstDistrict { DistrictCode = "HK", ProvinceCode = "HN", DistrictName = "Quận Hoàn Kiếm", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstDistrict { DistrictCode = "Q1", ProvinceCode = "HCM", DistrictName = "Quận 1", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstDistrict { DistrictCode = "Q12", ProvinceCode = "HCM", DistrictName = "Quận 12", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstDistrict { DistrictCode = "TB", ProvinceCode = "HCM", DistrictName = "Quận Tân Bình", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstDistrict { DistrictCode = "GV", ProvinceCode = "NB", DistrictName = "Huyện Gia Viễn", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstWards.AnyAsync())
+        {
+            db.MstWards.AddRange(
+                new MstWard { WardCode = "P-DVH", NetworkId = "NET-MINIWMS-01", ProvinceCode = "HN", DistrictCode = "CG", WardName = "Phường Dịch Vọng Hậu", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstWard { WardCode = "P-NT", NetworkId = "NET-MINIWMS-01", ProvinceCode = "HN", DistrictCode = "CG", WardName = "Phường Nghĩa Tân", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstWard { WardCode = "P-HT", NetworkId = "NET-MINIWMS-01", ProvinceCode = "HN", DistrictCode = "HK", WardName = "Phường Hàng Trống", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstWard { WardCode = "P-BN", NetworkId = "NET-MINIWMS-01", ProvinceCode = "HCM", DistrictCode = "Q1", WardName = "Phường Bến Nghé", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstWard { WardCode = "P-13", NetworkId = "NET-MINIWMS-01", ProvinceCode = "HCM", DistrictCode = "TB", WardName = "Phường 13", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstWard { WardCode = "X-GK", NetworkId = "NET-MINIWMS-01", ProvinceCode = "NB", DistrictCode = "GV", WardName = "Xã Gia Tiến", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstGovTaxIds.AnyAsync())
+        {
+            db.MstGovTaxIds.AddRange(
+                new MstGovTaxId { GovTaxId = "1010500", NetworkId = "NET-MINIWMS-01", GovTaxIdParent = "1010000", GovTaxIdBuCode = "1010500", GovTaxIdBuPattern = "1010000.1010500", ProvinceCode = "HN", DistrictCode = "CG", GovTaxIdLevel = "2", GovTaxName = "Chi cục Thuế quận Cầu Giấy", Level = "DISTRICT", Address = "68 Nguyễn Phong Sắc, Cầu Giấy, Hà Nội", ContactEmail = "cct.caugiay@gdt.gov.vn", ContactPhone = "02437910001", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstGovTaxId { GovTaxId = "1010100", NetworkId = "NET-MINIWMS-01", GovTaxIdParent = "1010000", GovTaxIdBuCode = "1010100", GovTaxIdBuPattern = "1010000.1010100", ProvinceCode = "HN", DistrictCode = "HK", GovTaxIdLevel = "2", GovTaxName = "Chi cục Thuế quận Hoàn Kiếm", Level = "DISTRICT", Address = "885 Hồng Hà, Hoàn Kiếm, Hà Nội", ContactEmail = "cct.hoankiem@gdt.gov.vn", ContactPhone = "02438250002", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstGovTaxId { GovTaxId = "7010100", NetworkId = "NET-MINIWMS-01", GovTaxIdParent = "7010000", GovTaxIdBuCode = "7010100", GovTaxIdBuPattern = "7010000.7010100", ProvinceCode = "HCM", DistrictCode = "Q1", GovTaxIdLevel = "2", GovTaxName = "Chi cục Thuế quận 1", Level = "DISTRICT", Address = "8 Nguyễn Văn Thủ, Quận 1, TP.HCM", ContactEmail = "cct.q1@gdt.gov.vn", ContactPhone = "02838220003", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstGovTaxId { GovTaxId = "7011300", NetworkId = "NET-MINIWMS-01", GovTaxIdParent = "7010000", GovTaxIdBuCode = "7011300", GovTaxIdBuPattern = "7010000.7011300", ProvinceCode = "HCM", DistrictCode = "TB", GovTaxIdLevel = "2", GovTaxName = "Chi cục Thuế quận Tân Bình", Level = "DISTRICT", Address = "450 Trường Chinh, Tân Bình, TP.HCM", ContactEmail = "cct.tanbinh@gdt.gov.vn", ContactPhone = "02838420004", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstGovTaxId { GovTaxId = "3700500", NetworkId = "NET-MINIWMS-01", GovTaxIdParent = "3700000", GovTaxIdBuCode = "3700500", GovTaxIdBuPattern = "3700000.3700500", ProvinceCode = "NB", DistrictCode = "GV", GovTaxIdLevel = "2", GovTaxName = "Chi cục Thuế khu vực Gia Viễn - Nho Quan", Level = "DISTRICT", Address = "TT Me, Gia Viễn, Ninh Bình", ContactEmail = "cct.giavien@gdt.gov.vn", ContactPhone = "02293868005", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysGroups.AnyAsync())
+        {
+            db.SysGroups.AddRange(
+                new SysGroup { GroupCode = "GRP-ADMIN", GroupName = "Nhóm Quản trị hệ thống", Mst = "0100100100", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysGroup { GroupCode = "GRP-KHO", GroupName = "Nhóm Thủ kho & Điều phối", Mst = "0100100100", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysObjects.AnyAsync())
+        {
+            db.SysObjects.AddRange(
+                new SysObject { ObjectCode = "MENU_INV_IN", ObjectName = "Quản lý phiếu nhập kho", ServiceCode = "INV", ObjectType = "MENU", FlagExecModal = false, FlagActive = true, FunctionCodesCsv = "FUNC_INV_IN_GET,FUNC_INV_IN_SAVE,FUNC_INV_IN_APPR", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "MENU_INV_OUT", ObjectName = "Quản lý phiếu xuất kho", ServiceCode = "INV", ObjectType = "MENU", FlagExecModal = false, FlagActive = true, FunctionCodesCsv = "FUNC_INV_OUT_GET,FUNC_INV_OUT_SAVE,FUNC_INV_OUT_APPR", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "MENU_SYS_GROUP", ObjectName = "Quản trị nhóm người dùng", ServiceCode = "SYS", ObjectType = "MENU", FlagExecModal = false, FlagActive = true, FunctionCodesCsv = "FUNC_SYS_GROUP_GET,FUNC_SYS_GROUP_SAVE", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "MENU_MST_PRODUCT", ObjectName = "Danh mục hàng hóa / phụ tùng", ServiceCode = "MST", ObjectType = "MENU", FlagExecModal = false, FlagActive = true, FunctionCodesCsv = "FUNC_MST_PRODUCT_GET", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "BTN_NHAP_KHO_DUYET", ObjectName = "Nút duyệt phiếu nhập kho", ServiceCode = "INV", ObjectType = "BUTTON", FlagExecModal = true, FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "BTN_XUAT_KHO_DUYET", ObjectName = "Nút duyệt phiếu xuất kho", ServiceCode = "INV", ObjectType = "BUTTON", FlagExecModal = true, FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "BTN_NHOM_ND_GAN_ND_CAP_NHAT", ObjectName = "Nút gán người dùng vào nhóm", ServiceCode = "SYS", ObjectType = "BUTTON", FlagExecModal = true, FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "BTN_PHAN_QUYEN_KHO_GAN_NGUOI_DUNG", ObjectName = "Nút phân quyền kho người dùng", ServiceCode = "MST", ObjectType = "BUTTON", FlagExecModal = true, FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                // FUNC objects (ẩn trên UI GetSysObject khi lọc ObjectType != "FUNC", tự động mở rộng khi lưu MENU)
+                new SysObject { ObjectCode = "FUNC_INV_IN_GET", ObjectName = "API Xem phiếu nhập", ServiceCode = "INV", ObjectType = "FUNC", ParentMenuCode = "MENU_INV_IN", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_INV_IN_SAVE", ObjectName = "API Lưu phiếu nhập", ServiceCode = "INV", ObjectType = "FUNC", ParentMenuCode = "MENU_INV_IN", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_INV_IN_APPR", ObjectName = "API Duyệt phiếu nhập", ServiceCode = "INV", ObjectType = "FUNC", ParentMenuCode = "MENU_INV_IN", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_INV_OUT_GET", ObjectName = "API Xem phiếu xuất", ServiceCode = "INV", ObjectType = "FUNC", ParentMenuCode = "MENU_INV_OUT", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_INV_OUT_SAVE", ObjectName = "API Lưu phiếu xuất", ServiceCode = "INV", ObjectType = "FUNC", ParentMenuCode = "MENU_INV_OUT", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_INV_OUT_APPR", ObjectName = "API Duyệt phiếu xuất", ServiceCode = "INV", ObjectType = "FUNC", ParentMenuCode = "MENU_INV_OUT", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_SYS_GROUP_GET", ObjectName = "API Xem nhóm ND", ServiceCode = "SYS", ObjectType = "FUNC", ParentMenuCode = "MENU_SYS_GROUP", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_SYS_GROUP_SAVE", ObjectName = "API Lưu nhóm ND", ServiceCode = "SYS", ObjectType = "FUNC", ParentMenuCode = "MENU_SYS_GROUP", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysObject { ObjectCode = "FUNC_MST_PRODUCT_GET", ObjectName = "API Tra cứu hàng hóa", ServiceCode = "MST", ObjectType = "FUNC", ParentMenuCode = "MENU_MST_PRODUCT", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysUserInGroups.AnyAsync())
+        {
+            db.SysUserInGroups.AddRange(
+                new SysUserInGroup { GroupCode = "GRP-ADMIN", UserCode = "kien.nguyen@hyundai.vn", Mst = "0100100100", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysUserInGroup { GroupCode = "GRP-KHO", UserCode = "lan.tran@hyundai.vn", Mst = "0100100100", LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysAccesses.AnyAsync())
+        {
+            var adminCodes = new[]
+            {
+                "MENU_INV_IN", "FUNC_INV_IN_GET", "FUNC_INV_IN_SAVE", "FUNC_INV_IN_APPR",
+                "MENU_INV_OUT", "FUNC_INV_OUT_GET", "FUNC_INV_OUT_SAVE", "FUNC_INV_OUT_APPR",
+                "MENU_SYS_GROUP", "FUNC_SYS_GROUP_GET", "FUNC_SYS_GROUP_SAVE",
+                "MENU_MST_PRODUCT", "FUNC_MST_PRODUCT_GET",
+                "BTN_NHAP_KHO_DUYET", "BTN_XUAT_KHO_DUYET", "BTN_NHOM_ND_GAN_ND_CAP_NHAT", "BTN_PHAN_QUYEN_KHO_GAN_NGUOI_DUNG"
+            };
+            db.SysAccesses.AddRange(adminCodes.Select(c => new SysAccess { GroupCode = "GRP-ADMIN", ObjectCode = c, LogLuAt = DateTime.Now, LogLuBy = "seed" }));
+            db.SysAccesses.AddRange(new[]
+            {
+                new SysAccess { GroupCode = "GRP-KHO", ObjectCode = "MENU_INV_IN", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysAccess { GroupCode = "GRP-KHO", ObjectCode = "FUNC_INV_IN_GET", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysAccess { GroupCode = "GRP-KHO", ObjectCode = "FUNC_INV_IN_SAVE", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysAccess { GroupCode = "GRP-KHO", ObjectCode = "FUNC_INV_IN_APPR", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new SysAccess { GroupCode = "GRP-KHO", ObjectCode = "BTN_NHAP_KHO_DUYET", LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstUserMapInventories.AnyAsync())
+        {
+            db.MstUserMapInventories.AddRange(
+                new MstUserMapInventory { OrgIdRef = "ORG-HTV-01", UserCode = "kien.nguyen@hyundai.vn", InvCode = "KHO-HN", Remark = "Quản lý toàn quyền kho HN", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstUserMapInventory { OrgIdRef = "ORG-HTV-01", UserCode = "lan.tran@hyundai.vn", InvCode = "KHO-HN", Remark = "Thủ kho chính HN", LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstUserMapInventory { OrgIdRef = "ORG-HTV-01", UserCode = "kien.nguyen@hyundai.vn", InvCode = "KHO-HCM", Remark = "Giám sát kho HCM", LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>
@@ -1942,7 +2067,119 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE INDEX IF NOT EXISTS ""IX_InvInFgSerials_InFgId"" ON ""InvInFgSerials"" (""InFgId"")"
+            @"CREATE INDEX IF NOT EXISTS ""IX_InvInFgSerials_InFgId"" ON ""InvInFgSerials"" (""InFgId"")",
+            // ── Wave 8 SQLite Tables ──
+            @"CREATE TABLE IF NOT EXISTS ""MstGovTaxIds"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstGovTaxIds"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""GovTaxId"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""GovTaxIdParent"" TEXT NULL,
+                ""GovTaxIdBuCode"" TEXT NULL,
+                ""GovTaxIdBuPattern"" TEXT NULL,
+                ""ProvinceCode"" TEXT NULL,
+                ""DistrictCode"" TEXT NULL,
+                ""GovTaxIdLevel"" TEXT NULL,
+                ""GovTaxName"" TEXT NOT NULL,
+                ""Level"" TEXT NULL,
+                ""Address"" TEXT NULL,
+                ""ContactEmail"" TEXT NULL,
+                ""ContactPhone"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstGovTaxIds_OrgId_GovTaxId"" ON ""MstGovTaxIds"" (""OrgId"", ""GovTaxId"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstProvinces"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstProvinces"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""ProvinceCode"" TEXT NOT NULL,
+                ""ProvinceName"" TEXT NOT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstProvinces_OrgId_ProvinceCode"" ON ""MstProvinces"" (""OrgId"", ""ProvinceCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstDistricts"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstDistricts"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""DistrictCode"" TEXT NOT NULL,
+                ""ProvinceCode"" TEXT NOT NULL,
+                ""DistrictName"" TEXT NOT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstDistricts_OrgId_DistrictCode"" ON ""MstDistricts"" (""OrgId"", ""DistrictCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstWards"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstWards"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""WardCode"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""ProvinceCode"" TEXT NOT NULL,
+                ""DistrictCode"" TEXT NOT NULL,
+                ""WardName"" TEXT NOT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstWards_OrgId_WardCode"" ON ""MstWards"" (""OrgId"", ""WardCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""SysGroups"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_SysGroups"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""GroupCode"" TEXT NOT NULL,
+                ""GroupName"" TEXT NOT NULL,
+                ""Mst"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_SysGroups_OrgId_GroupCode"" ON ""SysGroups"" (""OrgId"", ""GroupCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""SysObjects"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_SysObjects"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""ObjectCode"" TEXT NOT NULL,
+                ""ObjectName"" TEXT NOT NULL,
+                ""ServiceCode"" TEXT NULL,
+                ""ObjectType"" TEXT NOT NULL DEFAULT 'MENU',
+                ""FlagExecModal"" INTEGER NOT NULL DEFAULT 0,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""ParentMenuCode"" TEXT NULL,
+                ""FunctionCodesCsv"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_SysObjects_OrgId_ObjectCode"" ON ""SysObjects"" (""OrgId"", ""ObjectCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""SysAccesses"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_SysAccesses"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""GroupCode"" TEXT NOT NULL,
+                ""ObjectCode"" TEXT NOT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_SysAccesses_OrgId_GroupCode_ObjectCode"" ON ""SysAccesses"" (""OrgId"", ""GroupCode"", ""ObjectCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""SysUserInGroups"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_SysUserInGroups"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""GroupCode"" TEXT NOT NULL,
+                ""UserCode"" TEXT NOT NULL,
+                ""Mst"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_SysUserInGroups_OrgId_GroupCode_UserCode"" ON ""SysUserInGroups"" (""OrgId"", ""GroupCode"", ""UserCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstUserMapInventories"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstUserMapInventories"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""OrgIdRef"" TEXT NULL,
+                ""UserCode"" TEXT NOT NULL,
+                ""InvCode"" TEXT NOT NULL,
+                ""Remark"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstUserMapInventories_OrgId_InvCode_UserCode"" ON ""MstUserMapInventories"" (""OrgId"", ""InvCode"", ""UserCode"")"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -2066,6 +2303,11 @@ public static class Seeder
             ("TotalVatVal", "TEXT NOT NULL DEFAULT '0'"),
             ("TotalValOrderAfterVat", "TEXT NOT NULL DEFAULT '0'"),
             ("FlagSynced", "INTEGER NOT NULL DEFAULT 0")
+        });
+
+        await EnsureCols("InvCusReturnLines", new[]
+        {
+            ("FlagCombo", "INTEGER NOT NULL DEFAULT 0")
         });
     }
 
@@ -2247,6 +2489,27 @@ public static class Seeder
         sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvInFgLines_InFgId\" ON {S}.\"InvInFgLines\" (\"InFgId\")");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInFgSerials\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"InFgId\" integer NOT NULL, \"ProductId\" integer, \"PartCode\" text NOT NULL DEFAULT '', \"SerialNo\" text NOT NULL DEFAULT '', \"Status\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
         sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_InvInFgSerials_InFgId\" ON {S}.\"InvInFgSerials\" (\"InFgId\")");
+
+        // ── Wave 8 Postgres Tables & Columns ──
+        Add("InvCusReturnLines", "FlagCombo", "boolean NOT NULL DEFAULT false");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstGovTaxIds\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"GovTaxId\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"GovTaxIdParent\" text, \"GovTaxIdBuCode\" text, \"GovTaxIdBuPattern\" text, \"ProvinceCode\" text, \"DistrictCode\" text, \"GovTaxIdLevel\" text, \"GovTaxName\" text NOT NULL DEFAULT '', \"Level\" text, \"Address\" text, \"ContactEmail\" text, \"ContactPhone\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstGovTaxIds_OrgId_GovTaxId\" ON {S}.\"MstGovTaxIds\" (\"OrgId\", \"GovTaxId\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstProvinces\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ProvinceCode\" text NOT NULL DEFAULT '', \"ProvinceName\" text NOT NULL DEFAULT '', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstProvinces_OrgId_ProvinceCode\" ON {S}.\"MstProvinces\" (\"OrgId\", \"ProvinceCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstDistricts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"DistrictCode\" text NOT NULL DEFAULT '', \"ProvinceCode\" text NOT NULL DEFAULT '', \"DistrictName\" text NOT NULL DEFAULT '', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstDistricts_OrgId_DistrictCode\" ON {S}.\"MstDistricts\" (\"OrgId\", \"DistrictCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstWards\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"WardCode\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"ProvinceCode\" text NOT NULL DEFAULT '', \"DistrictCode\" text NOT NULL DEFAULT '', \"WardName\" text NOT NULL DEFAULT '', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstWards_OrgId_WardCode\" ON {S}.\"MstWards\" (\"OrgId\", \"WardCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"SysGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"GroupCode\" text NOT NULL DEFAULT '', \"GroupName\" text NOT NULL DEFAULT '', \"Mst\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysGroups_OrgId_GroupCode\" ON {S}.\"SysGroups\" (\"OrgId\", \"GroupCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"SysObjects\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ObjectCode\" text NOT NULL DEFAULT '', \"ObjectName\" text NOT NULL DEFAULT '', \"ServiceCode\" text, \"ObjectType\" text NOT NULL DEFAULT 'MENU', \"FlagExecModal\" boolean NOT NULL DEFAULT false, \"FlagActive\" boolean NOT NULL DEFAULT true, \"ParentMenuCode\" text, \"FunctionCodesCsv\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysObjects_OrgId_ObjectCode\" ON {S}.\"SysObjects\" (\"OrgId\", \"ObjectCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"SysAccesses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"GroupCode\" text NOT NULL DEFAULT '', \"ObjectCode\" text NOT NULL DEFAULT '', \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysAccesses_OrgId_GroupCode_ObjectCode\" ON {S}.\"SysAccesses\" (\"OrgId\", \"GroupCode\", \"ObjectCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"SysUserInGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"GroupCode\" text NOT NULL DEFAULT '', \"UserCode\" text NOT NULL DEFAULT '', \"Mst\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysUserInGroups_OrgId_GroupCode_UserCode\" ON {S}.\"SysUserInGroups\" (\"OrgId\", \"GroupCode\", \"UserCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstUserMapInventories\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"OrgIdRef\" text, \"UserCode\" text NOT NULL DEFAULT '', \"InvCode\" text NOT NULL DEFAULT '', \"Remark\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstUserMapInventories_OrgId_InvCode_UserCode\" ON {S}.\"MstUserMapInventories\" (\"OrgId\", \"InvCode\", \"UserCode\")");
 
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
     }

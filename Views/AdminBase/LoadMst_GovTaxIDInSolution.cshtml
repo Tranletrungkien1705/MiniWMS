@@ -1,0 +1,75 @@
+@{
+    ViewData["Title"] = "Cơ quan thuế trong Solution";
+    var items = ViewBag.Items as List<MstGovTaxId> ?? [];
+    var provinces = ViewBag.Provinces as List<MstProvince> ?? [];
+    var districts = ViewBag.Districts as List<MstDistrict> ?? [];
+    string districtCode = ViewBag.DistrictCode ?? "";
+    string provinceCode = ViewBag.ProvinceCode ?? "";
+    string keyword = ViewBag.Keyword ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Cơ quan thuế trong Solution (port 1:1 LoadMst_GovTaxIDInSolution.cshtml — Mst_GovTaxID)</h1>
+        <div class="small text-muted">Chỉ hiển thị cơ quan thuế đang hoạt động (<code>FlagActive = true</code>) theo ngữ cảnh Solution.</div>
+    </div>
+    <a href="/LoadData/LoadMst_GovTaxID" class="btn btn-outline-secondary btn-sm">Quản lý CQT (tất cả)</a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/AdminBase/LoadMst_GovTaxIDInSolution" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tỉnh / Thành phố</label>
+            <select name="provinceCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var p in provinces) { <option value="@p.ProvinceCode" selected="@(p.ProvinceCode == provinceCode)">@p.ProvinceCode — @p.ProvinceName</option> }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Quận / Huyện</label>
+            <select name="districtCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var d in districts) { <option value="@d.DistrictCode" selected="@(d.DistrictCode == districtCode)">@d.DistrictCode — @d.DistrictName</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Từ khóa (LIKE)</label>
+            <input name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="Mã CQT, tên chi cục..." />
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+    <label class="form-label small fw-semibold mb-1">Select option chuẩn <code>LoadMst_GovTaxIDInSolution</code></label>
+    <select id="ddlGovTaxSolution" class="form-select form-select-sm">
+        <option value=""></option>
+        @foreach (var item in items)
+        {
+            <option value="@item.GovTaxId" data-desc="@item.GovTaxName">@item.GovTaxName (@item.GovTaxId)</option>
+        }
+    </select>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr><th>GovTaxID</th><th>GovTaxName</th><th>ProvinceCode</th><th>DistrictCode</th><th>GovTaxIDBUPattern</th><th>Địa chỉ</th><th>Email / ĐT</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var x in items)
+        {
+            <tr>
+                <td class="fw-bold"><code>@x.GovTaxId</code></td>
+                <td>@x.GovTaxName</td>
+                <td>@(x.ProvinceCode ?? "—")</td>
+                <td>@(x.DistrictCode ?? "—")</td>
+                <td>@(x.GovTaxIdBuPattern ?? "—")</td>
+                <td>@(x.Address ?? "—")</td>
+                <td>@(x.ContactEmail ?? "—") @(string.IsNullOrEmpty(x.ContactPhone) ? "" : "/ " + x.ContactPhone)</td>
+            </tr>
+        }
+        @if (items.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-3">Không có dữ liệu.</td></tr> }
+        </tbody>
+    </table>
+</div></div>
