@@ -13,6 +13,7 @@ public static class Seeder
         await TurboBSeeder.SeedAsync(db);
         await TurboBWave2Seeder.SeedAsync(db);
         await TurboBWave3Seeder.SeedAsync(db);
+        await TurboBWave4Seeder.SeedAsync(db);
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {

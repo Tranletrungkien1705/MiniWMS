@@ -420,7 +420,15 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var asOf = (f.ReportDateUTC ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
         var warehouses = await db.Warehouses.OrderBy(w => w.Code).ToListAsync();
         var mstInvs = await db.MstInventories.ToListAsync();
-        var leafMstCodes = mstInvs.Where(m => m.FlagInOut).Select(m => NormCode(m.InvCode)).ToHashSet();
+        var flagInOutInvs = mstInvs.Where(m => m.FlagInOut).ToList();
+        var parentCodes = flagInOutInvs
+            .Where(m => !string.IsNullOrWhiteSpace(m.InvCodeParent))
+            .Select(m => NormCode(m.InvCodeParent!))
+            .ToHashSet();
+        var leafMstCodes = flagInOutInvs
+            .Where(m => !parentCodes.Contains(NormCode(m.InvCode)))
+            .Select(m => NormCode(m.InvCode))
+            .ToHashSet();
 
         var products = await db.Products.ToDictionaryAsync(p => p.Id);
         var docs = await db.Docs
@@ -455,8 +463,8 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         }
 
         var orgId = warehouses.FirstOrDefault()?.OrgId ?? Guid.Empty;
-        var leafWhs = leafMstCodes.Count > 0
-            ? warehouses.Where(w => leafMstCodes.Contains(NormCode(w.Code)) || !mstInvs.Any(m => NormCode(m.InvCode) == NormCode(w.Code))).ToList()
+        var leafWhs = mstInvs.Count > 0
+            ? warehouses.Where(w => leafMstCodes.Contains(NormCode(w.Code)) || (!mstInvs.Any(m => NormCode(m.InvCode) == NormCode(w.Code)) && !parentCodes.Contains(NormCode(w.Code)))).ToList()
             : warehouses;
 
         var rawRows = new List<(string InvCode, string InvName, decimal TotalValInv)>();
@@ -1390,13 +1398,13 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
 
     public async Task<List<SysObject>> GetSysMenusAsync()
         => await db.SysObjects
-            .Where(o => o.ObjectType == "MENU")
+            .Where(o => o.ObjectType == "MENU" && o.FlagActive)
             .OrderBy(o => o.ObjectCode)
             .ToListAsync();
 
     public async Task<List<SysObject>> GetSysFuncsAsync()
         => await db.SysObjects
-            .Where(o => o.ObjectType != "MENU")
+            .Where(o => o.ObjectType != "MENU" && o.FlagActive)
             .OrderBy(o => o.ObjectCode)
             .ToListAsync();
 
@@ -1441,6 +1449,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         }
 
         var existing = await db.SysObjectInMenus.Where(x => x.MenuCode == normMenu).ToListAsync();
+        var oldFuncCodes = existing.Select(x => NormCode(x.FunctionCode)).ToHashSet();
         db.SysObjectInMenus.RemoveRange(existing);
 
         var added = distinctFuncs.Select(fc => new SysObjectInMenu
@@ -1452,6 +1461,65 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         }).ToList();
 
         db.SysObjectInMenus.AddRange(added);
+
+        // Đồng bộ SysAccess cho các nhóm đang được phân quyền MenuCode (khớp Sys_AccessController.SaveFuncObjectInMenu)
+        var groupCodesHoldingMenu = await db.SysAccesses
+            .Where(a => a.ObjectCode == normMenu)
+            .Select(a => a.GroupCode)
+            .Distinct()
+            .ToListAsync();
+
+        if (groupCodesHoldingMenu.Count > 0)
+        {
+            var removedFuncs = oldFuncCodes.Where(fc => !distinctFuncs.Contains(fc)).ToHashSet();
+            if (removedFuncs.Count > 0)
+            {
+                var otherMenuHeldFuncs = await db.SysObjectInMenus
+                    .Where(m => m.MenuCode != normMenu && removedFuncs.Contains(m.FunctionCode))
+                    .Select(m => m.FunctionCode)
+                    .Distinct()
+                    .ToListAsync();
+                var toRemoveFuncs = removedFuncs.Where(fc => !otherMenuHeldFuncs.Contains(fc, StringComparer.OrdinalIgnoreCase)).ToHashSet();
+                if (toRemoveFuncs.Count > 0)
+                {
+                    var staleAccess = await db.SysAccesses
+                        .Where(a => groupCodesHoldingMenu.Contains(a.GroupCode) && toRemoveFuncs.Contains(a.ObjectCode))
+                        .ToListAsync();
+                    db.SysAccesses.RemoveRange(staleAccess);
+                }
+            }
+
+            if (distinctFuncs.Count > 0)
+            {
+                var currentGroupAccess = await db.SysAccesses
+                    .Where(a => groupCodesHoldingMenu.Contains(a.GroupCode) && distinctFuncs.Contains(a.ObjectCode))
+                    .Select(a => new { a.GroupCode, a.ObjectCode })
+                    .ToListAsync();
+                var existingPairs = currentGroupAccess
+                    .Select(a => $"{NormCode(a.GroupCode)}|{NormCode(a.ObjectCode)}")
+                    .ToHashSet();
+
+                foreach (var gc in groupCodesHoldingMenu)
+                {
+                    foreach (var fc in distinctFuncs)
+                    {
+                        var pairKey = $"{NormCode(gc)}|{fc}";
+                        if (!existingPairs.Contains(pairKey))
+                        {
+                            db.SysAccesses.Add(new SysAccess
+                            {
+                                GroupCode = gc,
+                                ObjectCode = fc,
+                                LogLuAt = DateTime.UtcNow,
+                                LogLuBy = actor
+                            });
+                            existingPairs.Add(pairKey);
+                        }
+                    }
+                }
+            }
+        }
+
         await db.SaveChangesAsync();
         return added;
     }

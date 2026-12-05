@@ -49,6 +49,17 @@ public class AppDbContext : DbContext
     // Turbo-B Wave 3
     public DbSet<MstBrand> MstBrands => Set<MstBrand>();
     public DbSet<SysObjectInMenu> SysObjectInMenus => Set<SysObjectInMenu>();
+    // Turbo-B Wave 4
+    public DbSet<SysStopServiceRequest> SysStopServiceRequests => Set<SysStopServiceRequest>();
+    public DbSet<MstNetwork> MstNetworks => Set<MstNetwork>();
+    public DbSet<OsInosPackage> OsInosPackages => Set<OsInosPackage>();
+    public DbSet<OsInosDiscountCode> OsInosDiscountCodes => Set<OsInosDiscountCode>();
+    public DbSet<OsInosOrder> OsInosOrders => Set<OsInosOrder>();
+    public DbSet<OsInosOrderDetail> OsInosOrderDetails => Set<OsInosOrderDetail>();
+    public DbSet<OsInosOrgLicense> OsInosOrgLicenses => Set<OsInosOrgLicense>();
+    public DbSet<InvFInventoryInFG> InvFInventoryInFGs => Set<InvFInventoryInFG>();
+    public DbSet<InvFInventoryInFGDtl> InvFInventoryInFGDtls => Set<InvFInventoryInFGDtl>();
+    public DbSet<InvFInventoryInFGInstSerial> InvFInventoryInFGInstSerials => Set<InvFInventoryInFGInstSerial>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -226,6 +237,7 @@ public class AppDbContext : DbContext
         TurboBModelBuilder.Configure(b, _orgId);
         TurboBWave2ModelBuilder.Configure(b, _orgId);
         TurboBWave3ModelBuilder.Configure(b, _orgId);
+        TurboBWave4ModelBuilder.Configure(b, _orgId);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

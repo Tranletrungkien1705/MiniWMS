@@ -31,7 +31,7 @@ public partial class ReportController(ITurboBService tb, IWmsService wms) : Cont
     }
 }
 
-public class DashboardRptController(ITurboBService tb, IWmsService wms) : Controller
+public partial class DashboardRptController(ITurboBService tb, IWmsService wms) : Controller
 {
     private static List<string>? ParseInvCodes(string? invCodes)
         => string.IsNullOrWhiteSpace(invCodes)

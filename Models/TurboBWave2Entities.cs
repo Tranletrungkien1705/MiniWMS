@@ -97,7 +97,7 @@ public class MstProductGroup : IOrgOwned
 /// <summary>
 /// Danh mục Người dùng hệ thống — dùng cho phân quyền kho (<c>Mst_UserMapInventory</c>) và nhóm quyền (<c>Sys_Group</c>).
 /// </summary>
-public class SysUser : IOrgOwned
+public partial class SysUser : IOrgOwned
 {
     public int Id { get; set; }
     public Guid OrgId { get; set; }                               // OrgID: Mã tổ chức
