@@ -71,6 +71,9 @@ public class AppDbContext : DbContext
     public DbSet<MstGovIdType> MstGovIdTypes => Set<MstGovIdType>();
     public DbSet<MstCustomerInArea> MstCustomerInAreas => Set<MstCustomerInArea>();
     public DbSet<InvInventorySecret> InvInventorySecrets => Set<InvInventorySecret>();
+    // ── Wave 10 DbSets ──
+    public DbSet<MstSsccType> MstSsccTypes => Set<MstSsccType>();
+    public DbSet<ProductCustomField> ProductCustomFields => Set<ProductCustomField>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -112,6 +115,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.VatRate).HasPrecision(18, 2);
             e.Property(x => x.ValVat).HasPrecision(18, 2);
             e.Property(x => x.ValAfterVat).HasPrecision(18, 2);
+            e.Property(x => x.QtyOutCross).HasPrecision(18, 2);
+            e.Property(x => x.QtyRemainCross).HasPrecision(18, 2);
             e.Ignore(x => x.LineValue);
             e.HasOne(x => x.Doc).WithMany(x => x.Lines).HasForeignKey(x => x.DocId);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);
@@ -496,6 +501,16 @@ public class AppDbContext : DbContext
         b.Entity<InvInventorySecret>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.SerialNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstSsccType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SsccType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<ProductCustomField>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ProductCustomFieldCode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

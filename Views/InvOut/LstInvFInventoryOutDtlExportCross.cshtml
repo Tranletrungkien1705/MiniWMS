@@ -1,0 +1,138 @@
+@model StockDoc
+@{
+    ViewData["Title"] = "Lưới chi tiết xuất chéo kho";
+    var allDocs = ViewBag.AllDocs as List<StockDoc> ?? [];
+    var lines = ViewBag.Lines as List<StockDocLine> ?? [];
+    string keyword = ViewBag.Keyword as string ?? "";
+    var isFiltered = !string.IsNullOrWhiteSpace(keyword);
+    var editable = Model.Id > 0 && Model.Status != DocStatus.Cancelled;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Lưới chi tiết xuất chéo kho (port 1:1 lstInvF_InventoryOutDtlExportCross.cshtml — InvF_InventoryOutDtl)</h1>
+        <div class="small text-muted">
+            @if (Model.Id > 0)
+            {
+                <span>Phiếu xuất: <strong>@Model.Code</strong> · Kho: <strong>@(Model.FromWarehouse?.Name ?? "—")</strong> · Trạng thái: <span class="badge bg-info text-dark">@Model.SkycicStatus</span></span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <select id="selCrossDoc" class="form-select form-select-sm" style="width:240px">
+            @foreach (var d in allDocs)
+            {
+                <option value="@d.Id" selected="@(d.Id == Model.Id)">@d.Code (@d.SkycicStatus)</option>
+            }
+        </select>
+        <a href="/InvOut/ExportCross/@Model.Id" class="btn btn-outline-secondary btn-sm">Màn ExportCross tổng</a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/InvOut/LstInvF_InventoryOutDtlExportCross/@Model.Id" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Tìm hàng hóa xuất chéo</label>
+            <input type="text" name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="Mã hàng, tên hàng hoặc ghi chú..." />
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100">Lọc</button></div>
+        <div class="col-md-2"><a href="/InvOut/LstInvF_InventoryOutDtlExportCross/@Model.Id" class="btn btn-outline-secondary btn-sm w-100">Bỏ lọc</a></div>
+    </form>
+</div></div>
+
+@if (Model.Id > 0)
+{
+    <form method="post" action="/InvOut/LstInvF_InventoryOutDtlExportCrossSave">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="docId" value="@Model.Id" />
+        <input type="hidden" name="scoped" value="@(isFiltered ? "true" : "false")" />
+        @foreach (var l in lines)
+        {
+            <input type="hidden" name="visibleLineIds" value="@l.Id" />
+        }
+
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Chi tiết xuất chéo (@lines.Count dòng)</span>
+                @if (editable)
+                {
+                    <button type="submit" class="btn btn-primary btn-sm">Lưu số lượng xuất chéo</button>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0" id="tblCross">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã hàng hóa</th>
+                            <th>Tên hàng hóa (TV)</th>
+                            <th>ĐVT</th>
+                            <th class="text-end">SL ban đầu (Qty)</th>
+                            <th class="text-end" style="width:120px">SL xuất (QtyOut)</th>
+                            <th class="text-end">SL còn lại (QtyRemain)</th>
+                            <th class="text-end" style="width:120px">Đơn giá</th>
+                            <th class="text-end" style="width:110px">Giảm giá</th>
+                            <th class="text-end">Thành tiền</th>
+                            <th>Ghi chú</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyCross">
+                        @foreach (var l in lines)
+                        {
+                            var remain = (l.QtyRemainCross > 0 || l.QtyOutCross > 0) ? l.QtyRemainCross : l.Quantity;
+                            <tr class="cross-row" data-qty-init="@l.Quantity">
+                                <td>
+                                    <input type="hidden" name="lineId" value="@l.Id" />
+                                    <input type="hidden" name="productId" value="@l.ProductId" />
+                                    <code>@(l.Product?.Code ?? $"#{l.ProductId}")</code>
+                                </td>
+                                <td>@(l.Product?.Name ?? "—")</td>
+                                <td>@(l.UnitCode ?? l.Product?.Uom)</td>
+                                <td class="text-end fw-semibold">@l.Quantity</td>
+                                <td>
+                                    <input type="number" step="1" min="0" max="@l.Quantity" name="qtyOut" value="@l.QtyOutCross.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end inp-qty-out" readonly="@(!editable)" />
+                                </td>
+                                <td class="text-end fw-semibold cell-remain">@remain.ToString("0.##")</td>
+                                <td>
+                                    <input type="number" step="1" min="0" name="upOut" value="@l.UnitPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end inp-up-cross" readonly="@(!editable)" />
+                                </td>
+                                <td>
+                                    <input type="number" step="1" min="0" name="upOutDesc" value="@l.UnitPriceDesc.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end inp-desc-cross" readonly="@(!editable)" />
+                                </td>
+                                <td class="text-end fw-bold cell-val-cross">@((l.QtyOutCross * l.UnitPrice).ToString("N0"))</td>
+                                <td><input type="text" name="remark" value="@l.Remark" class="form-control form-control-sm" readonly="@(!editable)" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+}
+
+@section Scripts {
+<script>
+(function () {
+    var selDoc = document.getElementById('selCrossDoc');
+    if (selDoc) {
+        selDoc.addEventListener('change', function () {
+            if (this.value) window.location.href = '/InvOut/LstInvF_InventoryOutDtlExportCross/' + encodeURIComponent(this.value);
+        });
+    }
+    var tbody = document.getElementById('tbodyCross');
+    if (tbody) {
+        tbody.addEventListener('input', function (ev) {
+            var tr = ev.target.closest('tr.cross-row');
+            if (!tr) return;
+            var init = parseFloat(tr.dataset.qtyInit || '0') || 0;
+            var qtyOut = parseFloat((tr.querySelector('.inp-qty-out') || {}).value || '0') || 0;
+            var up = parseFloat((tr.querySelector('.inp-up-cross') || {}).value || '0') || 0;
+            var desc = parseFloat((tr.querySelector('.inp-desc-cross') || {}).value || '0') || 0;
+            var remainEl = tr.querySelector('.cell-remain');
+            var valEl = tr.querySelector('.cell-val-cross');
+            if (remainEl) remainEl.textContent = String(Math.max(0, init - qtyOut));
+            if (valEl) valEl.textContent = Math.round(Math.max(0, qtyOut * (up - desc))).toLocaleString('vi-VN');
+        });
+    }
+})();
+</script>
+}

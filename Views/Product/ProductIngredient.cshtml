@@ -40,10 +40,16 @@
 @if (parent != null)
 {
 <div class="card"><div class="card-body table-responsive">
-    <form method="post" action="/Product/SaveIngredient">
+    <form method="post" action="/Product/SaveIngredient" id="frmBomSave">
         @Html.AntiForgeryToken()
         <input type="hidden" name="productCodeParent" value="@parent.Code" />
         <input type="hidden" name="scoped" value="true" />
+        <div id="bomVisibleScope">
+            @foreach (var r in Model)
+            {
+                <input type="hidden" name="visibleCodes" value="@r.ProductCode" />
+            }
+        </div>
         <div class="row g-2 align-items-end border-bottom pb-3 mb-3">
             <div class="col-md-6">
                 <label class="form-label small fw-semibold mb-1">Thêm hàng hóa thành phần (ProductCode)</label>
@@ -70,17 +76,17 @@
                     <th>TT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th>
                     <th class="text-end">Số lượng</th><th class="text-end">Giá mua</th>
                     <th class="text-end">Tổng tiền mua</th><th class="text-end">Giá bán</th><th class="text-end">Tổng tiền bán</th>
+                    <th class="text-center">Xóa</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="tbodyBomRows">
             @for (int i = 0; i < Model.Count; i++)
             {
                 var r = Model[i];
-                <tr>
+                <tr class="bom-row">
                     <td class="text-center">@(i + 1)</td>
                     <td>
                         <code>@r.ProductCodeUser</code>
-                        <input type="hidden" name="visibleCodes" value="@r.ProductCode" />
                         <input type="hidden" name="itemCodes" value="@r.ProductCode" />
                     </td>
                     <td>@r.ProductName</td>
@@ -92,9 +98,15 @@
                     <td class="text-end fw-semibold">@r.UpBuyAmount.ToString("N0")</td>
                     <td class="text-end">@r.UpSell.ToString("N0")</td>
                     <td class="text-end fw-semibold text-success">@r.UpSellAmount.ToString("N0")</td>
+                    <td class="text-center">
+                        <label class="small text-danger mb-0 d-inline-flex align-items-center gap-1">
+                            <input type="checkbox" name="removeCodes" value="@r.ProductCode" class="form-check-input mt-0" />
+                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1 btn-del-bom">Xóa</button>
+                        </label>
+                    </td>
                 </tr>
             }
-            @if (Model.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">Sản phẩm này chưa có thành phần BOM.</td></tr> }
+            @if (Model.Count == 0) { <tr><td colspan="10" class="text-center text-muted py-4">Sản phẩm này chưa có thành phần BOM.</td></tr> }
             </tbody>
         </table>
     </form>
@@ -106,6 +118,15 @@
 document.addEventListener('DOMContentLoaded', function () {
     var sel = document.getElementById('selBomParent');
     if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/Product/ProductIngredient?productCode=' + encodeURIComponent(sel.value); });
+    var tbody = document.getElementById('tbodyBomRows');
+    if (tbody) {
+        tbody.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('.btn-del-bom');
+            if (!btn) return;
+            var tr = btn.closest('tr.bom-row');
+            if (tr) tr.remove();
+        });
+    }
 });
 </script>
 }

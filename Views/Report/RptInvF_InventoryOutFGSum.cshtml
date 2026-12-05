@@ -1,0 +1,106 @@
+@model PagedResult<RptOutFgSumRow>
+@{
+    ViewData["Title"] = "Báo cáo tổng hợp xuất kho thành phẩm";
+    var f = ViewBag.Filter as RptOutFgSumFilter ?? new RptOutFgSumFilter();
+    var products = ViewBag.Products as List<Product> ?? [];
+    var nnts = ViewBag.Nnts as List<MstNnt> ?? [];
+    var fromStr = (f.FromDate ?? DateTime.Today.AddMonths(-1)).ToString("yyyy-MM-dd");
+    var toStr = (f.ToDate ?? DateTime.Today).ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">Báo cáo xuất kho thành phẩm FG (port 1:1 RptInvF_InventoryOutFGSum.cshtml — Rpt_InvFInventoryOutFGSum)</h1>
+    <div class="small text-muted">Tổng cộng: <strong>@Model.TotalCount</strong> dòng</div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/Reports/RptInvF_InventoryOutFGSum" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Ngày duyệt từ</label>
+            <input type="date" name="fromdate" value="@fromStr" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">đến</label>
+            <input type="date" name="todate" value="@toStr" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Mã sản phẩm</label>
+            <select name="partcode" class="form-select form-select-sm">
+                <option value="Tất cả">Tất cả</option>
+                @foreach (var p in products)
+                {
+                    <option value="@p.Code" selected="@(string.Equals(f.PartCode, p.Code, StringComparison.OrdinalIgnoreCase))">@p.Code</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Tổ chức (MST)</label>
+            <select name="mst" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var n in nnts)
+                {
+                    <option value="@n.Mst" selected="@(string.Equals(f.Mst, n.Mst, StringComparison.OrdinalIgnoreCase))">@n.NntFullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Tìm nhanh</label>
+            <input type="text" name="search" value="@f.Search" class="form-control form-control-sm" placeholder="Kho / SP / Tổ chức..." />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Tìm kiếm</button>
+        </div>
+    </form>
+</div></div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width:55px">TT</th>
+                    <th>Kho (InvCode)</th>
+                    <th>Mã sản phẩm (PartCode)</th>
+                    <th>Tên sản phẩm (PartName)</th>
+                    <th>Tên tổ chức / Đại lý (AgentName)</th>
+                    <th class="text-end">Số lượng (TotalQtyOut)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-3">Không có dữ liệu xuất kho thành phẩm đã duyệt trong kỳ.</td></tr>
+                }
+                else
+                {
+                    var stt = (Model.Page - 1) * Model.PageSize + 1;
+                    foreach (var it in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-center">@stt</td>
+                            <td><code>@it.InvCode</code></td>
+                            <td><code>@it.PartCode</code></td>
+                            <td>@it.PartName</td>
+                            <td>@it.AgentName</td>
+                            <td class="text-end fw-bold">@it.TotalQtyOut.ToString("0.##")</td>
+                        </tr>
+                        stt++;
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span>Tổng @Model.TotalCount dòng — Trang @Model.Page / @Model.PageCount</span>
+            <div class="btn-group btn-group-sm">
+                @for (var pg = 1; pg <= Model.PageCount; pg++)
+                {
+                    <a class="btn @(pg == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/Reports/RptInvF_InventoryOutFGSum?fromdate=@fromStr&todate=@toStr&partcode=@Uri.EscapeDataString(f.PartCode ?? "")&mst=@Uri.EscapeDataString(f.Mst ?? "")&search=@Uri.EscapeDataString(f.Search ?? "")&page=@pg&pageSize=@Model.PageSize">@pg</a>
+                }
+            </div>
+        </div>
+    }
+</div>

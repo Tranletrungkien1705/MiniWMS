@@ -1290,6 +1290,60 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+
+        // ── Wave 10 Seed Data (Mst_SSCCType, Product_CustomField, Approved InvOutFG cho RptInvF_InventoryOutFGSum) ──
+        if (!await db.MstSsccTypes.AnyAsync())
+        {
+            db.MstSsccTypes.AddRange(
+                new MstSsccType { SsccType = "PALLET", NetworkId = "NET-MINIWMS-01", SsccTypeName = "Pallet tiêu chuẩn", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstSsccType { SsccType = "THUNG", NetworkId = "NET-MINIWMS-01", SsccTypeName = "Thùng carton lớn", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstSsccType { SsccType = "HOP", NetworkId = "NET-MINIWMS-01", SsccTypeName = "Hộp đóng gói lẻ", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.ProductCustomFields.AnyAsync())
+        {
+            db.ProductCustomFields.AddRange(
+                new ProductCustomField { ProductCustomFieldCode = "CustomField1", NetworkId = "NET-MINIWMS-01", ProductCustomFieldName = "Mã OEM nhà máy", DbPhysicalType = "TEXT", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new ProductCustomField { ProductCustomFieldCode = "CustomField2", NetworkId = "NET-MINIWMS-01", ProductCustomFieldName = "Trọng lượng (kg)", DbPhysicalType = "NUMBER", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new ProductCustomField { ProductCustomFieldCode = "CustomField3", NetworkId = "NET-MINIWMS-01", ProductCustomFieldName = "Ngày kiểm định", DbPhysicalType = "DATE", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new ProductCustomField { ProductCustomFieldCode = "CustomField4", NetworkId = "NET-MINIWMS-01", ProductCustomFieldName = "Hạn lưu kho", DbPhysicalType = "DATETIME", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new ProductCustomField { ProductCustomFieldCode = "CustomField5", NetworkId = "NET-MINIWMS-01", ProductCustomFieldName = "Ghi chú kỹ thuật", DbPhysicalType = "TEXT", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvOutFgs.AnyAsync(x => x.Code == "PXTP260822-002"))
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN") ?? await db.Warehouses.FirstOrDefaultAsync();
+            var prods = await db.Products.OrderBy(p => p.Id).Take(2).ToListAsync();
+            if (hn != null && prods.Count >= 2)
+            {
+                var outFgAppr = new InvOutFg
+                {
+                    Code = "PXTP260822-002", FormOutType = "KHONG_MAVACH", InvOutType = "XUAT_TP",
+                    DlCode = "idocNet", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
+                    PmType = "TP_OEM", AgentCode = "DL-HN-01", CustomerName = "Đại lý Hyundai Phạm Văn Đồng",
+                    Status = InvFormStatus.Approve, Remark = "Phiếu xuất thành phẩm đã duyệt (báo cáo tổng hợp)",
+                    CreatedAt = DateTime.Now.AddDays(-1), CreatedBy = "seed",
+                    ApprovedAt = DateTime.Now.AddDays(-1).AddHours(2), ApprovedBy = "seed",
+                    LogLuAt = DateTime.Now.AddDays(-1).AddHours(2), LogLuBy = "seed"
+                };
+                outFgAppr.Lines.Add(new InvOutFgLine
+                {
+                    ProductId = prods[0].Id, PartCode = prods[0].Code, PartName = prods[0].Name,
+                    Qty = 8m, StatusDtl = "APPROVE", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                outFgAppr.Lines.Add(new InvOutFgLine
+                {
+                    ProductId = prods[1].Id, PartCode = prods[1].Code, PartName = prods[1].Name,
+                    Qty = 5m, StatusDtl = "APPROVE", LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                db.InvOutFgs.Add(outFgAppr);
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -2329,7 +2383,30 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvInventorySecrets_OrgId_SerialNo"" ON ""InvInventorySecrets"" (""OrgId"", ""SerialNo"")"
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvInventorySecrets_OrgId_SerialNo"" ON ""InvInventorySecrets"" (""OrgId"", ""SerialNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstSsccTypes"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstSsccTypes"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""SsccType"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""SsccTypeName"" TEXT NOT NULL DEFAULT '',
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstSsccTypes_OrgId_SsccType"" ON ""MstSsccTypes"" (""OrgId"", ""SsccType"")",
+            @"CREATE TABLE IF NOT EXISTS ""ProductCustomFields"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_ProductCustomFields"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""ProductCustomFieldCode"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""ProductCustomFieldName"" TEXT NOT NULL DEFAULT '',
+                ""DbPhysicalType"" TEXT NOT NULL DEFAULT 'TEXT',
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_ProductCustomFields_OrgId_ProductCustomFieldCode"" ON ""ProductCustomFields"" (""OrgId"", ""ProductCustomFieldCode"")"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -2392,7 +2469,8 @@ public static class Seeder
             ("ValVat", "TEXT NOT NULL DEFAULT '0'"), ("ValAfterVat", "TEXT NOT NULL DEFAULT '0'"),
             ("StatusDtl", "TEXT NULL"), ("Remark", "TEXT NULL"),
             ("FlagLot", "INTEGER NOT NULL DEFAULT 0"), ("FlagSerial", "INTEGER NOT NULL DEFAULT 0"),
-            ("SerialNo", "TEXT NULL"), ("LogLuAt", "TEXT NULL"), ("LogLuBy", "TEXT NULL"), ("CodeGuid", "TEXT NULL")
+            ("SerialNo", "TEXT NULL"), ("LogLuAt", "TEXT NULL"), ("LogLuBy", "TEXT NULL"), ("CodeGuid", "TEXT NULL"),
+            ("QtyOutCross", "TEXT NOT NULL DEFAULT '0'"), ("QtyRemainCross", "TEXT NOT NULL DEFAULT '0'")
         });
 
         await EnsureCols("Products", new[]
@@ -2413,7 +2491,7 @@ public static class Seeder
             ("ListOfPrdDynamicFieldValue", "TEXT NULL"), ("ListAttribute", "TEXT NULL"),
             ("CustomField1", "TEXT NULL"), ("CustomField2", "TEXT NULL"), ("CustomField3", "TEXT NULL"),
             ("CustomField4", "TEXT NULL"), ("CustomField5", "TEXT NULL"),
-            ("CodeGuid", "TEXT NULL"), ("DTimeUsed", "TEXT NULL"),
+            ("CodeGuid", "TEXT NULL"), ("SolutionCode", "TEXT NULL"), ("DTimeUsed", "TEXT NULL"),
             ("CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01 00:00:00'"), ("CreatedBy", "TEXT NULL"),
             ("UpdatedAt", "TEXT NULL"), ("UpdatedBy", "TEXT NULL"), ("LogLuAt", "TEXT NULL"), ("LogLuBy", "TEXT NULL")
         });
@@ -2476,6 +2554,11 @@ public static class Seeder
         await EnsureCols("SysUsers", new[]
         {
             ("LastLoginAt", "TEXT NULL"), ("LastLoginIp", "TEXT NULL"), ("FailedLoginCount", "INTEGER NOT NULL DEFAULT 0")
+        });
+        // ── Wave 10 EnsureCols ──
+        await EnsureCols("InvOutFgs", new[]
+        {
+            ("DlCode", "TEXT NULL")
         });
     }
 
@@ -2698,6 +2781,16 @@ public static class Seeder
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstCustomerInAreas_OrgId_CustomerCodeSys_AreaCode\" ON {S}.\"MstCustomerInAreas\" (\"OrgId\", \"CustomerCodeSys\", \"AreaCode\")");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInventorySecrets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"SerialNo\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"Mst\" text, \"OrgIdRef\" text, \"GenTimesNo\" text, \"SecretNo\" text NOT NULL DEFAULT '', \"QrSerialNo\" text, \"FlagMap\" boolean NOT NULL DEFAULT false, \"FlagUsed\" boolean NOT NULL DEFAULT false, \"Remark\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvInventorySecrets_OrgId_SerialNo\" ON {S}.\"InvInventorySecrets\" (\"OrgId\", \"SerialNo\")");
+
+        // ── Wave 10 Postgres Tables & Columns ──
+        Add("Products", "SolutionCode", "text");
+        Add("DocLines", "QtyOutCross", "numeric(18,2) NOT NULL DEFAULT 0");
+        Add("DocLines", "QtyRemainCross", "numeric(18,2) NOT NULL DEFAULT 0");
+        Add("InvOutFgs", "DlCode", "text");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstSsccTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"SsccType\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"SsccTypeName\" text NOT NULL DEFAULT '', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstSsccTypes_OrgId_SsccType\" ON {S}.\"MstSsccTypes\" (\"OrgId\", \"SsccType\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"ProductCustomFields\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ProductCustomFieldCode\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"ProductCustomFieldName\" text NOT NULL DEFAULT '', \"DbPhysicalType\" text NOT NULL DEFAULT 'TEXT', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_ProductCustomFields_OrgId_ProductCustomFieldCode\" ON {S}.\"ProductCustomFields\" (\"OrgId\", \"ProductCustomFieldCode\")");
 
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
     }

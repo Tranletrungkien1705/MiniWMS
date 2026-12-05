@@ -298,9 +298,10 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         if (!user.FlagActive)
             throw new SkycicBizException("ErridnInventoryBank.Sys_User_CheckDB_FlagActiveNotMatched", $"Tài khoản '{user.UserCode}' đang bị khóa.");
 
-        if (!string.IsNullOrWhiteSpace(user.VerificationCode) && !string.IsNullOrWhiteSpace(input.VerificationCode)
-            && !string.Equals(user.VerificationCode, input.VerificationCode.Trim(), StringComparison.OrdinalIgnoreCase))
-            throw new SkycicBizException("ErridnInventoryBank.Sys_User_Update_InvalidUserPassword", "Mã xác nhận đặt lại mật khẩu không đúng.");
+        if (!string.IsNullOrWhiteSpace(user.VerificationCode)
+            && (string.IsNullOrWhiteSpace(input.VerificationCode)
+                || !string.Equals(user.VerificationCode, input.VerificationCode.Trim(), StringComparison.OrdinalIgnoreCase)))
+            throw new SkycicBizException("ErridnInventoryBank.Sys_User_Update_InvalidUserPassword", "Mã xác nhận đặt lại mật khẩu không đúng hoặc chưa nhập.");
 
         user.UserPasswordHash = Seeder.HashPassword(input.NewPassword);
         user.FailedLoginCount = 0;
@@ -841,21 +842,30 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
                     if (string.IsNullOrWhiteSpace(input.CustomerName))
                         throw new SkycicBizException("ErridnInventory.Mst_Customer_Create_Input_Mst_CustomerTblInvalid", "Tên khách hàng (CustomerName) không được để trống.");
                     entity.CustomerName = input.CustomerName.Trim();
+                    entity.CustomerNameEn = string.IsNullOrWhiteSpace(input.CustomerNameEn) ? null : input.CustomerNameEn.Trim();
                     entity.CustomerType = input.CustomerType?.Trim() ?? entity.CustomerType;
-                    entity.CustomerGrpCode = input.CustomerGrpCode?.Trim();
-                    entity.CustomerSourceNameActual = input.CustomerSourceNameActual?.Trim();
+                    entity.CustomerGrpCode = string.IsNullOrWhiteSpace(input.CustomerGrpCode) ? null : input.CustomerGrpCode.Trim();
+                    entity.CustomerSourceCode = string.IsNullOrWhiteSpace(input.CustomerSourceCode) ? null : input.CustomerSourceCode.Trim();
+                    entity.CustomerSourceNameActual = string.IsNullOrWhiteSpace(input.CustomerSourceNameActual) ? null : input.CustomerSourceNameActual.Trim();
                     entity.CustomerGender = input.CustomerGender?.Trim() ?? entity.CustomerGender;
-                    entity.CustomerPhoneNo = input.CustomerPhoneNo?.Trim();
-                    entity.CustomerMobilePhone = input.CustomerMobilePhone?.Trim();
-                    entity.CustomerEmail = input.CustomerEmail?.Trim();
-                    entity.CustomerAddress = input.CustomerAddress?.Trim();
-                    entity.ProvinceCode = input.ProvinceCode?.Trim();
-                    entity.DistrictCode = input.DistrictCode?.Trim();
-                    entity.WardCode = input.WardCode?.Trim();
-                    entity.AreaCode = input.AreaCode?.Trim();
-                    entity.GovIdType = input.GovIdType?.Trim();
-                    entity.GovIdCardNo = input.GovIdCardNo?.Trim();
-                    entity.TaxCode = input.TaxCode?.Trim();
+                    entity.CustomerDateOfBirth = string.IsNullOrWhiteSpace(input.CustomerDateOfBirth) ? null : input.CustomerDateOfBirth.Trim();
+                    entity.CustomerPhoneNo = string.IsNullOrWhiteSpace(input.CustomerPhoneNo) ? null : input.CustomerPhoneNo.Trim();
+                    entity.CustomerMobilePhone = string.IsNullOrWhiteSpace(input.CustomerMobilePhone) ? null : input.CustomerMobilePhone.Trim();
+                    entity.CustomerEmail = string.IsNullOrWhiteSpace(input.CustomerEmail) ? null : input.CustomerEmail.Trim();
+                    entity.CustomerAddress = string.IsNullOrWhiteSpace(input.CustomerAddress) ? null : input.CustomerAddress.Trim();
+                    entity.ProvinceCode = string.IsNullOrWhiteSpace(input.ProvinceCode) ? null : input.ProvinceCode.Trim();
+                    entity.DistrictCode = string.IsNullOrWhiteSpace(input.DistrictCode) ? null : input.DistrictCode.Trim();
+                    entity.WardCode = string.IsNullOrWhiteSpace(input.WardCode) ? null : input.WardCode.Trim();
+                    entity.AreaCode = string.IsNullOrWhiteSpace(input.AreaCode) ? null : input.AreaCode.Trim();
+                    entity.GovIdType = string.IsNullOrWhiteSpace(input.GovIdType) ? null : input.GovIdType.Trim();
+                    entity.GovIdCardNo = string.IsNullOrWhiteSpace(input.GovIdCardNo) ? null : input.GovIdCardNo.Trim();
+                    entity.GovIdCardDate = string.IsNullOrWhiteSpace(input.GovIdCardDate) ? null : input.GovIdCardDate.Trim();
+                    entity.GovIdCardPlace = string.IsNullOrWhiteSpace(input.GovIdCardPlace) ? null : input.GovIdCardPlace.Trim();
+                    entity.TaxCode = string.IsNullOrWhiteSpace(input.TaxCode) ? null : input.TaxCode.Trim();
+                    entity.Mst = string.IsNullOrWhiteSpace(input.Mst) ? null : input.Mst.Trim();
+                    entity.CustomerAvatarName = string.IsNullOrWhiteSpace(input.CustomerAvatarName) ? null : input.CustomerAvatarName.Trim();
+                    entity.CustomerAvatarPath = string.IsNullOrWhiteSpace(input.CustomerAvatarPath) ? null : input.CustomerAvatarPath.Trim();
+                    entity.NetworkNntFullName = string.IsNullOrWhiteSpace(input.NetworkNntFullName) ? null : input.NetworkNntFullName.Trim();
                     entity.FlagDealer = input.FlagDealer ?? false;
                     entity.FlagSupplier = input.FlagSupplier ?? false;
                     entity.FlagShipper = input.FlagShipper ?? false;
@@ -863,7 +873,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
                     entity.FlagBank = input.FlagBank ?? false;
                     entity.FlagInsurrance = input.FlagInsurrance ?? false;
                     if (input.FlagActive.HasValue) entity.FlagActive = input.FlagActive.Value;
-                    entity.Remark = input.Remark?.Trim();
+                    entity.Remark = string.IsNullOrWhiteSpace(input.Remark) ? null : input.Remark.Trim();
                 }
 
                 await ResolveCustomerLookupsAsync(entity);
@@ -873,13 +883,19 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
                 entity.LogLuBy = actor;
             }
 
-            if (!string.IsNullOrWhiteSpace(entity.AreaCode))
+            var ccsUpper = entity.CustomerCodeSys.ToUpperInvariant();
+            var existingAreas = await db.MstCustomerInAreas.Where(a => a.CustomerCodeSys.ToUpper() == ccsUpper).ToListAsync();
+            if (string.IsNullOrWhiteSpace(entity.AreaCode))
             {
-                var ccsUpper = entity.CustomerCodeSys.ToUpperInvariant();
+                if (existingAreas.Count > 0) db.MstCustomerInAreas.RemoveRange(existingAreas);
+            }
+            else
+            {
                 var acUpper = entity.AreaCode.ToUpperInvariant();
-                var existArea = await db.MstCustomerInAreas.FirstOrDefaultAsync(a =>
-                    a.CustomerCodeSys.ToUpper() == ccsUpper && a.AreaCode.ToUpper() == acUpper);
-                if (existArea == null)
+                var staleAreas = existingAreas.Where(a => a.AreaCode.ToUpper() != acUpper).ToList();
+                if (staleAreas.Count > 0) db.MstCustomerInAreas.RemoveRange(staleAreas);
+                if (!existingAreas.Any(a => a.AreaCode.ToUpper() == acUpper))
+                {
                     db.MstCustomerInAreas.Add(new MstCustomerInArea
                     {
                         CustomerCodeSys = entity.CustomerCodeSys,
@@ -888,6 +904,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
                         LogLuAt = now,
                         LogLuBy = actor
                     });
+                }
             }
 
             await db.SaveChangesAsync();
@@ -908,32 +925,41 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         {
             var ctUpper = entity.CustomerType.ToUpperInvariant();
             var ct = await db.MstCustomerTypes.FirstOrDefaultAsync(x => x.CustomerType.ToUpper() == ctUpper);
-            if (ct != null) entity.CustomerTypeName = ct.CustomerTypeName;
+            entity.CustomerTypeName = ct?.CustomerTypeName;
         }
+        else entity.CustomerTypeName = null;
+
         if (!string.IsNullOrWhiteSpace(entity.GovIdType))
         {
             var gtUpper = entity.GovIdType.ToUpperInvariant();
             var gt = await db.MstGovIdTypes.FirstOrDefaultAsync(x => x.GovIdType.ToUpper() == gtUpper);
-            if (gt != null) entity.GovIdTypeName = gt.GovIdTypeName;
+            entity.GovIdTypeName = gt?.GovIdTypeName;
         }
+        else entity.GovIdTypeName = null;
+
         if (!string.IsNullOrWhiteSpace(entity.ProvinceCode))
         {
             var prUpper = entity.ProvinceCode.ToUpperInvariant();
             var pr = await db.MstProvinces.FirstOrDefaultAsync(x => x.ProvinceCode.ToUpper() == prUpper);
-            if (pr != null) entity.ProvinceName = pr.ProvinceName;
+            entity.ProvinceName = pr?.ProvinceName;
         }
+        else entity.ProvinceName = null;
+
         if (!string.IsNullOrWhiteSpace(entity.DistrictCode))
         {
             var dsUpper = entity.DistrictCode.ToUpperInvariant();
             var ds = await db.MstDistricts.FirstOrDefaultAsync(x => x.DistrictCode.ToUpper() == dsUpper);
-            if (ds != null) entity.DistrictName = ds.DistrictName;
+            entity.DistrictName = ds?.DistrictName;
         }
+        else entity.DistrictName = null;
+
         if (!string.IsNullOrWhiteSpace(entity.WardCode))
         {
             var wdUpper = entity.WardCode.ToUpperInvariant();
             var wd = await db.MstWards.FirstOrDefaultAsync(x => x.WardCode.ToUpper() == wdUpper);
-            if (wd != null) entity.WardName = wd.WardName;
+            entity.WardName = wd?.WardName;
         }
+        else entity.WardName = null;
     }
 
     // ═══════════════════════════════════════════════════════════════════════

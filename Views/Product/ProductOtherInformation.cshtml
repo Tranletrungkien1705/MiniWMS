@@ -1,0 +1,142 @@
+@model Product
+@{
+    ViewData["Title"] = $"Thông tin khác sản phẩm {Model.Code}";
+    var allProducts = ViewBag.AllProducts as List<Product> ?? [];
+    var customFields = ViewBag.CustomFields as List<ProductCustomField> ?? [];
+    var ssccTypes = ViewBag.SsccTypes as List<MstSsccType> ?? [];
+    string GetCustomVal(string code) => code switch
+    {
+        "CustomField1" => Model.CustomField1 ?? "",
+        "CustomField2" => Model.CustomField2 ?? "",
+        "CustomField3" => Model.CustomField3 ?? "",
+        "CustomField4" => Model.CustomField4 ?? "",
+        "CustomField5" => Model.CustomField5 ?? "",
+        _ => ""
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Thông tin khác của sản phẩm (port 1:1 ProductOtherInformation.cshtml — Mst_Product)</h1>
+        <div class="small text-muted">Mã hàng: <code>@Model.Code</code> — <strong>@Model.Name</strong></div>
+    </div>
+    <div class="d-flex gap-2">
+        <select id="selProdOther" class="form-select form-select-sm" style="width:240px">
+            @foreach (var p in allProducts)
+            {
+                <option value="@p.Id" selected="@(p.Id == Model.Id)">@p.Code — @p.Name</option>
+            }
+        </select>
+        <a href="/Product/Update/@Model.Id" class="btn btn-outline-secondary btn-sm">Thông tin chính</a>
+    </div>
+</div>
+
+<form method="post" action="/Product/ProductOtherInformationSave">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="productId" value="@Model.Id" />
+    <input type="hidden" name="productCode" value="@Model.Code" />
+
+    <div class="card mb-3"><div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Tên tiếng Anh (ProductNameEN)</label>
+                <input type="text" name="ProductNameEn" value="@Model.ProductNameEn" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Tiêu chuẩn (ProductStd)</label>
+                <input type="text" name="ProductStd" value="@Model.ProductStd" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Xuất xứ (ProductOrigin)</label>
+                <input type="text" name="ProductOrigin" value="@Model.ProductOrigin" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">GTIN</label>
+                <input type="text" name="Gtin" value="@Model.Gtin" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Hạn sử dụng (ProductExpiry)</label>
+                <input type="text" name="ProductExpiry" value="@Model.ProductExpiry" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Quy cách (ProductQuyCach)</label>
+                <input type="text" name="ProductQuyCach" value="@Model.ProductQuyCach" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Loại SSCC (SSCCType)</label>
+                <select name="SsccType" class="form-select form-select-sm">
+                    <option value="">-- Chọn loại SSCC --</option>
+                    @foreach (var st in ssccTypes)
+                    {
+                        <option value="@st.SsccType" selected="@(st.SsccType == Model.SsccType)">@st.SsccType — @st.SsccTypeName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Link quy trình SX (ProductMnfUrl)</label>
+                <input type="text" name="ProductMnfUrl" value="@Model.ProductMnfUrl" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-4">
+                <div class="form-check">
+                    <input type="checkbox" name="FlagSerial" id="FlagSerial" value="true" checked="@Model.FlagSerial" class="form-check-input" />
+                    <input type="hidden" name="FlagSerial" value="false" />
+                    <label class="form-check-label small fw-semibold" for="FlagSerial">Quản lý Serial</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" name="FlagLot" id="FlagLot" value="true" checked="@Model.FlagLot" class="form-check-input" />
+                    <input type="hidden" name="FlagLot" value="false" />
+                    <label class="form-check-label small fw-semibold" for="FlagLot">Quản lý LOT</label>
+                </div>
+            </div>
+
+            @foreach (var cf in customFields)
+            {
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">@cf.ProductCustomFieldName (@cf.ProductCustomFieldCode · @cf.DbPhysicalType)</label>
+                    <input type="text" name="@cf.ProductCustomFieldCode" value="@GetCustomVal(cf.ProductCustomFieldCode)" class="form-control form-control-sm" />
+                </div>
+            }
+
+            <div class="col-md-12">
+                <label class="form-label small fw-semibold mb-1">Mô tả (Remark)</label>
+                <textarea name="Remark" rows="2" class="form-control form-control-sm">@Model.Remark</textarea>
+            </div>
+        </div>
+    </div></div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-white">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabIntro" type="button">Chi tiết sản phẩm</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabGuide" type="button">Hướng dẫn sử dụng</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabDrawing" type="button">Bản vẽ</button></li>
+            </ul>
+        </div>
+        <div class="card-body tab-content">
+            <div class="tab-pane fade show active" id="tabIntro">
+                <textarea name="ProductIntro" rows="3" class="form-control form-control-sm" placeholder="Giới thiệu chi tiết sản phẩm...">@Model.ProductIntro</textarea>
+            </div>
+            <div class="tab-pane fade" id="tabGuide">
+                <textarea name="ProductUserGuide" rows="3" class="form-control form-control-sm" placeholder="Hướng dẫn sử dụng...">@Model.ProductUserGuide</textarea>
+            </div>
+            <div class="tab-pane fade" id="tabDrawing">
+                <textarea name="ProductDrawing" rows="3" class="form-control form-control-sm" placeholder="Mô tả / đường dẫn bản vẽ kỹ thuật...">@Model.ProductDrawing</textarea>
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-sm">Lưu thông tin khác sản phẩm</button>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    var sel = document.getElementById('selProdOther');
+    if (sel) {
+        sel.addEventListener('change', function () {
+            if (this.value) window.location.href = '/Product/ProductOtherInformation/' + encodeURIComponent(this.value);
+        });
+    }
+})();
+</script>
+}

@@ -85,6 +85,7 @@ public class Product : IOrgOwned
     public string? CustomField4 { get; set; }                    // CustomField4: Trường mở rộng 4
     public string? CustomField5 { get; set; }                    // CustomField5: Trường mở rộng 5
     public string? CodeGuid { get; set; }                        // CodeGuid: Định danh GUID
+    public string? SolutionCode { get; set; }                    // SolutionCode: Mã giải pháp (ProductGetSolution.cshtml)
     public DateTime? DTimeUsed { get; set; }                     // DTimeUsed: Thời điểm sử dụng gần nhất
     public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Thời gian tạo
     public string? CreatedBy { get; set; }                       // CreateBy: Người tạo
@@ -211,6 +212,8 @@ public class StockDocLine : IOrgOwned
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
     public string? CodeGuid { get; set; }                        // CodeGuid: Định danh GUID dòng
+    public decimal QtyOutCross { get; set; }                     // QtyOut: Số lượng xuất chéo kho (lstInvF_InventoryOutDtlExportCross)
+    public decimal QtyRemainCross { get; set; }                  // QtyRemain: Số lượng còn lại xuất chéo kho
 
     public StockDoc Doc { get; set; } = null!;
     public Product Product { get; set; } = null!;
@@ -1003,6 +1006,7 @@ public class InvOutFg : IOrgOwned
     public string? DriverName { get; set; }                      // DriverName: Tên tài xế
     public string? DriverPhoneNo { get; set; }                   // DriverPhoneNo: SĐT tài xế
     public string? AgentCode { get; set; }                       // AgentCode: Mã đại lý
+    public string? DlCode { get; set; }                          // DLCode: Mã đơn vị / đại lý gốc (Rpt_InvFInventoryOutFGSum)
     public string? CustomerName { get; set; }                    // CustomerName: Tên khách hàng / đại lý
 
     public Warehouse? Warehouse { get; set; }
@@ -1696,6 +1700,41 @@ public class InvInventorySecret : IOrgOwned
     public bool FlagMap { get; set; }                            // FlagMap: Cờ đã map sản phẩm
     public bool FlagUsed { get; set; }                           // FlagUsed: Cờ đã sử dụng / xuất file
     public string? Remark { get; set; }                          // Remark: Ghi chú
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+// ── Wave 10 Entities (Mst_SSCCType, Product_CustomField) ──
+
+/// <summary>
+/// Danh mục loại mã SSCC hàng hóa — port 1:1 <c>Mst_SSCCType</c>
+/// (idn.Skycic.Inventory.Common/Models/ProductCentrer/Mst_SSCCType.cs &amp; Mst_Product/ProductOtherInformation.cshtml).
+/// </summary>
+public class MstSsccType : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string SsccType { get; set; } = "";                   // SSCCType: Mã loại SSCC
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string SsccTypeName { get; set; } = "";               // SSCCTypeName: Tên loại SSCC
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Cờ hoạt động
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Định nghĩa trường động bổ sung sản phẩm — port 1:1 <c>Product_CustomField</c>
+/// (idn.Skycic.Inventory.Common/Models/ProductCentrer/Product_CustomField.cs &amp; Mst_Product/ProductOtherInformation.cshtml).
+/// </summary>
+public class ProductCustomField : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string ProductCustomFieldCode { get; set; } = "";     // ProductCustomFieldCode: Mã trường mở rộng (CustomField1..5)
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string ProductCustomFieldName { get; set; } = "";     // ProductCustomFieldName: Tên hiển thị trường mở rộng
+    public string DbPhysicalType { get; set; } = "TEXT";         // DBPhysicalType: Kiểu dữ liệu (TEXT/NUMBER/DATE/DATETIME/IMAGE)
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Cờ hoạt động
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
 }

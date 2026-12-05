@@ -292,18 +292,21 @@ public class Wave9ProductController(IWave9Service w9) : Controller
     [Route("Product/SaveIngredient")]
     [Route("Mst_Product/SaveIngredient")]
     public async Task<IActionResult> SaveIngredient(string productCodeParent, string? addProductCode, decimal addQty = 1m,
-        string[]? itemCodes = null, decimal[]? itemQtys = null, string[]? visibleCodes = null, bool scoped = false)
+        string[]? itemCodes = null, decimal[]? itemQtys = null, string[]? visibleCodes = null, string[]? removeCodes = null, bool scoped = false)
     {
         try
         {
+            var removeSet = (removeCodes ?? []).Where(c => !string.IsNullOrWhiteSpace(c))
+                .Select(c => c.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var rows = new List<PrdBomRowInput>();
             var len = itemCodes?.Length ?? 0;
             for (int i = 0; i < len; i++)
             {
-                if (string.IsNullOrWhiteSpace(itemCodes![i])) continue;
+                var code = itemCodes![i]?.Trim();
+                if (string.IsNullOrWhiteSpace(code) || removeSet.Contains(code)) continue;
                 rows.Add(new PrdBomRowInput
                 {
-                    ProductCode = itemCodes[i].Trim(),
+                    ProductCode = code,
                     Qty = itemQtys != null && i < itemQtys.Length ? itemQtys[i] : 1m,
                     FlagActive = true
                 });
