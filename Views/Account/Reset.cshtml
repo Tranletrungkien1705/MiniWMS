@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Đặt lại mật khẩu";
+    string userCode = ViewBag.UserCode ?? "";
+    var users = ViewBag.Users as List<SysUser> ?? [];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Đặt lại mật khẩu tài khoản (port 1:1 Reset.cshtml — Sys_User)</h1>
+        <div class="small text-muted">Cập nhật mật khẩu mới cho <code>Sys_User</code> kèm kiểm tra xác nhận mật khẩu &amp; mã xác minh (nếu có).</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/Account/Login" class="btn btn-outline-primary btn-sm"><i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập</a>
+        <a href="/Account/Create" class="btn btn-outline-secondary btn-sm">Đăng ký</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card"><div class="card-body">
+            <h6 class="fw-bold mb-3">RESET PASSWORD</h6>
+            <form method="post" action="/Account/Reset">
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1" for="UserCodeReset">Tài khoản / Email <span class="text-danger">*</span></label>
+                    <input type="text" id="UserCodeReset" name="UserCode" value="@userCode" class="form-control form-control-sm" required placeholder="kien.nguyen@hyundai.vn" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1" for="VerificationCode">Mã xác nhận (VerificationCode)</label>
+                    <input type="text" id="VerificationCode" name="VerificationCode" class="form-control form-control-sm" placeholder="Tùy chọn nếu tài khoản đã có mã" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1" for="PasswordNew">Mật khẩu mới (tối thiểu 6 ký tự) <span class="text-danger">*</span></label>
+                    <input type="password" id="PasswordNew" name="NewPassword" class="form-control form-control-sm" required minlength="6" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1" for="PasswordConfirm">Xác nhận mật khẩu mới <span class="text-danger">*</span></label>
+                    <input type="password" id="PasswordConfirm" name="ConfirmPassword" class="form-control form-control-sm" required minlength="6" />
+                </div>
+                <button type="submit" class="btn btn-warning btn-sm w-100 fw-semibold">Thay đổi mật khẩu</button>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card"><div class="card-body table-responsive">
+            <h6 class="fw-bold mb-2">Tài khoản khả dụng</h6>
+            <table class="table table-bordered table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr><th>UserCode</th><th>Email</th><th>Họ tên</th><th>Trạng thái</th><th>Cập nhật cuối</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var u in users)
+                {
+                    <tr>
+                        <td><code>@u.UserCode</code></td>
+                        <td>@(u.EMail ?? "—")</td>
+                        <td>@u.UserName</td>
+                        <td><span class="badge @(u.FlagActive ? "bg-success" : "bg-secondary")">@(u.FlagActive ? "Hoạt động" : "Khóa")</span></td>
+                        <td>@(u.LogLuAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+</div>

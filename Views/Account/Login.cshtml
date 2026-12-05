@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+    string redirectUrl = ViewBag.RedirectUrl ?? "/";
+    var users = ViewBag.Users as List<SysUser> ?? [];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Đăng nhập hệ thống (port 1:1 Login.cshtml — Sys_User)</h1>
+        <div class="small text-muted">Xác thực tài khoản <code>Sys_User</code>, ghi nhận lần đăng nhập cuối (<code>LastLoginAt</code>) và khóa đếm sai mật khẩu.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/Account/Reset" class="btn btn-outline-warning btn-sm"><i class="bi bi-key me-1"></i>Đặt lại mật khẩu</a>
+        <a href="/Account/Create" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Đăng ký tài khoản</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card"><div class="card-body">
+            <h6 class="fw-bold mb-3">Thông tin đăng nhập</h6>
+            <form method="post" action="/Account/Login">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="RedirectUrl" value="@redirectUrl" />
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1" for="UserCodeLogin">Tên truy cập (UserCode / Email) <span class="text-danger">*</span></label>
+                    <input type="text" id="UserCodeLogin" name="UserCodeLogin" class="form-control form-control-sm" required placeholder="kien.nguyen@hyundai.vn" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1" for="PasswordLogin">Mật khẩu <span class="text-danger">*</span></label>
+                    <input type="password" id="PasswordLogin" name="PasswordLogin" class="form-control form-control-sm" required placeholder="Nhập mật khẩu" />
+                </div>
+                <div class="form-check mb-3">
+                    <input type="checkbox" class="form-check-input" id="RememberMe" name="RememberMe" value="true" checked />
+                    <input type="hidden" name="RememberMe" value="false" />
+                    <label class="form-check-label small" for="RememberMe">Nhớ mật khẩu</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập</button>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card"><div class="card-body table-responsive">
+            <h6 class="fw-bold mb-2">Danh sách tài khoản hệ thống (<code>Sys_User</code>)</h6>
+            <table class="table table-bordered table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr><th>UserCode</th><th>Họ tên</th><th>MST</th><th>Trạng thái</th><th>Đăng nhập cuối</th><th class="text-end">Sai MK</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var u in users)
+                {
+                    <tr>
+                        <td><code>@u.UserCode</code></td>
+                        <td>@u.UserName</td>
+                        <td>@(u.Mst ?? "—")</td>
+                        <td><span class="badge @(u.FlagActive ? "bg-success" : "bg-secondary")">@(u.FlagActive ? "Hoạt động" : "Khóa")</span></td>
+                        <td>@(u.LastLoginAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                        <td class="text-end">@u.FailedLoginCount</td>
+                    </tr>
+                }
+                @if (users.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-3">Chưa có tài khoản.</td></tr> }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+</div>

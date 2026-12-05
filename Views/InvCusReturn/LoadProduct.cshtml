@@ -65,7 +65,7 @@
             <tr>
                 <th>STT</th><th>Mã hàng hóa (ProductCodeUser)</th><th>Tên hàng hóa</th><th>ĐVT</th>
                 <th class="text-end">Số lượng</th><th>Vị trí nhập</th><th class="text-end">Đơn giá</th>
-                <th class="text-end">Giảm giá</th><th class="text-end">Thành tiền sau VAT</th><th>Ghi chú</th>
+                <th class="text-end">Giảm giá</th><th class="text-end">Thành tiền sau VAT</th><th>Ghi chú</th><th class="text-center">Xóa</th>
             </tr>
         </thead>
         <tbody>
@@ -82,12 +82,24 @@
                 </td>
                 <td>@r.ProductName</td>
                 <td>
-                    <select class="form-select form-select-sm" style="min-width:85px">
-                        @foreach (var u in r.BaseUnits)
-                        {
-                            <option value="@u.Uom" selected="@(u.Uom == r.UnitCode)">@u.Uom</option>
-                        }
-                    </select>
+                    @if (isPending)
+                    {
+                        <form method="post" action="/InvCusReturn/LoadProductUpdateUnit" class="frm-unit-change">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="cusReturnId" value="@Model!.Id" />
+                            <input type="hidden" name="lineId" value="@r.LineId" />
+                            <select name="unitCode" class="form-select form-select-sm sel-loadprod-unit" style="min-width:85px">
+                                @foreach (var u in r.BaseUnits)
+                                {
+                                    <option value="@u.Uom" selected="@(u.Uom == r.UnitCode)">@u.Uom</option>
+                                }
+                            </select>
+                        </form>
+                    }
+                    else
+                    {
+                        <span>@r.UnitCode</span>
+                    }
                 </td>
                 <td class="text-end fw-semibold">@r.Qty.ToString("0.##")</td>
                 <td><code>@(r.InvCodeInActual ?? "—")</code></td>
@@ -95,9 +107,21 @@
                 <td class="text-end text-danger">@r.UpCusReturnDesc.ToString("N0")</td>
                 <td class="text-end fw-bold text-success">@r.ValCusReturnAfterDesc.ToString("N0")</td>
                 <td>@(r.Remark ?? "—")</td>
+                <td class="text-center">
+                    @if (isPending && rows.Count > 1)
+                    {
+                        <form method="post" action="/InvCusReturn/LoadProductDeleteLine" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="cusReturnId" value="@Model!.Id" />
+                            <input type="hidden" name="lineId" value="@r.LineId" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Xóa dòng"><i class="bi bi-trash"></i></button>
+                        </form>
+                    }
+                    else { <span class="text-muted">—</span> }
+                </td>
             </tr>
         }
-        @if (rows.Count == 0) { <tr><td colspan="10" class="text-center text-muted py-3">Chưa có dòng hàng hóa trong phiếu.</td></tr> }
+        @if (rows.Count == 0) { <tr><td colspan="11" class="text-center text-muted py-3">Chưa có dòng hàng hóa trong phiếu.</td></tr> }
         </tbody>
     </table>
 </div></div>
@@ -107,6 +131,12 @@
 document.addEventListener('DOMContentLoaded', function () {
     var sel = document.getElementById('selCusRetLoad');
     if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvCusReturn/LoadProduct/' + sel.value; });
+    document.querySelectorAll('.sel-loadprod-unit').forEach(function (el) {
+        el.addEventListener('change', function () {
+            var frm = el.closest('form');
+            if (frm) frm.submit();
+        });
+    });
 });
 </script>
 }

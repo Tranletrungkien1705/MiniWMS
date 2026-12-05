@@ -187,6 +187,58 @@ public class Wave8InvHooksController(IWave8Service w8, IInvOperationsService inv
         return RedirectToAction(nameof(LoadProduct), new { id = cusReturnId });
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    [Route("InvCusReturn/LoadProductUpdateUnit")]
+    [Route("InvF_InventoryCusReturn/LoadProductUpdateUnit")]
+    public async Task<IActionResult> LoadProductUpdateUnit(int cusReturnId, int lineId, string unitCode)
+    {
+        try
+        {
+            var (_, existingRows, _) = await w8.LoadCusReturnProductsAsync(cusReturnId, null);
+            var list = existingRows.Select(r => new CusReturnLoadProductInput
+            {
+                ProductCode = r.ProductCodeRoot,
+                UnitCode = r.LineId == lineId && !string.IsNullOrWhiteSpace(unitCode) ? unitCode.Trim() : r.UnitCode,
+                Qty = r.Qty,
+                InvCodeInActual = r.InvCodeInActual,
+                UpCusReturn = r.UpCusReturn,
+                UpCusReturnDesc = r.UpCusReturnDesc,
+                VatRate = r.VatRate,
+                Remark = r.Remark
+            }).ToList();
+            await w8.SaveCusReturnLoadedProductsAsync(cusReturnId, list, Actor());
+            TempData["Success"] = "Đã cập nhật đơn vị tính dòng hàng.";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(LoadProduct), new { id = cusReturnId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Route("InvCusReturn/LoadProductDeleteLine")]
+    [Route("InvF_InventoryCusReturn/LoadProductDeleteLine")]
+    public async Task<IActionResult> LoadProductDeleteLine(int cusReturnId, int lineId)
+    {
+        try
+        {
+            var (_, existingRows, _) = await w8.LoadCusReturnProductsAsync(cusReturnId, null);
+            var list = existingRows.Where(r => r.LineId != lineId).Select(r => new CusReturnLoadProductInput
+            {
+                ProductCode = r.ProductCodeRoot,
+                UnitCode = r.UnitCode,
+                Qty = r.Qty,
+                InvCodeInActual = r.InvCodeInActual,
+                UpCusReturn = r.UpCusReturn,
+                UpCusReturnDesc = r.UpCusReturnDesc,
+                VatRate = r.VatRate,
+                Remark = r.Remark
+            }).ToList();
+            await w8.SaveCusReturnLoadedProductsAsync(cusReturnId, list, Actor());
+            TempData["Success"] = "Đã xóa dòng hàng hóa khỏi phiếu KH trả hàng.";
+        }
+        catch (SkycicBizException ex) { TempData["Error"] = $"[{ex.ErrCode}] {ex.Message}"; }
+        return RedirectToAction(nameof(LoadProduct), new { id = cusReturnId });
+    }
+
     /// <summary>Màn 8 Wave 8: Nạp hàng loạt mã xác thực QR nhập kho (port 1:1 LoadQRCode.cshtml — InvF_InventoryInQR).</summary>
     [HttpGet]
     [Route("InvIn/LoadQRCode/{id:int?}")]
@@ -312,7 +364,8 @@ public class MstUserMapInventoryController(IWave8Service w8) : Controller
     {
         try
         {
-            var rows = (selectedUserCodes ?? []).Select(uc => new UserMapInvSaveRow { UserCode = uc, Remark = remarkDefault }).ToList();
+            var remarkClean = string.IsNullOrWhiteSpace(remarkDefault) ? null : remarkDefault.Trim();
+            var rows = (selectedUserCodes ?? []).Select(uc => new UserMapInvSaveRow { UserCode = uc, Remark = remarkClean }).ToList();
             var total = await w8.SaveUserMapInventoryAsync(invCode, rows, visibleCodes, scoped, Actor());
             TempData["Success"] = $"Đã phân quyền {total} người dùng cho kho '{invCode}'.";
         }

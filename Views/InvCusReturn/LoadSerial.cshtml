@@ -1,0 +1,126 @@
+@model InvCusReturn?
+@{
+    ViewData["Title"] = Model != null ? $"Nạp Serial KH trả — {Model.Code}" : "Nạp Serial hàng hóa KH trả";
+    var allDocs = ViewBag.AllDocs as List<InvCusReturn> ?? [];
+    var serials = ViewBag.Serials as List<InvCusReturnSerial> ?? [];
+    var candidates = ViewBag.Candidates as List<InvBalanceSerial> ?? [];
+    int? filterProdId = ViewBag.ProductId as int?;
+    string keyword = ViewBag.Keyword ?? "";
+    var isPending = Model != null && Model.Status == InvFormStatus.Pending;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Nạp Serial hàng hóa khách hàng trả lại (port 1:1 LoadSerial.cshtml — InvF_InventoryCusReturnInstSerial)</h1>
+        <div class="small text-muted">
+            @if (Model != null)
+            {
+                <span>Phiếu: <b>@Model.Code</b> · Kho: <b>@Model.Warehouse?.Code</b> · Trạng thái: <span class="badge bg-@(isPending ? "warning text-dark" : "success")">@Model.Status</span> · Đã nạp: <b>@serials.Count</b> serial</span>
+            }
+            else { <span>Chưa có phiếu khách hàng trả hàng nào.</span> }
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selCusRetSerialDoc" class="form-select form-select-sm" style="width:220px">
+            @foreach (var d in allDocs) { <option value="@d.Id" selected="@(Model != null && d.Id == Model.Id)">@d.Code (@d.Status)</option> }
+        </select>
+        @if (Model != null) { <a href="/InvCusReturn/ProductInformation/@Model.Id" class="btn btn-outline-primary btn-sm">Lô / Serial chi tiết</a> }
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/InvCusReturn/LoadSerial" class="row g-2 align-items-end">
+        @if (Model != null) { <input type="hidden" name="id" value="@Model.Id" /> }
+        <div class="col-md-8"><label class="form-label small mb-1">Tìm Serial / Mã hàng (LIKE)</label><input name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="SerialNo, ProductCode..." /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Hàng hóa</label>
+            <select name="productId" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @if (Model != null)
+                {
+                    foreach (var l in Model.Lines)
+                    {
+                        <option value="@l.ProductId" selected="@(filterProdId == l.ProductId)">@l.Product?.Code — @l.Product?.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+@if (isPending)
+{
+<div class="card mb-3"><div class="card-body">
+    <h6 class="fw-bold mb-2">Nạp hàng loạt Serial khách hàng trả (<code>InvF_InventoryCusReturnInstSerial</code>)</h6>
+    <form method="post" action="/InvCusReturn/LoadSerialSave" class="row g-2 align-items-end">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="cusReturnId" value="@Model!.Id" />
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hàng hóa *</label>
+            <select name="productId" class="form-select form-select-sm" required>
+                @foreach (var l in Model.Lines) { <option value="@l.ProductId">@l.Product?.Code — @l.Product?.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Danh sách Serial (mỗi dòng hoặc cách nhau dấu phẩy) *</label>
+            <input name="serialNosRaw" class="form-control form-control-sm" required placeholder="SN-RET-001, SN-RET-002" />
+        </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Vị trí nhập (InvCodeInActual)</label><input name="invCodeInActual" value="@(Model.Warehouse?.Code ?? "KHO-HN")-A1" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số lô (ProductLotNo)</label><input name="productLotNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Nạp</button></div>
+    </form>
+</div></div>
+}
+
+<div class="row g-3">
+    <div class="col-md-7">
+        <div class="card"><div class="card-body table-responsive">
+            <h6 class="fw-bold mb-2">Serial đã nạp trên phiếu (@serials.Count)</h6>
+            <table class="table table-bordered table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr><th>STT</th><th>Mã hàng (ProductCode)</th><th>Mã gốc (Root)</th><th>Số Serial</th><th>Vị trí nhập</th><th>Số lô</th><th>Trạng thái</th></tr>
+                </thead>
+                <tbody>
+                @for (int i = 0; i < serials.Count; i++)
+                {
+                    var s = serials[i];
+                    <tr>
+                        <td class="text-center">@(i + 1)</td>
+                        <td><code>@(s.Product?.Code ?? "")</code></td>
+                        <td>@(s.ProductCodeRoot ?? "—")</td>
+                        <td class="fw-bold">@s.SerialNo</td>
+                        <td><code>@(s.InvCodeInActual ?? "—")</code></td>
+                        <td>@(s.ProductLotNo ?? "—")</td>
+                        <td><span class="badge bg-info text-dark">@s.Status</span></td>
+                    </tr>
+                }
+                @if (serials.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có Serial nào được nạp.</td></tr> }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+    <div class="col-md-5">
+        <div class="card"><div class="card-body table-responsive">
+            <h6 class="fw-bold mb-2">Serial khả dụng tham chiếu tại kho (@candidates.Count)</h6>
+            <table class="table table-bordered table-sm align-middle mb-0 small">
+                <thead class="table-light"><tr><th>Mã hàng</th><th>SerialNo</th><th>Vị trí</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                @foreach (var c in candidates.Take(20))
+                {
+                    <tr><td><code>@(c.Product?.Code ?? "")</code></td><td>@c.SerialNo</td><td>@c.InvCode</td><td>@c.Status</td></tr>
+                }
+                @if (candidates.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-3">Không có serial tham chiếu.</td></tr> }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selCusRetSerialDoc');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/InvCusReturn/LoadSerial/' + sel.value; });
+});
+</script>
+}

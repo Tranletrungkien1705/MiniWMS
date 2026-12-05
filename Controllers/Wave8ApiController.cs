@@ -13,7 +13,7 @@ namespace MiniWMS.Controllers;
 [Produces("application/json")]
 public class Wave8ApiController(IWave8Service w8) : ControllerBase
 {
-    private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "api";
+    private string Actor() => User?.Identity?.Name ?? User?.FindFirst("sub")?.Value ?? "api";
 
     // ── 1 & 2. LoadMst_GovTaxID & LoadMst_GovTaxIDInSolution ──
 
@@ -77,10 +77,13 @@ public class Wave8ApiController(IWave8Service w8) : ControllerBase
                 n.Id, n.Mst, n.OrgIdRef, n.NntFullName, n.NetworkId, n.MstParent,
                 n.MstBuCode, n.MstBuPattern, n.MstLevel, n.ProvinceCode, n.DistrictCode,
                 n.DlCode, n.NntAddress, n.NntMobile, n.NntPhone, n.NntFax,
-                n.PresentBy, n.BusinessRegNo, n.NntPosition, n.GovTaxId,
+                n.PresentBy, n.BusinessRegNo, n.NntPosition, n.PresentIdNo, n.PresentIdType, n.GovTaxId,
                 n.ContactName, n.ContactPhone, n.ContactEmail, n.Website,
-                n.BizType, n.BizFieldCode, n.BizSizeCode, n.RegisterStatus,
-                n.TctStatus, n.FlagActive, n.Remark, n.AreaCode, n.LogLuAt, n.LogLuBy
+                n.CaNumber, n.CaOrg, n.CaEffStart, n.CaEffEnd, n.PackageCode, n.CreatedDate, n.CreateBy,
+                n.AccNo, n.AccHolder, n.BankName,
+                n.BizType, n.BizFieldCode, n.BizSizeCode, n.DealerType, n.RegisterStatus,
+                n.TctStatus, n.FlagActive, n.Remark, n.DepartmentCode, n.DepartmentName, n.AreaCode,
+                n.LogLuAt, n.LogLuBy
             })
         });
     }
@@ -146,12 +149,33 @@ public class Wave8ApiController(IWave8Service w8) : ControllerBase
         });
     }
 
+    [HttpGet("load-data/districts/{districtCode}")]
+    public async Task<IActionResult> GetDistrict(string districtCode)
+    {
+        var d = await w8.GetDistrictAsync(districtCode);
+        return d == null
+            ? NotFound(new { ok = false, errCode = "ErridnInventory.Mst_District_CheckDB_DistrictNotFound", error = "Không tìm thấy quận/huyện." })
+            : Ok(new { d.Id, d.DistrictCode, d.ProvinceCode, d.DistrictName, d.FlagActive, d.LogLuAt, d.LogLuBy });
+    }
+
     [HttpPost("load-data/districts")]
     public async Task<IActionResult> CreateDistrict([FromBody] DistrictInput req)
     {
         try
         {
             var saved = await w8.SaveDistrictAsync(req, isNew: true, isPartialUpdate: false, Actor());
+            return Ok(new { ok = true, data = new { saved.Id, saved.DistrictCode, saved.ProvinceCode, saved.DistrictName, saved.FlagActive, saved.LogLuAt, saved.LogLuBy } });
+        }
+        catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }
+    }
+
+    [HttpPut("load-data/districts/{districtCode}")]
+    public async Task<IActionResult> UpdateDistrict(string districtCode, [FromBody] DistrictInput req)
+    {
+        try
+        {
+            req.DistrictCode = districtCode;
+            var saved = await w8.SaveDistrictAsync(req, isNew: false, isPartialUpdate: true, Actor());
             return Ok(new { ok = true, data = new { saved.Id, saved.DistrictCode, saved.ProvinceCode, saved.DistrictName, saved.FlagActive, saved.LogLuAt, saved.LogLuBy } });
         }
         catch (SkycicBizException ex) { return BadRequest(new { ok = false, errCode = ex.ErrCode, error = ex.Message }); }

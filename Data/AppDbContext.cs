@@ -66,6 +66,11 @@ public class AppDbContext : DbContext
     public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
     public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
     public DbSet<MstUserMapInventory> MstUserMapInventories => Set<MstUserMapInventory>();
+    // ── Wave 9 DbSets ──
+    public DbSet<MstCustomerType> MstCustomerTypes => Set<MstCustomerType>();
+    public DbSet<MstGovIdType> MstGovIdTypes => Set<MstGovIdType>();
+    public DbSet<MstCustomerInArea> MstCustomerInAreas => Set<MstCustomerInArea>();
+    public DbSet<InvInventorySecret> InvInventorySecrets => Set<InvInventorySecret>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -471,6 +476,26 @@ public class AppDbContext : DbContext
         b.Entity<MstUserMapInventory>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.InvCode, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CustomerType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstGovIdType>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.GovIdType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerInArea>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys, x.AreaCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInventorySecret>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.SerialNo }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

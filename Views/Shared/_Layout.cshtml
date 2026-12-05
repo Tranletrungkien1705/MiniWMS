@@ -71,12 +71,16 @@
             <a class="nav-link" href="/InvCusReturn/Details"><i class="bi bi-arrow-return-right"></i> CT KH trả hàng</a>
             <a class="nav-link" href="/InvCusReturn/LoadProduct"><i class="bi bi-box-arrow-in-left"></i> Nạp SP KH trả</a>
             <a class="nav-link" href="/InvCusReturn/ProductInformation"><i class="bi bi-upc"></i> Lô/Serial KH trả</a>
+            <a class="nav-link" href="/InvCusReturn/LoadSerial"><i class="bi bi-upc-scan"></i> Nạp Serial KH trả</a>
             <a class="nav-link" href="/InvCusReturn/ShowPopupCustomer"><i class="bi bi-person-check"></i> Popup KH trả hàng</a>
             <a class="nav-link @(Nav("InvAudit"))" href="/InvAudit/Audit"><i class="bi bi-list-check"></i> DS Kiểm kê kho</a>
             <a class="nav-link" href="/InvAudit/BindDataInvF_InvAudit"><i class="bi bi-ui-checks-grid"></i> Lưới kiểm kê (Batch)</a>
             <a class="nav-link" href="/InvAudit/Action"><i class="bi bi-clipboard2-check"></i> Thực hiện kiểm kê</a>
+            <a class="nav-link" href="/InvAudit/LstProduct"><i class="bi bi-card-list"></i> DS hàng kiểm kê</a>
+            <a class="nav-link" href="/InvAudit/LstProductDaKiem"><i class="bi bi-check2-circle"></i> Hàng đã kiểm kê</a>
             <a class="nav-link" href="/InvAudit/TonKhoNoKK"><i class="bi bi-exclamation-square"></i> Tồn chưa kiểm kê</a>
             <a class="nav-link" href="/InvAudit/LoKiemKe"><i class="bi bi-layers"></i> Kiểm kê Lô</a>
+            <a class="nav-link" href="/InvAudit/LoNoKK"><i class="bi bi-stack"></i> Lô chưa kiểm kê</a>
             <a class="nav-link" href="/InvAudit/SerialKiemKe"><i class="bi bi-upc-scan"></i> Kiểm kê Serial</a>
             <a class="nav-link @(Nav("InvMoveOrd"))" href="/InvMoveOrd"><i class="bi bi-truck"></i> Điều chuyển kho</a>
             <a class="nav-link" href="/InvMoveOrd/Lo"><i class="bi bi-layers"></i> Lô điều chuyển</a>
@@ -87,12 +91,17 @@
             <a class="nav-link @(Nav("Report"))" href="/Report/BindDataRpt_Inv_InventoryBalance"><i class="bi bi-bar-chart-line"></i> BC Tồn kho</a>
             <a class="nav-link" href="/Report/BindDataRpt_Inv_InventoryBalance_Extend"><i class="bi bi-graph-up"></i> BC Tồn kho mở rộng</a>
             <a class="nav-link" href="/Report/BindDataRpt_MapDeliveryOrder_ByInvFIOut"><i class="bi bi-calendar-week"></i> BC Giao hàng</a>
+            <a class="nav-link" href="/Report/RptInv_BalanceSerial"><i class="bi bi-upc"></i> BC Tồn Serial</a>
+            <a class="nav-link" href="/Report/RptInv_InventoryBalanceMonth"><i class="bi bi-calendar-month"></i> BC Xuất-Nhập-Tồn tháng</a>
+            <a class="nav-link" href="/Report/RptInvF_InventoryInFGSum"><i class="bi bi-box-seam-fill"></i> BC Tổng hợp Nhập FG</a>
             <div class="nav-section">Danh mục</div>
             <a class="nav-link @(Nav("Warehouse"))" href="/Warehouse"><i class="bi bi-building"></i> Kho</a>
             <a class="nav-link @(Nav("Product"))" href="/Product"><i class="bi bi-box-seam"></i> Hàng hóa (1:1)</a>
             <a class="nav-link" href="/Product/Update"><i class="bi bi-pencil-square"></i> Cập nhật hàng hóa</a>
+            <a class="nav-link" href="/Product/ProductIngredient"><i class="bi bi-diagram-3"></i> Thành phần BOM</a>
             <a class="nav-link @(Nav("MstBrand"))" href="/MstBrand/BindDataMstBrand"><i class="bi bi-tags"></i> Nhãn hiệu (Brand)</a>
             <a class="nav-link @(Nav("Customer"))" href="/Customer"><i class="bi bi-people"></i> Khách hàng / NCC</a>
+            <a class="nav-link" href="/Customer/MainInformation"><i class="bi bi-person-vcard"></i> Thông tin chính KH</a>
             <a class="nav-link @(Nav("ModalCommon"))" href="/ModalCommon/Customer"><i class="bi bi-window"></i> Modal KH dùng chung</a>
             <a class="nav-link @(Nav("LoadData"))" href="/LoadData/LoadMst_PhuTung_SerPack"><i class="bi bi-wrench"></i> Phụ tùng SerPack</a>
             <a class="nav-link" href="/LoadData/LoadMst_Province"><i class="bi bi-map"></i> Tỉnh / Thành phố</a>
@@ -106,7 +115,10 @@
             <a class="nav-link @(Nav("MstUserMapInventory"))" href="/MstUserMapInventory/GetUserMapInventory"><i class="bi bi-key-fill"></i> Phân quyền kho</a>
             <a class="nav-link @(Nav("MapUserInNotifyType"))" href="/MapUserInNotifyType/BindDataMap_UserInNotifyType"><i class="bi bi-bell"></i> Phân quyền thông báo</a>
             <a class="nav-link @(Nav("SysUser"))" href="/SysUser/ChangePassword"><i class="bi bi-key"></i> Đổi mật khẩu</a>
+            <a class="nav-link" href="/Account/Login"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập (1:1)</a>
+            <a class="nav-link" href="/Account/Reset"><i class="bi bi-arrow-clockwise"></i> Đặt lại mật khẩu</a>
             <a class="nav-link @(Nav("Account"))" href="/Account/Create"><i class="bi bi-person-plus"></i> Đăng ký tài khoản</a>
+            <a class="nav-link @(Nav("InvInventorySecret"))" href="/InvInventorySecret/RecordCount"><i class="bi bi-qr-code"></i> Tem bí mật QR</a>
             <a class="nav-link @(Nav("Register"))" href="/Register/BuyPackage"><i class="bi bi-cart-plus"></i> Mua gói dịch vụ</a>
             <a class="nav-link" href="/Register/CreateNetwork"><i class="bi bi-diagram-3"></i> Tạo Network (+Org)</a>
             <a class="nav-link" href="/Register/CreateNetworkNoCreateOrg"><i class="bi bi-diagram-2"></i> Tạo Network (No Org)</a>

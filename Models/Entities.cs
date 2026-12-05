@@ -428,6 +428,9 @@ public class Customer : IOrgOwned
     public bool FlagActive { get; set; } = true;                 // FlagActive: Đang hoạt động / Ngừng hoạt động
     public string? Remark { get; set; }                          // Remark: Ghi chú
     public string? ListOfCustDynamicFieldValue { get; set; }     // ListOfCustDynamicFieldValue: Trường động (JSON)
+    public string? CustomerAvatarName { get; set; }              // CustomerAvatarName: Tên tệp ảnh đại diện
+    public string? CustomerAvatarPath { get; set; }              // CustomerAvatarPath: Đường dẫn ảnh đại diện
+    public string? NetworkNntFullName { get; set; }              // Network_NNTFullName: Chi nhánh tạo khách hàng
     public string? CodeGuid { get; set; }                        // CodeGuid: Định danh GUID
     public DateTime? DTimeUsed { get; set; }                     // DTimeUsed: Thời điểm sử dụng gần nhất
     public DateTime CreatedAt { get; set; } = DateTime.Now;      // CreateDTimeUTC: Thời gian tạo
@@ -649,6 +652,7 @@ public class InvCusReturnSerial : IOrgOwned
     public string? ProductCodeRoot { get; set; }                 // ProductCodeRoot: Mã hàng gốc
     public string? InvCodeInActual { get; set; }                 // InvCodeInActual: Vị trí nhập
     public string SerialNo { get; set; } = "";                   // SerialNo: Số Serial
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
     public string? ProductLotNo { get; set; }                    // ProductLotNo: Số lô liên quan
     public string? Status { get; set; } = "PENDING";             // Status: Trạng thái dòng serial
     public DateTime? LogLuAt { get; set; }
@@ -855,6 +859,7 @@ public class InvMoveOrdSerial : IOrgOwned
     public string? InvCodeOut { get; set; }                      // InvCodeOut: Kho/vị trí xuất
     public string? InvCodeIn { get; set; }                       // InvCodeIn: Kho/vị trí nhập
     public string SerialNo { get; set; } = "";                   // SerialNo: Số Serial
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
     public string? ProductLotNo { get; set; }                    // ProductLotNo: Số lô liên quan
     public string? Status { get; set; }                          // IF_MOISStatus: Trạng thái dòng serial
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm log cuối
@@ -1154,6 +1159,8 @@ public class PrdBom : IOrgOwned
     public int Id { get; set; }
     public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức
     public int? ProductParentId { get; set; }                    // FK tới hàng hóa Combo cha
+    public string? OrgIdParent { get; set; }                     // OrgIDParent: Mã OrgID sản phẩm cha
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
     public string ProductCodeParent { get; set; } = "";          // ProductCodeParent: Mã Combo cha
     public int? ProductId { get; set; }                          // FK tới hàng hóa thành phần con
     public string ProductCode { get; set; } = "";                // ProductCode: Mã hàng hóa thành phần
@@ -1206,6 +1213,9 @@ public class SysUser : IOrgOwned
     public string? ACName { get; set; }                          // ACName: Tên hiển thị iNOS
     public string? ACPhone { get; set; }                         // ACPhone: SĐT iNOS
     public string? ACTimeZone { get; set; }                      // ACTimeZone: Múi giờ
+    public DateTime? LastLoginAt { get; set; }                   // LastLoginAt: Thời điểm đăng nhập cuối
+    public string? LastLoginIp { get; set; }                     // LastLoginIp: IP đăng nhập cuối
+    public int FailedLoginCount { get; set; }                    // FailedLoginCount: Số lần nhập sai mật khẩu
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
 }
@@ -1611,6 +1621,81 @@ public class MstUserMapInventory : IOrgOwned
     public string UserCode { get; set; } = "";                   // UserCode: Mã người dùng
     public string InvCode { get; set; } = "";                    // InvCode: Mã kho (Warehouse.Code)
     public string? Remark { get; set; }                          // Remark: Ghi chú phân quyền
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAVE 9 ENTITIES — PORT 1:1 2020.3.SKYCIC.INVENTORY
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// <summary>
+/// Loại khách hàng — port 1:1 <c>Mst_CustomerType</c>
+/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_CustomerType.cs &amp; MainInformation.cshtml).
+/// </summary>
+public class MstCustomerType : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string CustomerType { get; set; } = "";               // CustomerType: Mã loại KH (CANHAN / TOCHUC)
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string CustomerTypeName { get; set; } = "";           // CustomerTypeName: Tên loại khách hàng
+    public string? CustomerTypeDesc { get; set; }                // CustomerTypeDesc: Mô tả loại khách hàng
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hiệu lực
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Loại giấy tờ tùy thân — port 1:1 <c>Mst_GovIDType</c>
+/// (idn.Skycic.Inventory.Common/Models/Mst_GovIDType.cs &amp; MainInformation.cshtml).
+/// </summary>
+public class MstGovIdType : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string GovIdType { get; set; } = "";                  // GovIDType: Mã loại giấy tờ (CCCD / CMND / HC / GPKD)
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string GovIdTypeName { get; set; } = "";              // GovIDTypeName: Tên loại giấy tờ
+    public string? Remark { get; set; }                          // Remark: Ghi chú
+    public bool FlagActive { get; set; } = true;                 // FlagActive: Trạng thái hiệu lực
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Khách hàng thuộc Khu vực — port 1:1 <c>Mst_CustomerInArea</c>
+/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_CustomerInArea.cs &amp; MainInformation.cshtml).
+/// </summary>
+public class MstCustomerInArea : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string CustomerCodeSys { get; set; } = "";            // CustomerCodeSys: Mã hệ thống khách hàng
+    public string AreaCode { get; set; } = "";                   // AreaCode: Mã khu vực
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
+    public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
+}
+
+/// <summary>
+/// Quản lý mã bí mật QR tem chống giả — port 1:1 <c>Inv_InventorySecret</c>
+/// (idn.Skycic.Inventory.Common/Models/Inv_InventorySecret.cs &amp; Inv_InventorySecret/RecordCount.cshtml).
+/// </summary>
+public class InvInventorySecret : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }                              // OrgID: Mã tổ chức nội bộ
+    public string SerialNo { get; set; } = "";                   // SerialNo: Số serial tem bí mật
+    public string? NetworkId { get; set; }                       // NetworkID: Mã mạng
+    public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
+    public string? OrgIdRef { get; set; }                        // OrgID: Mã OrgID Skycic
+    public string? GenTimesNo { get; set; }                      // GenTimesNo: Mã đợt sinh số tem
+    public string SecretNo { get; set; } = "";                   // SecretNo: Mã bí mật QR
+    public string? QrSerialNo { get; set; }                      // QR_SerialNo: Chuỗi QR_SerialNo đầy đủ
+    public bool FlagMap { get; set; }                            // FlagMap: Cờ đã map sản phẩm
+    public bool FlagUsed { get; set; }                           // FlagUsed: Cờ đã sử dụng / xuất file
+    public string? Remark { get; set; }                          // Remark: Ghi chú
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
 }

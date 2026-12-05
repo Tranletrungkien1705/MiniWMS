@@ -1,0 +1,102 @@
+@model PagedResult<RptInvBalanceMonthRow>
+@{
+    ViewData["Title"] = "Báo cáo Xuất-Nhập-Tồn theo tháng";
+    var warehouses = ViewBag.Warehouses as List<Warehouse> ?? [];
+    var products = ViewBag.Products as List<Product> ?? [];
+    string fromMonth = ViewBag.FromMonth ?? DateTime.Today.ToString("yyyy-MM");
+    string toMonth = ViewBag.ToMonth ?? fromMonth;
+    string invCode = ViewBag.InvCode ?? "";
+    string partCode = ViewBag.PartCode ?? "";
+    string keyword = ViewBag.Keyword ?? "";
+    int pageSize = ViewBag.PageSize ?? 20;
+
+    decimal sumBegin = Model.Items.Sum(x => x.TotalQtyInvBegin);
+    decimal sumIn = Model.Items.Sum(x => x.TotalQtyIn);
+    decimal sumOut = Model.Items.Sum(x => x.TotalQtyOut);
+    decimal sumEnd = Model.Items.Sum(x => x.TotalQtyInvEnd);
+
+    string BuildPageUrl(int p)
+    {
+        var qs = new List<string> { $"page={p}", $"pageSize={pageSize}", $"fromMonth={Uri.EscapeDataString(fromMonth)}", $"toMonth={Uri.EscapeDataString(toMonth)}" };
+        if (!string.IsNullOrWhiteSpace(invCode)) qs.Add($"invCode={Uri.EscapeDataString(invCode)}");
+        if (!string.IsNullOrWhiteSpace(partCode)) qs.Add($"partCode={Uri.EscapeDataString(partCode)}");
+        if (!string.IsNullOrWhiteSpace(keyword)) qs.Add($"keyword={Uri.EscapeDataString(keyword)}");
+        return "/Report/RptInv_InventoryBalanceMonth?" + string.Join("&", qs);
+    }
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Báo cáo Xuất - Nhập - Tồn theo tháng (port 1:1 RptInv_InventoryBalanceMonth.cshtml — Rpt_InvInventoryBalanceMonth)</h1>
+        <div class="small text-muted">Kỳ: <b>@fromMonth</b> → <b>@toMonth</b> · Tổng dòng: <b>@Model.TotalCount</b></div>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/Report/RptInv_InventoryBalanceMonth" class="row g-2 align-items-end">
+        <div class="col-md-2"><label class="form-label small mb-1">Tháng từ (yyyy-MM)</label><input name="fromMonth" value="@fromMonth" class="form-control form-control-sm" placeholder="2026-08" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đến tháng (yyyy-MM)</label><input name="toMonth" value="@toMonth" class="form-control form-control-sm" placeholder="2026-08" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Kho</label>
+            <select name="invCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var w in warehouses) { <option value="@w.Code" selected="@(invCode == w.Code)">@w.Code</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Sản phẩm</label>
+            <select name="partCode" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var p in products) { <option value="@p.Code" selected="@(partCode == p.Code)">@p.Code</option> }
+            </select>
+        </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Từ khóa</label><input name="keyword" value="@keyword" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Xem báo cáo</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>Kho (InvCode)</th><th>Mã sản phẩm (PartCode)</th><th>Tên sản phẩm</th><th>Loại sản phẩm</th>
+                <th class="text-end">Tồn đầu (Begin)</th><th class="text-end">SL nhập (In)</th>
+                <th class="text-end">SL xuất (Out)</th><th class="text-end">Tồn cuối (End)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.Items)
+        {
+            <tr>
+                <td><code>@r.InvCode</code></td>
+                <td><code>@r.PartCode</code></td>
+                <td>@r.PartName</td>
+                <td>@r.PartTypeName</td>
+                <td class="text-end">@r.TotalQtyInvBegin.ToString("0.##")</td>
+                <td class="text-end text-success fw-semibold">@r.TotalQtyIn.ToString("0.##")</td>
+                <td class="text-end text-danger fw-semibold">@r.TotalQtyOut.ToString("0.##")</td>
+                <td class="text-end fw-bold">@r.TotalQtyInvEnd.ToString("0.##")</td>
+            </tr>
+        }
+        @if (Model.Items.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">Không có phát sinh trong kỳ đã chọn.</td></tr> }
+        </tbody>
+        <tfoot class="table-light fw-bold">
+            <tr>
+                <td colspan="4" class="text-end">Tổng trang:</td>
+                <td class="text-end">@sumBegin.ToString("0.##")</td>
+                <td class="text-end text-success">@sumIn.ToString("0.##")</td>
+                <td class="text-end text-danger">@sumOut.ToString("0.##")</td>
+                <td class="text-end">@sumEnd.ToString("0.##")</td>
+            </tr>
+        </tfoot>
+    </table>
+    @if (Model.PageCount > 1)
+    {
+        <nav class="mt-3"><ul class="pagination pagination-sm mb-0">
+            @for (int p = 1; p <= Model.PageCount; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@BuildPageUrl(p)">@p</a></li>
+            }
+        </ul></nav>
+    }
+</div></div>

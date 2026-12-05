@@ -1,0 +1,111 @@
+@model List<PrdBomIngredientRow>
+@{
+    var parent = ViewBag.Parent as Product;
+    ViewData["Title"] = parent != null ? $"Thành phần BOM — {parent.Code}" : "Thành phần hàng hóa (BOM)";
+    var catalog = ViewBag.Catalog as List<Product> ?? [];
+    string keyword = ViewBag.Keyword ?? "";
+    decimal sumBuy = Model.Sum(x => x.UpBuyAmount);
+    decimal sumSell = Model.Sum(x => x.UpSellAmount);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-1">Thành phần &amp; Định mức nguyên liệu sản phẩm (port 1:1 ProductIngredient.cshtml — Prd_BOM)</h1>
+        <div class="small text-muted">
+            @if (parent != null)
+            {
+                <span>Hàng hóa cha: <b>@parent.Code — @parent.Name</b> (@parent.ProductType) · Tổng tiền mua: <b>@sumBuy.ToString("N0") đ</b> · Tổng tiền bán: <b>@sumSell.ToString("N0") đ</b></span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="selBomParent" class="form-select form-select-sm" style="width:260px">
+            @foreach (var p in catalog)
+            {
+                <option value="@p.Code" selected="@(parent != null && p.Code == parent.Code)">@p.Code — @p.Name (@p.ProductType)</option>
+            }
+        </select>
+        <a href="/Product" class="btn btn-outline-secondary btn-sm">DM Hàng hóa</a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/Product/ProductIngredient" class="row g-2 align-items-end">
+        @if (parent != null) { <input type="hidden" name="productCode" value="@parent.Code" /> }
+        <div class="col-md-10"><label class="form-label small mb-1">Tìm thành phần trong định mức (LIKE)</label><input name="keyword" value="@keyword" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button></div>
+    </form>
+</div></div>
+
+@if (parent != null)
+{
+<div class="card"><div class="card-body table-responsive">
+    <form method="post" action="/Product/SaveIngredient">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productCodeParent" value="@parent.Code" />
+        <input type="hidden" name="scoped" value="true" />
+        <div class="row g-2 align-items-end border-bottom pb-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Thêm hàng hóa thành phần (ProductCode)</label>
+                <select name="addProductCode" class="form-select form-select-sm">
+                    <option value="">-- Không thêm mới, chỉ lưu số lượng hiện tại --</option>
+                    @foreach (var c in catalog.Where(x => x.Code != parent.Code))
+                    {
+                        <option value="@c.Code">@(c.ProductCodeUser ?? c.Code) — @c.Name (Mua: @c.CostPrice.ToString("N0") / Bán: @c.SalePrice.ToString("N0"))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Số lượng (Qty)</label>
+                <input type="number" step="0.01" min="0.01" name="addQty" value="1" class="form-control form-control-sm text-end" />
+            </div>
+            <div class="col-md-4 text-end">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu định mức BOM</button>
+            </div>
+        </div>
+
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>TT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th>
+                    <th class="text-end">Số lượng</th><th class="text-end">Giá mua</th>
+                    <th class="text-end">Tổng tiền mua</th><th class="text-end">Giá bán</th><th class="text-end">Tổng tiền bán</th>
+                </tr>
+            </thead>
+            <tbody>
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var r = Model[i];
+                <tr>
+                    <td class="text-center">@(i + 1)</td>
+                    <td>
+                        <code>@r.ProductCodeUser</code>
+                        <input type="hidden" name="visibleCodes" value="@r.ProductCode" />
+                        <input type="hidden" name="itemCodes" value="@r.ProductCode" />
+                    </td>
+                    <td>@r.ProductName</td>
+                    <td>@r.UnitCode</td>
+                    <td class="text-end" style="width:120px">
+                        <input type="number" step="0.01" min="0.01" name="itemQtys" value="@r.Qty.ToString("0.##")" class="form-control form-control-sm text-end" />
+                    </td>
+                    <td class="text-end">@r.UpBuy.ToString("N0")</td>
+                    <td class="text-end fw-semibold">@r.UpBuyAmount.ToString("N0")</td>
+                    <td class="text-end">@r.UpSell.ToString("N0")</td>
+                    <td class="text-end fw-semibold text-success">@r.UpSellAmount.ToString("N0")</td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">Sản phẩm này chưa có thành phần BOM.</td></tr> }
+            </tbody>
+        </table>
+    </form>
+</div></div>
+}
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selBomParent');
+    if (sel) sel.addEventListener('change', function () { if (sel.value) location.href = '/Product/ProductIngredient?productCode=' + encodeURIComponent(sel.value); });
+});
+</script>
+}

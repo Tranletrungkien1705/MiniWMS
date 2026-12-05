@@ -153,6 +153,7 @@ public interface IWave8Service
     Task<MstProvince?> GetProvinceAsync(string provinceCode);
     Task<MstProvince> SaveProvinceAsync(ProvinceInput input, bool isNew, bool isPartialUpdate, string actor);
     Task<List<MstDistrict>> ListDistrictsAsync(string? provinceCode, string? keyword, bool onlyActive = false);
+    Task<MstDistrict?> GetDistrictAsync(string districtCode);
     Task<MstDistrict> SaveDistrictAsync(DistrictInput input, bool isNew, bool isPartialUpdate, string actor);
 
     // 6. LoadMst_Ward (kiểm FK Province/District)
@@ -196,18 +197,18 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (onlyActive) q = q.Where(x => x.FlagActive);
         if (!string.IsNullOrWhiteSpace(districtCode))
         {
-            var dc = districtCode.Trim();
-            q = q.Where(x => x.DistrictCode != null && EF.Functions.Like(x.DistrictCode, dc));
+            var dc = districtCode.Trim().ToUpperInvariant();
+            q = q.Where(x => x.DistrictCode != null && x.DistrictCode.ToUpper() == dc);
         }
         if (!string.IsNullOrWhiteSpace(provinceCode))
         {
-            var pc = provinceCode.Trim();
-            q = q.Where(x => x.ProvinceCode != null && EF.Functions.Like(x.ProvinceCode, pc));
+            var pc = provinceCode.Trim().ToUpperInvariant();
+            q = q.Where(x => x.ProvinceCode != null && x.ProvinceCode.ToUpper() == pc);
         }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var p = LikePat(keyword);
-            q = q.Where(x => EF.Functions.Like(x.GovTaxId, p) || EF.Functions.Like(x.GovTaxName, p) || (x.Address != null && EF.Functions.Like(x.Address, p)));
+            q = q.Where(x => EF.Functions.Like(x.GovTaxId, p, "\\") || EF.Functions.Like(x.GovTaxName, p, "\\") || (x.Address != null && EF.Functions.Like(x.Address, p, "\\")));
         }
         return await q.OrderBy(x => x.GovTaxId).ToListAsync();
     }
@@ -215,8 +216,8 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
     public async Task<MstGovTaxId?> GetGovTaxIdAsync(string govTaxId)
     {
         if (string.IsNullOrWhiteSpace(govTaxId)) return null;
-        var id = govTaxId.Trim();
-        return await db.MstGovTaxIds.AsNoTracking().FirstOrDefaultAsync(x => EF.Functions.Like(x.GovTaxId, id));
+        var id = govTaxId.Trim().ToUpperInvariant();
+        return await db.MstGovTaxIds.AsNoTracking().FirstOrDefaultAsync(x => x.GovTaxId.ToUpper() == id);
     }
 
     public async Task<MstGovTaxId> SaveGovTaxIdAsync(GovTaxIdInput input, bool isNew, bool isPartialUpdate, string actor)
@@ -225,7 +226,8 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (string.IsNullOrWhiteSpace(code))
             throw new SkycicBizException("ErridnInventory.Mst_GovTaxID_Create_InvalidGovTaxID", "Mã cơ quan thuế (GovTaxID) không được trống.");
 
-        var existing = await db.MstGovTaxIds.FirstOrDefaultAsync(x => EF.Functions.Like(x.GovTaxId, code));
+        var codeUpper = code.ToUpperInvariant();
+        var existing = await db.MstGovTaxIds.FirstOrDefaultAsync(x => x.GovTaxId.ToUpper() == codeUpper);
         if (isNew)
         {
             if (existing != null)
@@ -316,15 +318,15 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (onlyActive) q = q.Where(x => x.FlagActive);
         if (!string.IsNullOrWhiteSpace(networkId))
         {
-            var net = networkId.Trim();
-            q = q.Where(x => x.NetworkId != null && EF.Functions.Like(x.NetworkId, net));
+            var net = networkId.Trim().ToUpperInvariant();
+            q = q.Where(x => x.NetworkId != null && x.NetworkId.ToUpper() == net);
         }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var p = LikePat(keyword);
-            q = q.Where(x => EF.Functions.Like(x.Mst, p)
-                || (x.OrgIdRef != null && EF.Functions.Like(x.OrgIdRef, p))
-                || EF.Functions.Like(x.NntFullName, p));
+            q = q.Where(x => EF.Functions.Like(x.Mst, p, "\\")
+                || (x.OrgIdRef != null && EF.Functions.Like(x.OrgIdRef, p, "\\"))
+                || EF.Functions.Like(x.NntFullName, p, "\\"));
         }
         return await q.OrderBy(x => x.OrgIdRef).ThenBy(x => x.Mst).ToListAsync();
     }
@@ -345,10 +347,10 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            q = q.Where(p => EF.Functions.Like(p.Code, pat)
-                || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat))
-                || EF.Functions.Like(p.Name, pat)
-                || (p.Remark != null && EF.Functions.Like(p.Remark, pat)));
+            q = q.Where(p => EF.Functions.Like(p.Code, pat, "\\")
+                || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat, "\\"))
+                || EF.Functions.Like(p.Name, pat, "\\")
+                || (p.Remark != null && EF.Functions.Like(p.Remark, pat, "\\")));
         }
 
         var total = await q.CountAsync();
@@ -402,7 +404,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            q = q.Where(x => EF.Functions.Like(x.ProvinceCode, pat) || EF.Functions.Like(x.ProvinceName, pat));
+            q = q.Where(x => EF.Functions.Like(x.ProvinceCode, pat, "\\") || EF.Functions.Like(x.ProvinceName, pat, "\\"));
         }
         return await q.OrderBy(x => x.ProvinceCode).ToListAsync();
     }
@@ -410,8 +412,8 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
     public async Task<MstProvince?> GetProvinceAsync(string provinceCode)
     {
         if (string.IsNullOrWhiteSpace(provinceCode)) return null;
-        var pc = provinceCode.Trim();
-        return await db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => EF.Functions.Like(x.ProvinceCode, pc));
+        var pc = provinceCode.Trim().ToUpperInvariant();
+        return await db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode.ToUpper() == pc);
     }
 
     public async Task<MstProvince> SaveProvinceAsync(ProvinceInput input, bool isNew, bool isPartialUpdate, string actor)
@@ -420,7 +422,8 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (string.IsNullOrWhiteSpace(code))
             throw new SkycicBizException("ErridnInventory.Mst_Province_Create_InvalidProvinceCode", "Mã tỉnh/thành phố (ProvinceCode) không được trống.");
 
-        var existing = await db.MstProvinces.FirstOrDefaultAsync(x => EF.Functions.Like(x.ProvinceCode, code));
+        var codeUpper = code.ToUpperInvariant();
+        var existing = await db.MstProvinces.FirstOrDefaultAsync(x => x.ProvinceCode.ToUpper() == codeUpper);
         if (isNew)
         {
             if (existing != null)
@@ -473,15 +476,22 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (onlyActive) q = q.Where(x => x.FlagActive);
         if (!string.IsNullOrWhiteSpace(provinceCode))
         {
-            var pc = provinceCode.Trim();
-            q = q.Where(x => EF.Functions.Like(x.ProvinceCode, pc));
+            var pc = provinceCode.Trim().ToUpperInvariant();
+            q = q.Where(x => x.ProvinceCode.ToUpper() == pc);
         }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            q = q.Where(x => EF.Functions.Like(x.DistrictCode, pat) || EF.Functions.Like(x.DistrictName, pat));
+            q = q.Where(x => EF.Functions.Like(x.DistrictCode, pat, "\\") || EF.Functions.Like(x.DistrictName, pat, "\\"));
         }
         return await q.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ToListAsync();
+    }
+
+    public async Task<MstDistrict?> GetDistrictAsync(string districtCode)
+    {
+        if (string.IsNullOrWhiteSpace(districtCode)) return null;
+        var dc = districtCode.Trim().ToUpperInvariant();
+        return await db.MstDistricts.AsNoTracking().FirstOrDefaultAsync(x => x.DistrictCode.ToUpper() == dc);
     }
 
     public async Task<MstDistrict> SaveDistrictAsync(DistrictInput input, bool isNew, bool isPartialUpdate, string actor)
@@ -490,12 +500,14 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (string.IsNullOrWhiteSpace(code))
             throw new SkycicBizException("ErridnInventory.Mst_District_Create_InvalidDistrictCode", "Mã quận/huyện (DistrictCode) không được trống.");
 
-        var existing = await db.MstDistricts.FirstOrDefaultAsync(x => EF.Functions.Like(x.DistrictCode, code));
+        var codeUpper = code.ToUpperInvariant();
+        var existing = await db.MstDistricts.FirstOrDefaultAsync(x => x.DistrictCode.ToUpper() == codeUpper);
         var targetProv = input.ProvinceCode?.Trim() ?? existing?.ProvinceCode ?? "";
         if (string.IsNullOrWhiteSpace(targetProv))
             throw new SkycicBizException("ErridnInventory.Mst_Province_CheckDB_ProvinceNotFound", "Mã tỉnh/thành phố (ProvinceCode) không hợp lệ.");
 
-        var prov = await db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => EF.Functions.Like(x.ProvinceCode, targetProv));
+        var targetProvUpper = targetProv.ToUpperInvariant();
+        var prov = await db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode.ToUpper() == targetProvUpper);
         if (prov == null)
             throw new SkycicBizException("ErridnInventory.Mst_Province_CheckDB_ProvinceNotFound", $"Không tìm thấy tỉnh '{targetProv}'.");
 
@@ -558,18 +570,18 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (onlyActive) q = q.Where(x => x.FlagActive);
         if (!string.IsNullOrWhiteSpace(provinceCode))
         {
-            var pc = provinceCode.Trim();
-            q = q.Where(x => EF.Functions.Like(x.ProvinceCode, pc));
+            var pc = provinceCode.Trim().ToUpperInvariant();
+            q = q.Where(x => x.ProvinceCode.ToUpper() == pc);
         }
         if (!string.IsNullOrWhiteSpace(districtCode))
         {
-            var dc = districtCode.Trim();
-            q = q.Where(x => EF.Functions.Like(x.DistrictCode, dc));
+            var dc = districtCode.Trim().ToUpperInvariant();
+            q = q.Where(x => x.DistrictCode.ToUpper() == dc);
         }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            q = q.Where(x => EF.Functions.Like(x.WardCode, pat) || EF.Functions.Like(x.WardName, pat));
+            q = q.Where(x => EF.Functions.Like(x.WardCode, pat, "\\") || EF.Functions.Like(x.WardName, pat, "\\"));
         }
         return await q.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ThenBy(x => x.WardCode).ToListAsync();
     }
@@ -577,8 +589,8 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
     public async Task<MstWard?> GetWardAsync(string wardCode)
     {
         if (string.IsNullOrWhiteSpace(wardCode)) return null;
-        var wc = wardCode.Trim();
-        return await db.MstWards.AsNoTracking().FirstOrDefaultAsync(x => EF.Functions.Like(x.WardCode, wc));
+        var wc = wardCode.Trim().ToUpperInvariant();
+        return await db.MstWards.AsNoTracking().FirstOrDefaultAsync(x => x.WardCode.ToUpper() == wc);
     }
 
     public async Task<MstWard> SaveWardAsync(WardInput input, bool isNew, bool isPartialUpdate, string actor)
@@ -587,21 +599,22 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (string.IsNullOrWhiteSpace(code))
             throw new SkycicBizException("ErridnInventory.Mst_Ward_Create_InvalidWardCode", "Mã phường/xã (WardCode) không được trống.");
 
-        var existing = await db.MstWards.FirstOrDefaultAsync(x => EF.Functions.Like(x.WardCode, code));
+        var codeUpper = code.ToUpperInvariant();
+        var existing = await db.MstWards.FirstOrDefaultAsync(x => x.WardCode.ToUpper() == codeUpper);
         if (!isNew && existing == null)
             throw new SkycicBizException("ErridnInventory.Mst_Ward_CheckDB_WardNotFound", $"Không tìm thấy phường/xã '{code}'.");
 
         // Kiểm FK Province & District (áp dụng cho cả Create và Update khi đổi Province/District)
-        var targetProv = input.ProvinceCode != null ? input.ProvinceCode.Trim() : existing?.ProvinceCode ?? "";
-        var targetDist = input.DistrictCode != null ? input.DistrictCode.Trim() : existing?.DistrictCode ?? "";
+        var targetProv = (input.ProvinceCode != null ? input.ProvinceCode.Trim() : existing?.ProvinceCode ?? "").ToUpperInvariant();
+        var targetDist = (input.DistrictCode != null ? input.DistrictCode.Trim() : existing?.DistrictCode ?? "").ToUpperInvariant();
 
         var prov = await db.MstProvinces.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.FlagActive && EF.Functions.Like(x.ProvinceCode, targetProv));
+            .FirstOrDefaultAsync(x => x.FlagActive && x.ProvinceCode.ToUpper() == targetProv);
         if (prov == null)
             throw new SkycicBizException("ErridnInventory.Mst_Province_CheckDB_ProvinceNotFound", $"Mã tỉnh '{targetProv}' không tồn tại hoặc ngừng hoạt động.");
 
         var dist = await db.MstDistricts.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.FlagActive && EF.Functions.Like(x.DistrictCode, targetDist));
+            .FirstOrDefaultAsync(x => x.FlagActive && x.DistrictCode.ToUpper() == targetDist);
         if (dist == null || !string.Equals(dist.ProvinceCode, prov.ProvinceCode, StringComparison.OrdinalIgnoreCase))
             throw new SkycicBizException("ErridnInventory.Mst_District_CheckDB_DistrictNotFound",
                 $"Mã quận/huyện '{targetDist}' không tồn tại hoặc không thuộc tỉnh '{prov.ProvinceCode}'.");
@@ -669,9 +682,9 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            catalogQuery = catalogQuery.Where(p => EF.Functions.Like(p.Code, pat)
-                || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat))
-                || EF.Functions.Like(p.Name, pat));
+            catalogQuery = catalogQuery.Where(p => EF.Functions.Like(p.Code, pat, "\\")
+                || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat, "\\"))
+                || EF.Functions.Like(p.Name, pat, "\\"));
         }
         var catalog = await catalogQuery.OrderBy(p => p.Code).ToListAsync();
         var allProds = await db.Products.AsNoTracking().Where(p => p.FlagActive).ToListAsync();
@@ -739,73 +752,87 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
 
     public async Task<List<CusReturnProductLoadRow>> SaveCusReturnLoadedProductsAsync(int cusReturnId, List<CusReturnLoadProductInput> lines, string actor)
     {
-        var doc = await db.InvCusReturns.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == cusReturnId)
-            ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_CheckDB_InvInNoNotFound", "Không tìm thấy phiếu khách hàng trả hàng.");
-        if (doc.Status != InvFormStatus.Pending)
-            throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidStatus", "Chỉ được nạp/sửa hàng hóa khi phiếu ở trạng thái PENDING.");
-        if (lines == null || lines.Count == 0)
-            throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidValues", "Danh sách hàng hóa trả lại không được rỗng.");
-
-        var allProds = await db.Products.AsNoTracking().Where(p => p.FlagActive).ToListAsync();
-        db.InvCusReturnLines.RemoveRange(doc.Lines);
-        doc.Lines.Clear();
-
-        foreach (var l in lines)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            var code = l.ProductCode?.Trim() ?? "";
-            var prod = allProds.FirstOrDefault(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(p.ProductCodeUser, code, StringComparison.OrdinalIgnoreCase));
-            if (prod == null)
-                throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound",
-                    $"Không tìm thấy hàng hóa '{code}'.");
-            if (l.Qty <= 0)
-                throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidValues",
-                    $"Số lượng trả của '{prod.Code}' phải > 0.");
+            var doc = await db.InvCusReturns.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == cusReturnId)
+                ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_CheckDB_InvInNoNotFound", "Không tìm thấy phiếu khách hàng trả hàng.");
+            if (doc.Status != InvFormStatus.Pending)
+                throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidStatus", "Chỉ được nạp/sửa hàng hóa khi phiếu ở trạng thái PENDING.");
+            if (lines == null || lines.Count == 0)
+                throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidValues", "Danh sách hàng hóa trả lại không được rỗng.");
 
-            var netUp = Math.Max(0m, l.UpCusReturn - l.UpCusReturnDesc);
-            var valBefore = l.Qty * netUp;
-            var valDesc = l.Qty * l.UpCusReturnDesc;
-            var valVat = Math.Round(valBefore * l.VatRate / 100m, 2);
-            var valAfter = valBefore + valVat;
-
-            doc.Lines.Add(new InvCusReturnLine
+            var allProds = await db.Products.AsNoTracking().Where(p => p.FlagActive).ToListAsync();
+            var prepared = new List<InvCusReturnLine>();
+            foreach (var l in lines)
             {
-                CusReturnId = doc.Id,
-                ProductId = prod.Id,
-                ProductCodeRoot = prod.ProductCodeRoot ?? prod.Code,
-                ActualLocation = l.InvCodeInActual?.Trim(),
-                Qty = l.Qty,
-                UnitCode = string.IsNullOrWhiteSpace(l.UnitCode) ? prod.Uom : l.UnitCode.Trim(),
-                UpCusReturn = l.UpCusReturn,
-                UpCusReturnDesc = l.UpCusReturnDesc,
-                VatRateCode = prod.VatRateCode,
-                VatRate = l.VatRate,
-                ValCusReturn = valBefore,
-                ValCusReturnDesc = valDesc,
-                ValVat = valVat,
-                ValCusReturnAfterDesc = valAfter,
-                StatusDtl = "PENDING",
-                Remark = l.Remark?.Trim(),
-                FlagLot = prod.FlagLot,
-                FlagSerial = prod.FlagSerial,
-                FlagCombo = string.Equals(prod.ProductType, "COMBO", StringComparison.OrdinalIgnoreCase),
-                LogLuAt = DateTime.Now,
-                LogLuBy = actor
-            });
+                var code = l.ProductCode?.Trim() ?? "";
+                var prod = allProds.FirstOrDefault(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(p.ProductCodeUser, code, StringComparison.OrdinalIgnoreCase));
+                if (prod == null)
+                    throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound",
+                        $"Không tìm thấy hàng hóa '{code}'.");
+                if (l.Qty <= 0 || l.Qty != Math.Truncate(l.Qty) || l.UpCusReturn < 0 || l.UpCusReturnDesc < 0 || l.UpCusReturnDesc > l.UpCusReturn || l.VatRate < 0)
+                    throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidValues",
+                        $"Số lượng / đơn giá / VAT của '{prod.Code}' không hợp lệ.");
+
+                var netUp = Math.Max(0m, l.UpCusReturn - l.UpCusReturnDesc);
+                var valBefore = l.Qty * netUp;
+                var valDesc = l.Qty * l.UpCusReturnDesc;
+                var valVat = Math.Round(valBefore * l.VatRate / 100m, 2);
+                var valAfter = valBefore + valVat;
+
+                prepared.Add(new InvCusReturnLine
+                {
+                    CusReturnId = doc.Id,
+                    ProductId = prod.Id,
+                    ProductCodeRoot = prod.ProductCodeRoot ?? prod.Code,
+                    ActualLocation = l.InvCodeInActual?.Trim(),
+                    Qty = l.Qty,
+                    UnitCode = string.IsNullOrWhiteSpace(l.UnitCode) ? prod.Uom : l.UnitCode.Trim(),
+                    UpCusReturn = l.UpCusReturn,
+                    UpCusReturnDesc = l.UpCusReturnDesc,
+                    VatRateCode = prod.VatRateCode,
+                    VatRate = l.VatRate,
+                    ValCusReturn = valBefore,
+                    ValCusReturnDesc = valDesc,
+                    ValVat = valVat,
+                    ValCusReturnAfterDesc = valAfter,
+                    StatusDtl = "PENDING",
+                    Remark = l.Remark?.Trim(),
+                    FlagLot = prod.FlagLot,
+                    FlagSerial = prod.FlagSerial,
+                    FlagCombo = string.Equals(prod.ProductType, "COMBO", StringComparison.OrdinalIgnoreCase),
+                    LogLuAt = DateTime.Now,
+                    LogLuBy = actor
+                });
+            }
+
+            // Chỉ xóa dòng cũ sau khi đã validate xong toàn bộ dòng mới
+            db.InvCusReturnLines.RemoveRange(doc.Lines);
+            doc.Lines.Clear();
+            foreach (var nl in prepared) doc.Lines.Add(nl);
+
+            doc.TotalValCusReturn = doc.Lines.Sum(x => x.ValCusReturn);
+            doc.TotalValCusReturnDesc = doc.Lines.Sum(x => x.ValCusReturnDesc);
+            doc.TotalValVat = doc.Lines.Sum(x => x.ValVat);
+            doc.TotalValCusReturnAfterDesc = doc.Lines.Sum(x => x.ValCusReturnAfterDesc);
+            doc.UpdatedAt = DateTime.Now;
+            doc.UpdatedBy = actor;
+            doc.LogLuAt = DateTime.Now;
+            doc.LogLuBy = actor;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            var (_, savedRows, _) = await LoadCusReturnProductsAsync(doc.Id, null);
+            return savedRows;
         }
-
-        doc.TotalValCusReturn = doc.Lines.Sum(x => x.ValCusReturn);
-        doc.TotalValCusReturnDesc = doc.Lines.Sum(x => x.ValCusReturnDesc);
-        doc.TotalValVat = doc.Lines.Sum(x => x.ValVat);
-        doc.TotalValCusReturnAfterDesc = doc.Lines.Sum(x => x.ValCusReturnAfterDesc);
-        doc.UpdatedAt = DateTime.Now;
-        doc.UpdatedBy = actor;
-        doc.LogLuAt = DateTime.Now;
-        doc.LogLuBy = actor;
-        await db.SaveChangesAsync();
-
-        var (_, savedRows, _) = await LoadCusReturnProductsAsync(doc.Id, null);
-        return savedRows;
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -833,12 +860,12 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            q = q.Where(x => EF.Functions.Like(x.QrCode, pat)
-                || (x.BoxNo != null && EF.Functions.Like(x.BoxNo, pat))
-                || (x.CanNo != null && EF.Functions.Like(x.CanNo, pat))
-                || (x.ProductLotNo != null && EF.Functions.Like(x.ProductLotNo, pat))
-                || EF.Functions.Like(x.Product.Code, pat)
-                || EF.Functions.Like(x.Product.Name, pat));
+            q = q.Where(x => EF.Functions.Like(x.QrCode, pat, "\\")
+                || (x.BoxNo != null && EF.Functions.Like(x.BoxNo, pat, "\\"))
+                || (x.CanNo != null && EF.Functions.Like(x.CanNo, pat, "\\"))
+                || (x.ProductLotNo != null && EF.Functions.Like(x.ProductLotNo, pat, "\\"))
+                || EF.Functions.Like(x.Product.Code, pat, "\\")
+                || EF.Functions.Like(x.Product.Name, pat, "\\"));
         }
         var rows = await q.OrderBy(x => x.Id).ToListAsync();
         return (doc, rows);
@@ -846,148 +873,160 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
 
     public async Task<List<InvInQr>> BatchLoadQrCodesAsync(int docId, int? defaultProductId, string? rawText, List<LoadQrCodeRowInput>? rows, string actor)
     {
-        var doc = await db.Docs.FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.In)
-            ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidIF_InvInNo", "Không tìm thấy phiếu nhập kho.");
-        if (doc.Status != DocStatus.Draft)
-            throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidStatus", "Chỉ được nạp mã QR khi phiếu nhập ở trạng thái PENDING.");
-
-        var products = await db.Products.AsNoTracking().Where(p => p.FlagActive).ToListAsync();
-        var defaultProd = defaultProductId.HasValue ? products.FirstOrDefault(p => p.Id == defaultProductId.Value) : null;
-
-        var parsedRows = new List<(Product Prod, string QrCode, string? NetworkId, string? BoxNo, string? CanNo, string? LotNo, string? ShiftInCode, string? UserKcs)>();
-
-        if (!string.IsNullOrWhiteSpace(rawText))
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            var lines = rawText.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            foreach (var rawLine in lines)
-            {
-                // Biến cục bộ reset hoàn toàn trên từng dòng — tuyệt đối không rò LOT/SHIFT/KCS sang dòng sau
-                string? prdKey = null;
-                string qr = rawLine;
-                string? boxNo = null;
-                string? canNo = null;
-                string? lotNo = null;
-                string? shiftInCode = null;
-                string? userKcs = null;
-                string? networkId = null;
+            var doc = await db.Docs.FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.In)
+                ?? throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidIF_InvInNo", "Không tìm thấy phiếu nhập kho.");
+            if (doc.Status != DocStatus.Draft)
+                throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InvalidStatus", "Chỉ được nạp mã QR khi phiếu nhập ở trạng thái PENDING.");
 
-                if (rawLine.Contains('='))
+            var products = await db.Products.AsNoTracking().Where(p => p.FlagActive).ToListAsync();
+            var defaultProd = defaultProductId.HasValue ? products.FirstOrDefault(p => p.Id == defaultProductId.Value) : null;
+
+            var parsedRows = new List<(Product Prod, string QrCode, string? NetworkId, string? BoxNo, string? CanNo, string? LotNo, string? ShiftInCode, string? UserKcs)>();
+
+            if (!string.IsNullOrWhiteSpace(rawText))
+            {
+                var lines = rawText.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                foreach (var rawLine in lines)
                 {
-                    var parts = rawLine.Split([';', '|', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                    foreach (var part in parts)
+                    // Biến cục bộ reset hoàn toàn trên từng dòng — tuyệt đối không rò LOT/SHIFT/KCS sang dòng sau
+                    string? prdKey = null;
+                    string? qr = null;
+                    string? boxNo = null;
+                    string? canNo = null;
+                    string? lotNo = null;
+                    string? shiftInCode = null;
+                    string? userKcs = null;
+                    string? networkId = null;
+
+                    if (rawLine.Contains('='))
                     {
-                        var kv = part.Split('=', 2);
-                        if (kv.Length != 2) continue;
-                        var k = kv[0].Trim().ToUpperInvariant();
-                        var v = kv[1].Trim();
-                        if (k is "PRODUCTCODEUSER" or "PRODUCTCODE" or "PRD" or "MAHANG") prdKey = v;
-                        else if (k is "QRCODE" or "QR") qr = v;
-                        else if (k is "BOXNO" or "BOX") boxNo = v;
-                        else if (k is "CANNO" or "CAN") canNo = v;
-                        else if (k is "PRODUCTLOTNO" or "LOT") lotNo = v;
-                        else if (k is "SHIFTINCODE" or "SHIFT") shiftInCode = v;
-                        else if (k is "USERKCS" or "KCS") userKcs = v;
-                        else if (k is "NETWORKID" or "NET") networkId = v;
+                        var parts = rawLine.Split([';', '|', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                        foreach (var part in parts)
+                        {
+                            var kv = part.Split('=', 2);
+                            if (kv.Length != 2) continue;
+                            var k = kv[0].Trim().ToUpperInvariant();
+                            var v = kv[1].Trim();
+                            if (k is "PRODUCTCODEUSER" or "PRODUCTCODE" or "PRD" or "MAHANG") prdKey = v;
+                            else if (k is "QRCODE" or "QR") qr = v;
+                            else if (k is "BOXNO" or "BOX") boxNo = v;
+                            else if (k is "CANNO" or "CAN") canNo = v;
+                            else if (k is "PRODUCTLOTNO" or "LOT") lotNo = v;
+                            else if (k is "SHIFTINCODE" or "SHIFT") shiftInCode = v;
+                            else if (k is "USERKCS" or "KCS") userKcs = v;
+                            else if (k is "NETWORKID" or "NET") networkId = v;
+                        }
                     }
+                    else if (rawLine.Contains('\t') || rawLine.Contains(';'))
+                    {
+                        // Định dạng cột: ProductCodeUser ; QRCode ; BoxNo ; CanNo ; ProductLotNo ; ShiftInCode ; UserKCS
+                        var sep = rawLine.Contains('\t') ? '\t' : ';';
+                        var cols = rawLine.Split(sep);
+                        if (cols.Length >= 2)
+                        {
+                            prdKey = cols[0].Trim();
+                            qr = cols[1].Trim();
+                            if (cols.Length > 2 && !string.IsNullOrWhiteSpace(cols[2])) boxNo = cols[2].Trim();
+                            if (cols.Length > 3 && !string.IsNullOrWhiteSpace(cols[3])) canNo = cols[3].Trim();
+                            if (cols.Length > 4 && !string.IsNullOrWhiteSpace(cols[4])) lotNo = cols[4].Trim();
+                            if (cols.Length > 5 && !string.IsNullOrWhiteSpace(cols[5])) shiftInCode = cols[5].Trim();
+                            if (cols.Length > 6 && !string.IsNullOrWhiteSpace(cols[6])) userKcs = cols[6].Trim();
+                        }
+                    }
+                    else
+                    {
+                        qr = rawLine;
+                    }
+
+                    var prod = !string.IsNullOrWhiteSpace(prdKey)
+                        ? products.FirstOrDefault(p => string.Equals(p.ProductCodeUser, prdKey, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(p.Code, prdKey, StringComparison.OrdinalIgnoreCase))
+                        : defaultProd;
+                    if (prod == null)
+                        throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCodeX_InventoryInQRNotFound",
+                            $"Mã hàng hóa '{prdKey ?? ""}' không có trong danh mục.");
+                    if (string.IsNullOrWhiteSpace(qr))
+                        throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", "Mã xác thực (QRCode) không được trống.");
+
+                    parsedRows.Add((prod, qr.Trim(), networkId, boxNo, canNo, lotNo, shiftInCode, userKcs));
                 }
-                else if (rawLine.Contains('\t') || rawLine.Contains(';'))
+            }
+
+            if (rows != null && rows.Count > 0)
+            {
+                foreach (var r in rows)
                 {
-                    // Định dạng cột: ProductCodeUser ; QRCode ; BoxNo ; CanNo ; ProductLotNo ; ShiftInCode ; UserKCS
-                    var sep = rawLine.Contains('\t') ? '\t' : ';';
-                    var cols = rawLine.Split(sep);
-                    if (cols.Length >= 2)
-                    {
-                        prdKey = cols[0].Trim();
-                        qr = cols[1].Trim();
-                        if (cols.Length > 2 && !string.IsNullOrWhiteSpace(cols[2])) boxNo = cols[2].Trim();
-                        if (cols.Length > 3 && !string.IsNullOrWhiteSpace(cols[3])) canNo = cols[3].Trim();
-                        if (cols.Length > 4 && !string.IsNullOrWhiteSpace(cols[4])) lotNo = cols[4].Trim();
-                        if (cols.Length > 5 && !string.IsNullOrWhiteSpace(cols[5])) shiftInCode = cols[5].Trim();
-                        if (cols.Length > 6 && !string.IsNullOrWhiteSpace(cols[6])) userKcs = cols[6].Trim();
-                    }
+                    var prdKey = (r.ProductCodeUser ?? r.ProductCode)?.Trim();
+                    var prod = !string.IsNullOrWhiteSpace(prdKey)
+                        ? products.FirstOrDefault(p => string.Equals(p.ProductCodeUser, prdKey, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(p.Code, prdKey, StringComparison.OrdinalIgnoreCase))
+                        : defaultProd;
+                    if (prod == null)
+                        throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCodeX_InventoryInQRNotFound",
+                            $"Mã hàng hóa '{prdKey ?? ""}' không có trong danh mục.");
+                    var qr = r.QrCode?.Trim() ?? "";
+                    if (string.IsNullOrWhiteSpace(qr))
+                        throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", "Mã xác thực (QRCode) không được trống.");
+
+                    var boxNo = string.IsNullOrWhiteSpace(r.BoxNo) ? null : r.BoxNo.Trim();
+                    var canNo = string.IsNullOrWhiteSpace(r.CanNo) ? null : r.CanNo.Trim();
+                    var lotNo = string.IsNullOrWhiteSpace(r.ProductLotNo) ? null : r.ProductLotNo.Trim();
+                    var shiftInCode = string.IsNullOrWhiteSpace(r.ShiftInCode) ? null : r.ShiftInCode.Trim();
+                    var userKcs = string.IsNullOrWhiteSpace(r.UserKcs) ? null : r.UserKcs.Trim();
+                    var networkId = string.IsNullOrWhiteSpace(r.NetworkId) ? null : r.NetworkId.Trim();
+                    parsedRows.Add((prod, qr, networkId, boxNo, canNo, lotNo, shiftInCode, userKcs));
                 }
-
-                var prod = !string.IsNullOrWhiteSpace(prdKey)
-                    ? products.FirstOrDefault(p => string.Equals(p.ProductCodeUser, prdKey, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(p.Code, prdKey, StringComparison.OrdinalIgnoreCase))
-                    : defaultProd;
-                if (prod == null)
-                    throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCodeX_InventoryInQRNotFound",
-                        $"Mã hàng hóa '{prdKey ?? ""}' không có trong danh mục.");
-                if (string.IsNullOrWhiteSpace(qr))
-                    throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", "Mã xác thực (QRCode) không được trống.");
-
-                parsedRows.Add((prod, qr.Trim(), networkId, boxNo, canNo, lotNo, shiftInCode, userKcs));
             }
-        }
 
-        if (rows != null && rows.Count > 0)
-        {
-            foreach (var r in rows)
+            if (parsedRows.Count == 0)
+                throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", "Chưa có dòng mã QR nào để nạp.");
+
+            var seenInBatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var existQrs = (await db.InvInQrs.AsNoTracking().Where(x => x.DocId == docId).Select(x => x.QrCode).ToListAsync())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var added = new List<InvInQr>();
+            foreach (var item in parsedRows)
             {
-                // Biến cục bộ độc lập cho từng dòng
-                var prdKey = (r.ProductCodeUser ?? r.ProductCode)?.Trim();
-                var prod = !string.IsNullOrWhiteSpace(prdKey)
-                    ? products.FirstOrDefault(p => string.Equals(p.ProductCodeUser, prdKey, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(p.Code, prdKey, StringComparison.OrdinalIgnoreCase))
-                    : defaultProd;
-                if (prod == null)
-                    throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCodeX_InventoryInQRNotFound",
-                        $"Mã hàng hóa '{prdKey ?? ""}' không có trong danh mục.");
-                var qr = r.QrCode?.Trim() ?? "";
-                if (string.IsNullOrWhiteSpace(qr))
-                    throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", "Mã xác thực (QRCode) không được trống.");
+                if (!seenInBatch.Add(item.QrCode))
+                    throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", $"Mã xác thực '{item.QrCode}' bị lặp trong danh sách nạp.");
+                if (existQrs.Contains(item.QrCode))
+                    throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", $"Mã xác thực '{item.QrCode}' đã tồn tại trên phiếu '{doc.Code}'.");
 
-                var boxNo = string.IsNullOrWhiteSpace(r.BoxNo) ? null : r.BoxNo.Trim();
-                var canNo = string.IsNullOrWhiteSpace(r.CanNo) ? null : r.CanNo.Trim();
-                var lotNo = string.IsNullOrWhiteSpace(r.ProductLotNo) ? null : r.ProductLotNo.Trim();
-                var shiftInCode = string.IsNullOrWhiteSpace(r.ShiftInCode) ? null : r.ShiftInCode.Trim();
-                var userKcs = string.IsNullOrWhiteSpace(r.UserKcs) ? null : r.UserKcs.Trim();
-                var networkId = string.IsNullOrWhiteSpace(r.NetworkId) ? null : r.NetworkId.Trim();
-                parsedRows.Add((prod, qr, networkId, boxNo, canNo, lotNo, shiftInCode, userKcs));
+                var entity = new InvInQr
+                {
+                    DocId = doc.Id,
+                    ProductId = item.Prod.Id,
+                    QrCode = item.QrCode,
+                    NetworkId = item.NetworkId ?? "NET-MINIWMS-01",
+                    BoxNo = item.BoxNo,
+                    CanNo = item.CanNo,
+                    ProductLotNo = item.LotNo,
+                    ShiftInCode = item.ShiftInCode,
+                    UserKcs = item.UserKcs,
+                    LogLuAt = DateTime.Now,
+                    LogLuBy = actor
+                };
+                db.InvInQrs.Add(entity);
+                added.Add(entity);
             }
+
+            doc.FlagQr = true;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            var ids = added.Select(x => x.Id).ToList();
+            return await db.InvInQrs.AsNoTracking().Include(x => x.Product).Where(x => ids.Contains(x.Id)).OrderBy(x => x.Id).ToListAsync();
         }
-
-        if (parsedRows.Count == 0)
-            throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", "Chưa có dòng mã QR nào để nạp.");
-
-        // Check trùng trong batch & DB
-        var seenInBatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var existQrs = (await db.InvInQrs.AsNoTracking().Where(x => x.DocId == docId).Select(x => x.QrCode).ToListAsync())
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var added = new List<InvInQr>();
-        foreach (var item in parsedRows)
+        catch
         {
-            if (!seenInBatch.Add(item.QrCode))
-                throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", $"Mã xác thực '{item.QrCode}' bị lặp trong danh sách nạp.");
-            if (existQrs.Contains(item.QrCode))
-                throw new SkycicBizException("ErridnInventory.OSEtem_InvF_InventoryIn_AddQRCode", $"Mã xác thực '{item.QrCode}' đã tồn tại trên phiếu '{doc.Code}'.");
-
-            var entity = new InvInQr
-            {
-                DocId = doc.Id,
-                ProductId = item.Prod.Id,
-                QrCode = item.QrCode,
-                NetworkId = item.NetworkId ?? "NET-MINIWMS-01",
-                BoxNo = item.BoxNo,
-                CanNo = item.CanNo,
-                ProductLotNo = item.LotNo,
-                ShiftInCode = item.ShiftInCode,
-                UserKcs = item.UserKcs,
-                LogLuAt = DateTime.Now,
-                LogLuBy = actor
-            };
-            db.InvInQrs.Add(entity);
-            added.Add(entity);
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
         }
-
-        doc.FlagQr = true;
-        await db.SaveChangesAsync();
-
-        // Reload with Product navigation
-        var ids = added.Select(x => x.Id).ToList();
-        return await db.InvInQrs.AsNoTracking().Include(x => x.Product).Where(x => ids.Contains(x.Id)).OrderBy(x => x.Id).ToListAsync();
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -1005,15 +1044,16 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            objQuery = objQuery.Where(o => EF.Functions.Like(o.ObjectCode, pat) || EF.Functions.Like(o.ObjectName, pat));
+            objQuery = objQuery.Where(o => EF.Functions.Like(o.ObjectCode, pat, "\\") || EF.Functions.Like(o.ObjectName, pat, "\\"));
         }
         var visibleObjects = await objQuery.OrderBy(o => o.ObjectType).ThenBy(o => o.ObjectCode).ToListAsync();
 
         var assigned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (group != null)
         {
+            var gcUpper = group.GroupCode.ToUpperInvariant();
             var codes = await db.SysAccesses.AsNoTracking()
-                .Where(a => EF.Functions.Like(a.GroupCode, group.GroupCode))
+                .Where(a => a.GroupCode.ToUpper() == gcUpper)
                 .Select(a => a.ObjectCode)
                 .ToListAsync();
             foreach (var c in codes) assigned.Add(c);
@@ -1025,92 +1065,98 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
     public async Task<(int TotalAssigned, int RecomputedFuncCount)> SaveSysGroupObjectsAsync(
         string groupCode, List<string> selectedCodes, List<string>? visibleCodes, bool scoped, string actor)
     {
-        var gc = groupCode?.Trim() ?? "";
-        var group = await db.SysGroups.AsNoTracking().FirstOrDefaultAsync(g => EF.Functions.Like(g.GroupCode, gc))
-            ?? throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm người dùng '{gc}'.");
-        if (!group.FlagActive)
-            throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_FlagActiveNotMatched", $"Nhóm '{group.GroupCode}' đã ngừng hoạt động.");
-
-        var allObjects = await db.SysObjects.AsNoTracking().Where(o => o.FlagActive).ToListAsync();
-        var objByCode = allObjects.ToDictionary(o => o.ObjectCode, StringComparer.OrdinalIgnoreCase);
-        var uiObjects = allObjects.Where(o => !string.Equals(o.ObjectType, "FUNC", StringComparison.OrdinalIgnoreCase)).ToList();
-        var uiCodeSet = uiObjects.Select(o => o.ObjectCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var selectedSet = (selectedCodes ?? [])
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Select(c => c.Trim())
-            .Where(c => uiCodeSet.Contains(c))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var existingAccess = await db.SysAccesses.Where(a => EF.Functions.Like(a.GroupCode, group.GroupCode)).ToListAsync();
-
-        // Xác định tập MENU + BUTTON hiệu lực: khi scoped=true (lọc keyword), GIỮ NGUYÊN MENU/BUTTON ẩn ngoài visibleCodes!
-        var effectiveUiCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (scoped)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            var visibleSet = (visibleCodes ?? [])
+            var gc = (groupCode?.Trim() ?? "").ToUpperInvariant();
+            var group = await db.SysGroups.AsNoTracking().FirstOrDefaultAsync(g => g.GroupCode.ToUpper() == gc)
+                ?? throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm người dùng '{groupCode}'.");
+            if (!group.FlagActive)
+                throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_FlagActiveNotMatched", $"Nhóm '{group.GroupCode}' đã ngừng hoạt động.");
+
+            var allObjects = await db.SysObjects.AsNoTracking().Where(o => o.FlagActive).ToListAsync();
+            var objByCode = allObjects.ToDictionary(o => o.ObjectCode, StringComparer.OrdinalIgnoreCase);
+            var uiObjects = allObjects.Where(o => !string.Equals(o.ObjectType, "FUNC", StringComparison.OrdinalIgnoreCase)).ToList();
+            var uiCodeSet = uiObjects.Select(o => o.ObjectCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var selectedSet = (selectedCodes ?? [])
                 .Where(c => !string.IsNullOrWhiteSpace(c))
                 .Select(c => c.Trim())
+                .Where(c => uiCodeSet.Contains(c))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            // 1) Bảo toàn các MENU/BUTTON đang được gán nhưng KHÔNG nằm trong màn lọc visibleSet
-            foreach (var acc in existingAccess)
-            {
-                if (uiCodeSet.Contains(acc.ObjectCode) && !visibleSet.Contains(acc.ObjectCode))
-                    effectiveUiCodes.Add(acc.ObjectCode);
-            }
-            // 2) Áp dụng lựa chọn mới trên tập visibleSet
-            foreach (var c in selectedSet)
-            {
-                if (visibleSet.Contains(c)) effectiveUiCodes.Add(c);
-            }
-        }
-        else
-        {
-            foreach (var c in selectedSet) effectiveUiCodes.Add(c);
-        }
+            var grpUpper = group.GroupCode.ToUpperInvariant();
+            var existingAccess = await db.SysAccesses.Where(a => a.GroupCode.ToUpper() == grpUpper).ToListAsync();
 
-        // Recompute MENU + BUTTON + FUNC (tương đương ResolveObjects của Sys_GroupController.SaveObjectInGroup)
-        var finalCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        int funcCount = 0;
-
-        foreach (var uiCode in effectiveUiCodes)
-        {
-            if (!objByCode.TryGetValue(uiCode, out var obj)) continue;
-            finalCodes.Add(obj.ObjectCode);
-
-            if (string.Equals(obj.ObjectType, "MENU", StringComparison.OrdinalIgnoreCase))
+            var effectiveUiCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (scoped)
             {
-                // 1) Từ FunctionCodesCsv (SysObjectSetting)
-                if (!string.IsNullOrWhiteSpace(obj.FunctionCodesCsv))
+                var visibleSet = (visibleCodes ?? [])
+                    .Where(c => !string.IsNullOrWhiteSpace(c))
+                    .Select(c => c.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var acc in existingAccess)
                 {
-                    foreach (var f in obj.FunctionCodesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    if (uiCodeSet.Contains(acc.ObjectCode) && !visibleSet.Contains(acc.ObjectCode))
+                        effectiveUiCodes.Add(acc.ObjectCode);
+                }
+                foreach (var c in selectedSet)
+                {
+                    if (visibleSet.Contains(c)) effectiveUiCodes.Add(c);
+                }
+            }
+            else
+            {
+                foreach (var c in selectedSet) effectiveUiCodes.Add(c);
+            }
+
+            var finalCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int funcCount = 0;
+
+            foreach (var uiCode in effectiveUiCodes)
+            {
+                if (!objByCode.TryGetValue(uiCode, out var obj)) continue;
+                finalCodes.Add(obj.ObjectCode);
+
+                if (string.Equals(obj.ObjectType, "MENU", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!string.IsNullOrWhiteSpace(obj.FunctionCodesCsv))
                     {
-                        if (finalCodes.Add(f)) funcCount++;
+                        foreach (var f in obj.FunctionCodesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            if (finalCodes.Add(f)) funcCount++;
+                        }
+                    }
+                    foreach (var funcObj in allObjects.Where(o => string.Equals(o.ObjectType, "FUNC", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(o.ParentMenuCode, obj.ObjectCode, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        if (finalCodes.Add(funcObj.ObjectCode)) funcCount++;
                     }
                 }
-                // 2) Từ các SysObject có ObjectType == FUNC & ParentMenuCode == MENU
-                foreach (var funcObj in allObjects.Where(o => string.Equals(o.ObjectType, "FUNC", StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(o.ParentMenuCode, obj.ObjectCode, StringComparison.OrdinalIgnoreCase)))
-                {
-                    if (finalCodes.Add(funcObj.ObjectCode)) funcCount++;
-                }
             }
-        }
 
-        db.SysAccesses.RemoveRange(existingAccess);
-        foreach (var code in finalCodes.OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
-        {
-            db.SysAccesses.Add(new SysAccess
+            db.SysAccesses.RemoveRange(existingAccess);
+            foreach (var code in finalCodes.OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
             {
-                GroupCode = group.GroupCode,
-                ObjectCode = code,
-                LogLuAt = DateTime.Now,
-                LogLuBy = actor
-            });
+                db.SysAccesses.Add(new SysAccess
+                {
+                    GroupCode = group.GroupCode,
+                    ObjectCode = code,
+                    LogLuAt = DateTime.Now,
+                    LogLuBy = actor
+                });
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return (finalCodes.Count, funcCount);
         }
-        await db.SaveChangesAsync();
-        return (finalCodes.Count, funcCount);
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -1127,15 +1173,16 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            userQuery = userQuery.Where(u => EF.Functions.Like(u.UserCode, pat) || EF.Functions.Like(u.UserName, pat));
+            userQuery = userQuery.Where(u => EF.Functions.Like(u.UserCode, pat, "\\") || EF.Functions.Like(u.UserName, pat, "\\"));
         }
         var visibleUsers = await userQuery.OrderBy(u => u.UserCode).ToListAsync();
 
         var assigned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (group != null)
         {
+            var gcUpper = group.GroupCode.ToUpperInvariant();
             var codes = await db.SysUserInGroups.AsNoTracking()
-                .Where(x => EF.Functions.Like(x.GroupCode, group.GroupCode))
+                .Where(x => x.GroupCode.ToUpper() == gcUpper)
                 .Select(x => x.UserCode)
                 .ToListAsync();
             foreach (var c in codes) assigned.Add(c);
@@ -1146,62 +1193,73 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
 
     public async Task<int> SaveSysGroupUsersAsync(string groupCode, List<string> selectedUserCodes, List<string>? visibleCodes, bool scoped, string actor)
     {
-        var gc = groupCode?.Trim() ?? "";
-        var group = await db.SysGroups.AsNoTracking().FirstOrDefaultAsync(g => EF.Functions.Like(g.GroupCode, gc))
-            ?? throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm người dùng '{gc}'.");
-        if (!group.FlagActive)
-            throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_FlagActiveNotMatched", $"Nhóm '{group.GroupCode}' đã ngừng hoạt động.");
-
-        var activeUsers = await db.SysUsers.AsNoTracking().Where(u => u.FlagActive).ToListAsync();
-        var userByCode = activeUsers.ToDictionary(u => u.UserCode, StringComparer.OrdinalIgnoreCase);
-
-        var selectedSet = (selectedUserCodes ?? [])
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Select(c => c.Trim())
-            .Where(c => userByCode.ContainsKey(c))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var existing = await db.SysUserInGroups.Where(x => EF.Functions.Like(x.GroupCode, group.GroupCode)).ToListAsync();
-        var finalUserCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        if (scoped)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            var visibleSet = (visibleCodes ?? [])
+            var gc = (groupCode?.Trim() ?? "").ToUpperInvariant();
+            var group = await db.SysGroups.AsNoTracking().FirstOrDefaultAsync(g => g.GroupCode.ToUpper() == gc)
+                ?? throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm người dùng '{groupCode}'.");
+            if (!group.FlagActive)
+                throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_FlagActiveNotMatched", $"Nhóm '{group.GroupCode}' đã ngừng hoạt động.");
+
+            var activeUsers = await db.SysUsers.AsNoTracking().Where(u => u.FlagActive).ToListAsync();
+            var userByCode = activeUsers.ToDictionary(u => u.UserCode, StringComparer.OrdinalIgnoreCase);
+
+            var selectedSet = (selectedUserCodes ?? [])
                 .Where(c => !string.IsNullOrWhiteSpace(c))
                 .Select(c => c.Trim())
+                .Where(c => userByCode.ContainsKey(c))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            // Bảo toàn người dùng đã gán nhưng đang bị ẩn bởi bộ lọc keyword
-            foreach (var row in existing)
-            {
-                if (!visibleSet.Contains(row.UserCode))
-                    finalUserCodes.Add(row.UserCode);
-            }
-            foreach (var c in selectedSet)
-            {
-                if (visibleSet.Contains(c)) finalUserCodes.Add(c);
-            }
-        }
-        else
-        {
-            foreach (var c in selectedSet) finalUserCodes.Add(c);
-        }
+            var grpUpper = group.GroupCode.ToUpperInvariant();
+            var existing = await db.SysUserInGroups.Where(x => x.GroupCode.ToUpper() == grpUpper).ToListAsync();
+            var finalUserCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        db.SysUserInGroups.RemoveRange(existing);
-        foreach (var uc in finalUserCodes.OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
-        {
-            var canonicalCode = userByCode.TryGetValue(uc, out var su) ? su.UserCode : uc;
-            db.SysUserInGroups.Add(new SysUserInGroup
+            if (scoped)
             {
-                GroupCode = group.GroupCode,
-                UserCode = canonicalCode,
-                Mst = group.Mst ?? su?.Mst,
-                LogLuAt = DateTime.Now,
-                LogLuBy = actor
-            });
+                var visibleSet = (visibleCodes ?? [])
+                    .Where(c => !string.IsNullOrWhiteSpace(c))
+                    .Select(c => c.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var row in existing)
+                {
+                    if (!visibleSet.Contains(row.UserCode))
+                        finalUserCodes.Add(row.UserCode);
+                }
+                foreach (var c in selectedSet)
+                {
+                    if (visibleSet.Contains(c)) finalUserCodes.Add(c);
+                }
+            }
+            else
+            {
+                foreach (var c in selectedSet) finalUserCodes.Add(c);
+            }
+
+            db.SysUserInGroups.RemoveRange(existing);
+            foreach (var uc in finalUserCodes.OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
+            {
+                var canonicalCode = userByCode.TryGetValue(uc, out var su) ? su.UserCode : uc;
+                db.SysUserInGroups.Add(new SysUserInGroup
+                {
+                    GroupCode = group.GroupCode,
+                    UserCode = canonicalCode,
+                    Mst = group.Mst ?? su?.Mst,
+                    LogLuAt = DateTime.Now,
+                    LogLuBy = actor
+                });
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return finalUserCodes.Count;
         }
-        await db.SaveChangesAsync();
-        return finalUserCodes.Count;
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -1218,78 +1276,100 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = LikePat(keyword);
-            userQuery = userQuery.Where(u => EF.Functions.Like(u.UserCode, pat) || EF.Functions.Like(u.UserName, pat));
+            userQuery = userQuery.Where(u => EF.Functions.Like(u.UserCode, pat, "\\") || EF.Functions.Like(u.UserName, pat, "\\"));
         }
         var visibleUsers = await userQuery.OrderBy(u => u.UserCode).ToListAsync();
 
-        var mappings = wh == null
-            ? new List<MstUserMapInventory>()
-            : await db.MstUserMapInventories.AsNoTracking().Where(m => EF.Functions.Like(m.InvCode, wh.Code)).OrderBy(m => m.UserCode).ToListAsync();
+        var mappings = new List<MstUserMapInventory>();
+        if (wh != null)
+        {
+            var icUpper = wh.Code.ToUpperInvariant();
+            mappings = await db.MstUserMapInventories.AsNoTracking().Where(m => m.InvCode.ToUpper() == icUpper).OrderBy(m => m.UserCode).ToListAsync();
+        }
 
         return (wh, visibleUsers, mappings, allWhs);
     }
 
     public async Task<int> SaveUserMapInventoryAsync(string invCode, List<UserMapInvSaveRow> selectedUsers, List<string>? visibleCodes, bool scoped, string actor)
     {
-        var ic = invCode?.Trim() ?? "";
-        var wh = await db.Warehouses.AsNoTracking().FirstOrDefaultAsync(w => EF.Functions.Like(w.Code, ic))
-            ?? throw new SkycicBizException("ErridnInventory.Mst_UserMapInventory_SaveX", $"Không tìm thấy mã kho '{ic}'.");
-
-        var activeUsers = await db.SysUsers.AsNoTracking().Where(u => u.FlagActive).ToListAsync();
-        var userByCode = activeUsers.ToDictionary(u => u.UserCode, StringComparer.OrdinalIgnoreCase);
-
-        var selectedMap = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var r in selectedUsers ?? [])
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
         {
-            var uc = r.UserCode?.Trim() ?? "";
-            if (string.IsNullOrWhiteSpace(uc)) continue;
-            if (!userByCode.TryGetValue(uc, out var su))
-                throw new SkycicBizException("ErridnInventory.Mst_UserMapInventoryX_Mst_UserMapInventoryTblInvalid",
-                    $"Người dùng '{uc}' không tồn tại hoặc ngừng hoạt động.");
-            selectedMap[su.UserCode] = r.Remark?.Trim();
-        }
+            var ic = (invCode?.Trim() ?? "").ToUpperInvariant();
+            var wh = await db.Warehouses.AsNoTracking().FirstOrDefaultAsync(w => w.Code.ToUpper() == ic)
+                ?? throw new SkycicBizException("ErridnInventory.Mst_UserMapInventory_SaveX", $"Không tìm thấy mã kho '{invCode}'.");
 
-        var existing = await db.MstUserMapInventories.Where(m => EF.Functions.Like(m.InvCode, wh.Code)).ToListAsync();
-        var finalRows = new Dictionary<string, (string? OrgIdRef, string? Remark)>(StringComparer.OrdinalIgnoreCase);
+            var activeUsers = await db.SysUsers.AsNoTracking().Where(u => u.FlagActive).ToListAsync();
+            var userByCode = activeUsers.ToDictionary(u => u.UserCode, StringComparer.OrdinalIgnoreCase);
 
-        if (scoped)
-        {
-            var visibleSet = (visibleCodes ?? [])
-                .Where(c => !string.IsNullOrWhiteSpace(c))
-                .Select(c => c.Trim())
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var row in existing)
+            var selectedMap = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in selectedUsers ?? [])
             {
-                if (!visibleSet.Contains(row.UserCode))
-                    finalRows[row.UserCode] = (row.OrgIdRef, row.Remark);
+                var uc = r.UserCode?.Trim() ?? "";
+                if (string.IsNullOrWhiteSpace(uc)) continue;
+                if (!userByCode.TryGetValue(uc, out var su))
+                    throw new SkycicBizException("ErridnInventory.Mst_UserMapInventoryX_Mst_UserMapInventoryTblInvalid",
+                        $"Người dùng '{uc}' không tồn tại hoặc ngừng hoạt động.");
+                selectedMap[su.UserCode] = string.IsNullOrWhiteSpace(r.Remark) ? null : r.Remark.Trim();
             }
-            foreach (var kv in selectedMap)
-            {
-                if (visibleSet.Contains(kv.Key))
-                    finalRows[kv.Key] = (userByCode[kv.Key].OrgIdRef, kv.Value);
-            }
-        }
-        else
-        {
-            foreach (var kv in selectedMap)
-                finalRows[kv.Key] = (userByCode[kv.Key].OrgIdRef, kv.Value);
-        }
 
-        db.MstUserMapInventories.RemoveRange(existing);
-        foreach (var kv in finalRows.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            db.MstUserMapInventories.Add(new MstUserMapInventory
+            var whCodeUpper = wh.Code.ToUpperInvariant();
+            var existing = await db.MstUserMapInventories.Where(m => m.InvCode.ToUpper() == whCodeUpper).ToListAsync();
+            var existingRemarkMap = existing.ToDictionary(e => e.UserCode, e => e.Remark, StringComparer.OrdinalIgnoreCase);
+            var finalRows = new Dictionary<string, (string? OrgIdRef, string? Remark)>(StringComparer.OrdinalIgnoreCase);
+
+            if (scoped)
             {
-                OrgIdRef = kv.Value.OrgIdRef,
-                UserCode = kv.Key,
-                InvCode = wh.Code,
-                Remark = kv.Value.Remark,
-                LogLuAt = DateTime.Now,
-                LogLuBy = actor
-            });
+                var visibleSet = (visibleCodes ?? [])
+                    .Where(c => !string.IsNullOrWhiteSpace(c))
+                    .Select(c => c.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var row in existing)
+                {
+                    if (!visibleSet.Contains(row.UserCode))
+                        finalRows[row.UserCode] = (row.OrgIdRef, row.Remark);
+                }
+                foreach (var kv in selectedMap)
+                {
+                    if (visibleSet.Contains(kv.Key))
+                    {
+                        var remark = kv.Value ?? (existingRemarkMap.TryGetValue(kv.Key, out var oldR) ? oldR : null);
+                        finalRows[kv.Key] = (userByCode[kv.Key].OrgIdRef, remark);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var kv in selectedMap)
+                {
+                    var remark = kv.Value ?? (existingRemarkMap.TryGetValue(kv.Key, out var oldR) ? oldR : null);
+                    finalRows[kv.Key] = (userByCode[kv.Key].OrgIdRef, remark);
+                }
+            }
+
+            db.MstUserMapInventories.RemoveRange(existing);
+            foreach (var kv in finalRows.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                db.MstUserMapInventories.Add(new MstUserMapInventory
+                {
+                    OrgIdRef = kv.Value.OrgIdRef,
+                    UserCode = kv.Key,
+                    InvCode = wh.Code,
+                    Remark = kv.Value.Remark,
+                    LogLuAt = DateTime.Now,
+                    LogLuBy = actor
+                });
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return finalRows.Count;
         }
-        await db.SaveChangesAsync();
-        return finalRows.Count;
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 }

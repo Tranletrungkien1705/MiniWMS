@@ -1192,6 +1192,104 @@ public static class Seeder
             );
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 9 Seed Data (CustomerType, GovIDType, CustomerInArea, Inv_InventorySecret, Approved InvInFG) ──
+        if (!await db.MstCustomerTypes.AnyAsync())
+        {
+            db.MstCustomerTypes.AddRange(
+                new MstCustomerType { CustomerType = "CANHAN", NetworkId = "NET-MINIWMS-01", CustomerTypeName = "Cá nhân", CustomerTypeDesc = "Khách hàng cá nhân", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstCustomerType { CustomerType = "TOCHUC", NetworkId = "NET-MINIWMS-01", CustomerTypeName = "Tổ chức", CustomerTypeDesc = "Doanh nghiệp / Đại lý / NCC", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstGovIdTypes.AnyAsync())
+        {
+            db.MstGovIdTypes.AddRange(
+                new MstGovIdType { GovIdType = "CCCD", NetworkId = "NET-MINIWMS-01", GovIdTypeName = "Căn cước công dân", Remark = "12 chữ số", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstGovIdType { GovIdType = "CMND", NetworkId = "NET-MINIWMS-01", GovIdTypeName = "Chứng minh nhân dân", Remark = "9 hoặc 12 số", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstGovIdType { GovIdType = "HC", NetworkId = "NET-MINIWMS-01", GovIdTypeName = "Hộ chiếu", Remark = "Passport", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" },
+                new MstGovIdType { GovIdType = "GPKD", NetworkId = "NET-MINIWMS-01", GovIdTypeName = "Giấy phép kinh doanh", Remark = "Dành cho tổ chức", FlagActive = true, LogLuAt = DateTime.Now, LogLuBy = "seed" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstCustomerInAreas.AnyAsync())
+        {
+            var custs = await db.Customers.OrderBy(c => c.Id).Take(3).ToListAsync();
+            foreach (var c in custs)
+            {
+                if (!string.IsNullOrWhiteSpace(c.AreaCode))
+                    db.MstCustomerInAreas.Add(new MstCustomerInArea
+                    {
+                        CustomerCodeSys = c.CustomerCodeSys,
+                        AreaCode = c.AreaCode,
+                        NetworkId = "NET-MINIWMS-01",
+                        LogLuAt = DateTime.Now,
+                        LogLuBy = "seed"
+                    });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvInventorySecrets.AnyAsync())
+        {
+            var secrets = new List<InvInventorySecret>();
+            for (int i = 1; i <= 12; i++)
+            {
+                var sn = $"SN-SEC-2608-{i:000}";
+                var sec = $"SEC{100000 + i * 7919}";
+                secrets.Add(new InvInventorySecret
+                {
+                    SerialNo = sn,
+                    NetworkId = "NET-MINIWMS-01",
+                    Mst = "0100100100",
+                    OrgIdRef = "ORG-HTV-01",
+                    GenTimesNo = i <= 6 ? "GEN-2608-01" : "GEN-2608-02",
+                    SecretNo = sec,
+                    QrSerialNo = $"{sn}|{sec}",
+                    FlagMap = i <= 8,
+                    FlagUsed = i <= 4,
+                    Remark = i <= 4 ? "Đã xuất in tem đợt 1" : "Tem bí mật sẵn sàng cấp phát",
+                    LogLuAt = DateTime.Now.AddDays(-i),
+                    LogLuBy = "seed"
+                });
+            }
+            db.InvInventorySecrets.AddRange(secrets);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvInFgs.AnyAsync(x => x.Code == "PNTP260821-002"))
+        {
+            var hn = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == "KHO-HN") ?? await db.Warehouses.FirstOrDefaultAsync();
+            var prods = await db.Products.OrderBy(p => p.Id).Take(3).ToListAsync();
+            if (hn != null && prods.Count >= 2)
+            {
+                var infgAppr = new InvInFg
+                {
+                    Code = "PNTP260821-002", FormInType = "KHONG_MAVACH", InvInType = "NHAP_TP",
+                    DlCode = "idocNet", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
+                    PmType = "TP_OEM", Status = InvFormStatus.Approve, Remark = "Phiếu nhập thành phẩm đã duyệt (báo cáo tổng hợp)",
+                    CreatedAt = DateTime.Now.AddDays(-1), CreatedBy = "seed",
+                    ApprovedAt = DateTime.Now.AddDays(-1).AddHours(1), ApprovedBy = "seed",
+                    LogLuAt = DateTime.Now.AddDays(-1).AddHours(1), LogLuBy = "seed"
+                };
+                infgAppr.Lines.Add(new InvInFgLine
+                {
+                    ProductId = prods[0].Id, PartCode = prods[0].Code, PartName = prods[0].Name,
+                    Qty = 25m, ProductionDate = DateTime.Today.AddDays(-5), StatusDtl = "APPROVE",
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                infgAppr.Lines.Add(new InvInFgLine
+                {
+                    ProductId = prods[1].Id, PartCode = prods[1].Code, PartName = prods[1].Name,
+                    Qty = 12m, ProductionDate = DateTime.Today.AddDays(-5), StatusDtl = "APPROVE",
+                    LogLuAt = DateTime.Now, LogLuBy = "seed"
+                });
+                db.InvInFgs.Add(infgAppr);
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -2179,7 +2277,59 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstUserMapInventories_OrgId_InvCode_UserCode"" ON ""MstUserMapInventories"" (""OrgId"", ""InvCode"", ""UserCode"")"
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstUserMapInventories_OrgId_InvCode_UserCode"" ON ""MstUserMapInventories"" (""OrgId"", ""InvCode"", ""UserCode"")",
+            // ── Wave 9 SQLite Tables ──
+            @"CREATE TABLE IF NOT EXISTS ""MstCustomerTypes"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstCustomerTypes"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""CustomerType"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""CustomerTypeName"" TEXT NOT NULL,
+                ""CustomerTypeDesc"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstCustomerTypes_OrgId_CustomerType"" ON ""MstCustomerTypes"" (""OrgId"", ""CustomerType"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstGovIdTypes"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstGovIdTypes"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""GovIdType"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""GovIdTypeName"" TEXT NOT NULL,
+                ""Remark"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstGovIdTypes_OrgId_GovIdType"" ON ""MstGovIdTypes"" (""OrgId"", ""GovIdType"")",
+            @"CREATE TABLE IF NOT EXISTS ""MstCustomerInAreas"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstCustomerInAreas"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""CustomerCodeSys"" TEXT NOT NULL,
+                ""AreaCode"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstCustomerInAreas_OrgId_CustomerCodeSys_AreaCode"" ON ""MstCustomerInAreas"" (""OrgId"", ""CustomerCodeSys"", ""AreaCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""InvInventorySecrets"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvInventorySecrets"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""SerialNo"" TEXT NOT NULL,
+                ""NetworkId"" TEXT NULL,
+                ""Mst"" TEXT NULL,
+                ""OrgIdRef"" TEXT NULL,
+                ""GenTimesNo"" TEXT NULL,
+                ""SecretNo"" TEXT NOT NULL,
+                ""QrSerialNo"" TEXT NULL,
+                ""FlagMap"" INTEGER NOT NULL DEFAULT 0,
+                ""FlagUsed"" INTEGER NOT NULL DEFAULT 0,
+                ""Remark"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvInventorySecrets_OrgId_SerialNo"" ON ""InvInventorySecrets"" (""OrgId"", ""SerialNo"")"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -2308,6 +2458,24 @@ public static class Seeder
         await EnsureCols("InvCusReturnLines", new[]
         {
             ("FlagCombo", "INTEGER NOT NULL DEFAULT 0")
+        });
+
+        // ── Wave 9 EnsureCols ──
+        await EnsureCols("Customers", new[]
+        {
+            ("CustomerAvatarName", "TEXT NULL"), ("CustomerAvatarPath", "TEXT NULL"), ("NetworkNntFullName", "TEXT NULL")
+        });
+        await EnsureCols("InvCusReturnSerials", new[]
+        {
+            ("NetworkId", "TEXT NULL")
+        });
+        await EnsureCols("PrdBoms", new[]
+        {
+            ("OrgIdParent", "TEXT NULL"), ("NetworkId", "TEXT NULL")
+        });
+        await EnsureCols("SysUsers", new[]
+        {
+            ("LastLoginAt", "TEXT NULL"), ("LastLoginIp", "TEXT NULL"), ("FailedLoginCount", "INTEGER NOT NULL DEFAULT 0")
         });
     }
 
@@ -2510,6 +2678,26 @@ public static class Seeder
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysUserInGroups_OrgId_GroupCode_UserCode\" ON {S}.\"SysUserInGroups\" (\"OrgId\", \"GroupCode\", \"UserCode\")");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstUserMapInventories\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"OrgIdRef\" text, \"UserCode\" text NOT NULL DEFAULT '', \"InvCode\" text NOT NULL DEFAULT '', \"Remark\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstUserMapInventories_OrgId_InvCode_UserCode\" ON {S}.\"MstUserMapInventories\" (\"OrgId\", \"InvCode\", \"UserCode\")");
+
+        // ── Wave 9 Postgres Tables & Columns ──
+        Add("Customers", "CustomerAvatarName", "text");
+        Add("Customers", "CustomerAvatarPath", "text");
+        Add("Customers", "NetworkNntFullName", "text");
+        Add("InvCusReturnSerials", "NetworkId", "text");
+        Add("PrdBoms", "OrgIdParent", "text");
+        Add("PrdBoms", "NetworkId", "text");
+        Add("SysUsers", "LastLoginAt", "timestamp");
+        Add("SysUsers", "LastLoginIp", "text");
+        Add("SysUsers", "FailedLoginCount", "integer NOT NULL DEFAULT 0");
+
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstCustomerTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"CustomerType\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"CustomerTypeName\" text NOT NULL DEFAULT '', \"CustomerTypeDesc\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstCustomerTypes_OrgId_CustomerType\" ON {S}.\"MstCustomerTypes\" (\"OrgId\", \"CustomerType\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstGovIdTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"GovIdType\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"GovIdTypeName\" text NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstGovIdTypes_OrgId_GovIdType\" ON {S}.\"MstGovIdTypes\" (\"OrgId\", \"GovIdType\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MstCustomerInAreas\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"CustomerCodeSys\" text NOT NULL DEFAULT '', \"AreaCode\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstCustomerInAreas_OrgId_CustomerCodeSys_AreaCode\" ON {S}.\"MstCustomerInAreas\" (\"OrgId\", \"CustomerCodeSys\", \"AreaCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"InvInventorySecrets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"SerialNo\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"Mst\" text, \"OrgIdRef\" text, \"GenTimesNo\" text, \"SecretNo\" text NOT NULL DEFAULT '', \"QrSerialNo\" text, \"FlagMap\" boolean NOT NULL DEFAULT false, \"FlagUsed\" boolean NOT NULL DEFAULT false, \"Remark\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvInventorySecrets_OrgId_SerialNo\" ON {S}.\"InvInventorySecrets\" (\"OrgId\", \"SerialNo\")");
 
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
     }
