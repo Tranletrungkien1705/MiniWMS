@@ -1,0 +1,156 @@
+@model MiniWMS.Services.OptionProductInInvInViewDto
+@{
+    ViewData["Title"] = "Chọn hàng hóa theo Phiếu nhập kho (Trả NCC)";
+    var supFilter = Model.CustomerCodeSys ?? "";
+    var inFilter = Model.IF_InvInNo ?? "";
+    var retSupFilter = Model.IF_InvReturnSupNo ?? "";
+    var qFilter = Model.Q ?? "";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Chọn hàng hóa theo Phiếu nhập kho <span class="badge bg-info text-dark">port 1:1 showOptionProductInInvIn.cshtml — InvF_InventoryInDtl</span></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/InvFInventoryReturnSup/Template_Scripts?if_invreturnsupno=@Uri.EscapeDataString(retSupFilter)">Lưới trả NCC</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/InvFInventoryReturnSup/SearchProductInInvIn">Tìm kiếm nâng cao</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InvFInventoryReturnSup/showOptionProductInInvIn" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="optSup">Nhà cung cấp (CustomerCodeSys)</label>
+                <select id="optSup" name="customerCodeSys" class="form-select form-select-sm">
+                    <option value="">-- Tất cả NCC --</option>
+                    @foreach (var s in Model.Suppliers)
+                    {
+                        <option value="@s.CustomerCodeSys" selected="@(string.Equals(s.CustomerCodeSys, supFilter, StringComparison.Ordinal))">@s.CustomerCode — @s.CustomerName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="optInNo">Phiếu nhập nguồn (IF_InvInNo)</label>
+                <select id="optInNo" name="if_invinno" class="form-select form-select-sm">
+                    <option value="">-- Tất cả phiếu nhập --</option>
+                    @foreach (var code in Model.InDocCodes)
+                    {
+                        <option value="@code" selected="@(string.Equals(code, inFilter, StringComparison.Ordinal))">@code</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="optRetSupNo">Phiếu trả NCC đích</label>
+                <select id="optRetSupNo" name="if_invreturnsupno" class="form-select form-select-sm">
+                    @foreach (var code in Model.ReturnSupCodes)
+                    {
+                        <option value="@code" selected="@(string.Equals(code, retSupFilter, StringComparison.Ordinal))">@code</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="optInQ">Từ khóa</label>
+                <input id="optInQ" type="text" name="q" class="form-control form-control-sm" value="@qFilter" placeholder="Mã / Tên hàng..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Lọc danh sách</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label small fw-semibold" for="selOptionProductInvIn">Danh sách Option hàng hóa chuẩn Skycic (<code class="small">&lt;option&gt;</code>)</label>
+        <select id="selOptionProductInvIn" class="form-select form-select-sm">
+            <optgroup label="Hàng hóa theo phiếu nhập">
+                <option value="" CustomerCodeSys="@supFilter">--Chọn hàng hóa--</option>
+                @foreach (var it in Model.Paged.Items)
+                {
+                    <option value="@it.ProductCode"
+                            ProductCodeBase="@it.ProductCodeBase"
+                            ProductCodeUser="@it.ProductCodeUser"
+                            ProductName="@it.ProductName"
+                            UnitCode="@it.UnitCode"
+                            UPIn="@it.UPIn"
+                            Qty="@it.Qty"
+                            FlagLot="@it.FlagLot"
+                            FlagSerial="@it.FlagSerial"
+                            ValConvert="@it.ValConvert">@it.ProductCodeUser - @it.ProductName (@it.IF_InvInNo)</option>
+                }
+            </optgroup>
+            <option value="SEARCHDATA">Tìm kiếm</option>
+        </select>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/InvFInventoryReturnSup/showOptionProductInInvIn/Apply">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="if_invreturnsupno" value="@retSupFilter" />
+            <input type="hidden" name="if_invinno" value="@inFilter" />
+            <input type="hidden" name="customerCodeSys" value="@supFilter" />
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Hàng hóa trên phiếu nhập (@Model.Paged.TotalCount dòng)</h6>
+                <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-plus-circle me-1"></i>Đưa vào phiếu @retSupFilter</button>
+            </div>
+
+            <div class="table-responsive mb-2">
+                <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width:45px">Chọn</th>
+                            <th>Số phiếu nhập</th>
+                            <th>Mã hàng (User)</th>
+                            <th>Mã cơ sở</th>
+                            <th>Tên hàng hóa</th>
+                            <th>ĐVT</th>
+                            <th class="text-end">SL nhập</th>
+                            <th class="text-end">Đơn giá nhập (UPIn)</th>
+                            <th>Lô / Serial</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Paged.Items.Count == 0)
+                        {
+                            <tr><td colspan="9" class="text-center text-muted py-3">Không có hàng hóa nào khớp điều kiện lọc.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model.Paged.Items)
+                            {
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input" name="productCodes" value="@item.ProductCode" />
+                                    </td>
+                                    <td><code>@item.IF_InvInNo</code></td>
+                                    <td class="fw-semibold">@item.ProductCodeUser</td>
+                                    <td>@item.ProductCodeBase</td>
+                                    <td>@item.ProductName</td>
+                                    <td>@item.UnitCode</td>
+                                    <td class="text-end">@item.Qty.ToString("N0")</td>
+                                    <td class="text-end fw-semibold">@item.UPIn.ToString("N0")</td>
+                                    <td>@(item.FlagLot ? "Lô" : "—") / @(item.FlagSerial ? "Serial" : "—")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.Paged.TotalPages > 1)
+            {
+                <nav aria-label="Phân trang option phiếu nhập">
+                    <ul class="pagination pagination-sm mb-0">
+                        @for (var p = 1; p <= Model.Paged.TotalPages; p++)
+                        {
+                            <li class="page-item @(p == Model.Paged.Page ? "active" : "")">
+                                <a class="page-link" href="/InvFInventoryReturnSup/showOptionProductInInvIn?customerCodeSys=@Uri.EscapeDataString(supFilter)&amp;if_invinno=@Uri.EscapeDataString(inFilter)&amp;if_invreturnsupno=@Uri.EscapeDataString(retSupFilter)&amp;q=@Uri.EscapeDataString(qFilter)&amp;page=@p&amp;pageSize=@Model.Paged.PageSize">@p</a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </form>
+    </div>
+</div>

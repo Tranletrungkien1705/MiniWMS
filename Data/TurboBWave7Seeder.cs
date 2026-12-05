@@ -66,7 +66,7 @@ public static class TurboBWave7Seeder
                     ProductCode = "PT-LOC-DAU",
                     BoxNo = "BOX-HN-01",
                     CanNo = "CAN-HN-01",
-                    QRType = "PRODUCT",
+                    QRType = "TEM",
                     mp_ProductCodeUser = "PT-LOC-DAU",
                     mp_ProductName = "Lọc dầu động cơ",
                     LogLUDTimeUTC = DateTime.UtcNow,
@@ -269,7 +269,7 @@ public static class TurboBWave7Seeder
                 ""ProductCode"" TEXT NOT NULL DEFAULT '',
                 ""BoxNo"" TEXT NULL,
                 ""CanNo"" TEXT NULL,
-                ""QRType"" TEXT NOT NULL DEFAULT 'PRODUCT',
+                ""QRType"" TEXT NOT NULL DEFAULT 'TEM',
                 ""LogLUDTimeUTC"" TEXT NULL,
                 ""LogLUBy"" TEXT NULL,
                 ""mp_ProductCodeUser"" TEXT NULL,
@@ -343,7 +343,7 @@ public static class TurboBWave7Seeder
         foreach (var s in stmts)
             await db.Database.ExecuteSqlRawAsync(s);
 
-        await EnsureSqliteColumnsAsync(db, "InvFInventoryOutQRs", [("NetworkID", "TEXT NULL"), ("BoxNo", "TEXT NULL"), ("CanNo", "TEXT NULL"), ("QRType", "TEXT NOT NULL DEFAULT 'PRODUCT'"), ("mp_ProductCodeUser", "TEXT NULL"), ("mp_ProductName", "TEXT NULL"), ("LogLUDTimeUTC", "TEXT NULL"), ("LogLUBy", "TEXT NULL")]);
+        await EnsureSqliteColumnsAsync(db, "InvFInventoryOutQRs", [("NetworkID", "TEXT NULL"), ("BoxNo", "TEXT NULL"), ("CanNo", "TEXT NULL"), ("QRType", "TEXT NOT NULL DEFAULT 'TEM'"), ("mp_ProductCodeUser", "TEXT NULL"), ("mp_ProductName", "TEXT NULL"), ("LogLUDTimeUTC", "TEXT NULL"), ("LogLUBy", "TEXT NULL")]);
         await EnsureSqliteColumnsAsync(db, "InvInventoryBalanceAllocs", [("ProductCodeBase", "TEXT NULL"), ("QtyAvailOK", "TEXT NOT NULL DEFAULT '0'"), ("LogLUDTimeUTC", "TEXT NULL"), ("LogLUBy", "TEXT NULL")]);
         await EnsureSqliteColumnsAsync(db, "NotificationSettings", [("NetworkId", "TEXT NULL"), ("UserId", "INTEGER NOT NULL DEFAULT 0"), ("LogLUDTimeUTC", "TEXT NULL"), ("LogLUBy", "TEXT NULL")]);
         await EnsureSqliteColumnsAsync(db, "NotificationSettingItems", [("NetworkId", "TEXT NULL"), ("Description", "TEXT NULL"), ("LogLUDTimeUTC", "TEXT NULL"), ("LogLUBy", "TEXT NULL")]);
@@ -378,7 +378,7 @@ public static class TurboBWave7Seeder
         const string S = "miniwms";
         var stmts = new[]
         {
-            $"CREATE TABLE IF NOT EXISTS {S}.\"InvFInventoryOutQRs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"IF_InvOutNo\" text NOT NULL DEFAULT '', \"QRCode\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"ProductCode\" text NOT NULL DEFAULT '', \"BoxNo\" text, \"CanNo\" text, \"QRType\" text NOT NULL DEFAULT 'PRODUCT', \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text, \"mp_ProductCodeUser\" text, \"mp_ProductName\" text)",
+            $"CREATE TABLE IF NOT EXISTS {S}.\"InvFInventoryOutQRs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"IF_InvOutNo\" text NOT NULL DEFAULT '', \"QRCode\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"ProductCode\" text NOT NULL DEFAULT '', \"BoxNo\" text, \"CanNo\" text, \"QRType\" text NOT NULL DEFAULT 'TEM', \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text, \"mp_ProductCodeUser\" text, \"mp_ProductName\" text)",
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvFInventoryOutQRs_OrgId_IF_InvOutNo_QRCode\" ON {S}.\"InvFInventoryOutQRs\" (\"OrgId\", \"IF_InvOutNo\", \"QRCode\")",
             $"CREATE TABLE IF NOT EXISTS {S}.\"InvInventoryBalanceAllocs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"IF_InvOutNo\" text NOT NULL DEFAULT '', \"ProductCode\" text NOT NULL DEFAULT '', \"ProductCodeBase\" text, \"InvCode\" text NOT NULL DEFAULT '', \"QtyTotalOK\" numeric(18,2) NOT NULL DEFAULT 0, \"QtyAvailOK\" numeric(18,2) NOT NULL DEFAULT 0, \"QtyOut\" numeric(18,2) NOT NULL DEFAULT 0, \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text)",
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvInventoryBalanceAllocs_Key\" ON {S}.\"InvInventoryBalanceAllocs\" (\"OrgId\", \"IF_InvOutNo\", \"ProductCode\", \"InvCode\")",
@@ -388,11 +388,11 @@ public static class TurboBWave7Seeder
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_NotificationSettingItems_Key\" ON {S}.\"NotificationSettingItems\" (\"OrgId\", \"NotificationSettingId\", \"SolutionCode\", \"TypeCode\")",
             $"CREATE TABLE IF NOT EXISTS {S}.\"RptSvRptInvoiceSummaries\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Month\" text NOT NULL DEFAULT '', \"MST\" text NOT NULL DEFAULT '', \"FormNo\" text NOT NULL DEFAULT '', \"Sign\" text NOT NULL DEFAULT '', \"InvoiceType\" text NOT NULL DEFAULT '', \"NNTFullName\" text, \"NNTAddress\" text, \"StartInvoiceNo\" integer NOT NULL DEFAULT 0, \"EndInvoiceNo\" integer NOT NULL DEFAULT 0, \"TotalIssued\" integer NOT NULL DEFAULT 0, \"InvoiceNoFrom\" integer NOT NULL DEFAULT 0, \"InvoiceNoTo\" integer NOT NULL DEFAULT 0, \"InvoiceTotal\" integer NOT NULL DEFAULT 0, \"TotalUsed\" integer NOT NULL DEFAULT 0, \"TotalDel\" integer NOT NULL DEFAULT 0, \"ListInvoiceNoDel\" text, \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text)",
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_RptSvRptInvoiceSummaries_Key\" ON {S}.\"RptSvRptInvoiceSummaries\" (\"OrgId\", \"Month\", \"MST\", \"FormNo\", \"Sign\")",
-            $"ALTER TABLE {S}.\"InvFInventoryOutQRs\" ADD COLUMN IF NOT EXISTS \"NetworkID\" text, ADD COLUMN IF NOT EXISTS \"BoxNo\" text, ADD COLUMN IF NOT EXISTS \"CanNo\" text, ADD COLUMN IF NOT EXISTS \"QRType\" text NOT NULL DEFAULT 'PRODUCT', ADD COLUMN IF NOT EXISTS \"mp_ProductCodeUser\" text, ADD COLUMN IF NOT EXISTS \"mp_ProductName\" text",
-            $"ALTER TABLE {S}.\"InvInventoryBalanceAllocs\" ADD COLUMN IF NOT EXISTS \"ProductCodeBase\" text, ADD COLUMN IF NOT EXISTS \"QtyAvailOK\" numeric(18,2) NOT NULL DEFAULT 0",
-            $"ALTER TABLE {S}.\"NotificationSettings\" ADD COLUMN IF NOT EXISTS \"NetworkId\" text, ADD COLUMN IF NOT EXISTS \"UserId\" integer NOT NULL DEFAULT 0",
-            $"ALTER TABLE {S}.\"NotificationSettingItems\" ADD COLUMN IF NOT EXISTS \"NetworkId\" text, ADD COLUMN IF NOT EXISTS \"Description\" text",
-            $"ALTER TABLE {S}.\"RptSvRptInvoiceSummaries\" ADD COLUMN IF NOT EXISTS \"NNTFullName\" text, ADD COLUMN IF NOT EXISTS \"NNTAddress\" text, ADD COLUMN IF NOT EXISTS \"ListInvoiceNoDel\" text"
+            $"ALTER TABLE {S}.\"InvFInventoryOutQRs\" ADD COLUMN IF NOT EXISTS \"NetworkID\" text, ADD COLUMN IF NOT EXISTS \"BoxNo\" text, ADD COLUMN IF NOT EXISTS \"CanNo\" text, ADD COLUMN IF NOT EXISTS \"QRType\" text NOT NULL DEFAULT 'TEM', ADD COLUMN IF NOT EXISTS \"mp_ProductCodeUser\" text, ADD COLUMN IF NOT EXISTS \"mp_ProductName\" text, ADD COLUMN IF NOT EXISTS \"LogLUDTimeUTC\" timestamp, ADD COLUMN IF NOT EXISTS \"LogLUBy\" text",
+            $"ALTER TABLE {S}.\"InvInventoryBalanceAllocs\" ADD COLUMN IF NOT EXISTS \"ProductCodeBase\" text, ADD COLUMN IF NOT EXISTS \"QtyAvailOK\" numeric(18,2) NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS \"LogLUDTimeUTC\" timestamp, ADD COLUMN IF NOT EXISTS \"LogLUBy\" text",
+            $"ALTER TABLE {S}.\"NotificationSettings\" ADD COLUMN IF NOT EXISTS \"NetworkId\" text, ADD COLUMN IF NOT EXISTS \"UserId\" integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS \"LogLUDTimeUTC\" timestamp, ADD COLUMN IF NOT EXISTS \"LogLUBy\" text",
+            $"ALTER TABLE {S}.\"NotificationSettingItems\" ADD COLUMN IF NOT EXISTS \"NetworkId\" text, ADD COLUMN IF NOT EXISTS \"Description\" text, ADD COLUMN IF NOT EXISTS \"LogLUDTimeUTC\" timestamp, ADD COLUMN IF NOT EXISTS \"LogLUBy\" text",
+            $"ALTER TABLE {S}.\"RptSvRptInvoiceSummaries\" ADD COLUMN IF NOT EXISTS \"NNTFullName\" text, ADD COLUMN IF NOT EXISTS \"NNTAddress\" text, ADD COLUMN IF NOT EXISTS \"ListInvoiceNoDel\" text, ADD COLUMN IF NOT EXISTS \"LogLUDTimeUTC\" timestamp, ADD COLUMN IF NOT EXISTS \"LogLUBy\" text"
         };
         foreach (var s in stmts)
             try { await db.Database.ExecuteSqlRawAsync(s); } catch { }

@@ -38,7 +38,7 @@ public sealed class InvOutQrCreateReq
     public string ProductCode { get; set; } = "";
     public string? BoxNo { get; set; }
     public string? CanNo { get; set; }
-    public string QRType { get; set; } = "PRODUCT";
+    public string QRType { get; set; } = "TEM";
 }
 
 public sealed class InvOutQrPartialReq
@@ -318,7 +318,7 @@ public interface ITurboBWave7Service
 
 public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) : ITurboBWave7Service
 {
-    private static string LikePat(string q) => $"%{q.Trim().Replace("%", "[%]").Replace("_", "[_]")}%";
+    private static string LikePat(string q) => $"%{q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
 
     private static PagedResultW7<T> Paginate<T>(IReadOnlyList<T> all, int page, int recordCount)
     {
@@ -361,9 +361,9 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(qrCode))
         {
             var pat = LikePat(qrCode);
-            query = query.Where(q => EF.Functions.Like(q.QRCode, pat)
-                                  || (q.BoxNo != null && EF.Functions.Like(q.BoxNo, pat))
-                                  || (q.CanNo != null && EF.Functions.Like(q.CanNo, pat)));
+            query = query.Where(q => EF.Functions.Like(q.QRCode, pat, "\\")
+                                  || (q.BoxNo != null && EF.Functions.Like(q.BoxNo, pat, "\\"))
+                                  || (q.CanNo != null && EF.Functions.Like(q.CanNo, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(productCode))
         {
@@ -403,9 +403,9 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (string.IsNullOrEmpty(qr))
             throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryOut_SaveX_InventoryOutQRNotFound, "Mã tra cứu QRCode không được trống.");
 
-        var qrType = string.IsNullOrWhiteSpace(req.QRType) ? "PRODUCT" : req.QRType.Trim().ToUpperInvariant();
-        if (qrType is not ("PRODUCT" or "BOX" or "CARTON"))
-            throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryOut_SaveX_InventoryOutQRTbl_InvalidQRType, $"Loại mã QR '{qrType}' không hợp lệ (PRODUCT/BOX/CARTON).");
+        var qrType = string.IsNullOrWhiteSpace(req.QRType) ? "TEM" : req.QRType.Trim().ToUpperInvariant();
+        if (qrType is not ("TEM" or "BOX" or "CARTON"))
+            throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryOut_SaveX_InventoryOutQRTbl_InvalidQRType, $"Loại mã QR '{qrType}' không hợp lệ (TEM/BOX/CARTON).");
 
         var pCode = (req.ProductCode ?? "").Trim();
         var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pCode || p.ProductCodeUser == pCode)
@@ -448,8 +448,8 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (req.QRType != null)
         {
             var qrType = req.QRType.Trim().ToUpperInvariant();
-            if (qrType is not ("PRODUCT" or "BOX" or "CARTON"))
-                throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryOut_SaveX_InventoryOutQRTbl_InvalidQRType, $"Loại mã QR '{qrType}' không hợp lệ.");
+            if (qrType is not ("TEM" or "BOX" or "CARTON"))
+                throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryOut_SaveX_InventoryOutQRTbl_InvalidQRType, $"Loại mã QR '{qrType}' không hợp lệ (TEM/BOX/CARTON).");
             cur.QRType = qrType;
         }
         if (req.ProductCode != null)
@@ -457,6 +457,8 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             var pCode = req.ProductCode.Trim();
             var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pCode || p.ProductCodeUser == pCode)
                 ?? throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeNotFound, $"Không tìm thấy hàng hóa '{pCode}'.");
+            if (!prod.FlagActive)
+                throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_ProductCodeFlagActiveNotMatch, $"Hàng hóa '{prod.Code}' đang ngừng hoạt động.");
             cur.ProductCode = prod.Code;
             cur.mp_ProductCodeUser = prod.ProductCodeUser ?? prod.Code;
             cur.mp_ProductName = prod.Name;
@@ -524,19 +526,33 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
 
         // Lọc danh sách vị trí kho theo InvBUPattern nếu có
         var invQuery = db.MstInventories.AsNoTracking().Where(i => i.FlagActive);
-        if (!string.IsNullOrWhiteSpace(invBUPattern))
+        var hasPattern = !string.IsNullOrWhiteSpace(invBUPattern);
+        if (hasPattern)
         {
-            var pat = LikePat(invBUPattern);
-            invQuery = invQuery.Where(i => i.InvBuPattern != null && EF.Functions.Like(i.InvBuPattern, pat));
+            var pat = LikePat(invBUPattern!);
+            invQuery = invQuery.Where(i => i.InvBuPattern != null && EF.Functions.Like(i.InvBuPattern, pat, "\\"));
         }
         var allowedInvs = await invQuery.Select(i => i.InvCode).ToListAsync();
-        var allowedSet = allowedInvs.Count > 0 ? new HashSet<string>(allowedInvs, StringComparer.OrdinalIgnoreCase) : null;
+        if (hasPattern && allowedInvs.Count == 0) return [];
+        var allowedSet = hasPattern ? new HashSet<string>(allowedInvs, StringComparer.OrdinalIgnoreCase) : null;
 
-        // Tính tồn theo vị trí từ InvBalanceLots + DocLines
+        // Tra tồn theo chính Product lẫn ProductCodeBase (SP L2PRD quy đổi qua ValConvert)
+        var effectiveBase = !string.IsNullOrWhiteSpace(baseCode) ? baseCode : (prod.ProductCodeBase ?? prod.Code);
+        var baseProd = !string.Equals(effectiveBase, prod.Code, StringComparison.OrdinalIgnoreCase)
+            ? await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Code == effectiveBase)
+            : null;
+        var targetProdId = prod.Id;
+
         var byLoc = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var lots = await db.InvBalanceLots.AsNoTracking()
-            .Where(l => l.ProductId == prod.Id && l.QtyTotalOk > 0)
+            .Where(l => l.ProductId == targetProdId && l.QtyTotalOk > 0)
             .ToListAsync();
+        if (lots.Count == 0 && baseProd != null)
+        {
+            lots = await db.InvBalanceLots.AsNoTracking()
+                .Where(l => l.ProductId == baseProd.Id && l.QtyTotalOk > 0)
+                .ToListAsync();
+        }
         foreach (var l in lots)
         {
             if (allowedSet != null && !allowedSet.Contains(l.InvCode)) continue;
@@ -547,8 +563,15 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         {
             var postedLines = await db.DocLines.AsNoTracking()
                 .Include(l => l.Doc)
-                .Where(l => l.ProductId == prod.Id && l.Doc != null && l.Doc.Status == DocStatus.Posted)
+                .Where(l => l.ProductId == targetProdId && l.Doc != null && l.Doc.Status == DocStatus.Posted)
                 .ToListAsync();
+            if (postedLines.Count == 0 && baseProd != null)
+            {
+                postedLines = await db.DocLines.AsNoTracking()
+                    .Include(l => l.Doc)
+                    .Where(l => l.ProductId == baseProd.Id && l.Doc != null && l.Doc.Status == DocStatus.Posted)
+                    .ToListAsync();
+            }
             foreach (var l in postedLines)
             {
                 var loc = string.IsNullOrWhiteSpace(l.ActualLocation) ? "KHO-HN-A1" : l.ActualLocation!;
@@ -674,7 +697,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(invBUPattern))
         {
             var pat = LikePat(invBUPattern);
-            invQuery = invQuery.Where(i => i.InvBuPattern != null && EF.Functions.Like(i.InvBuPattern, pat));
+            invQuery = invQuery.Where(i => i.InvBuPattern != null && EF.Functions.Like(i.InvBuPattern, pat, "\\"));
         }
         var inventories = await invQuery.OrderBy(i => i.InvCode).ToListAsync();
 
@@ -738,6 +761,8 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         var pCode = (req.ProductCode ?? "").Trim();
         var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pCode || p.ProductCodeUser == pCode)
             ?? throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound, $"Không tìm thấy hàng hóa '{pCode}'.");
+        if (!prod.FlagActive)
+            throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound, $"Hàng hóa '{prod.Code}' đang ngừng hoạt động.");
 
         var locs = req.Locations ?? [];
         if (locs.Count == 0)
@@ -746,11 +771,14 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         await using var tx = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
         try
         {
+            var seenLocs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var l in locs)
             {
                 var invCode = (l.InvCodeInActual ?? "").Trim();
                 if (string.IsNullOrEmpty(invCode))
                     throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_InvCodeActualNotFound, "Mã vị trí nhập thực tế không được trống.");
+                if (!seenLocs.Add(invCode))
+                    throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvalidValues, $"Không thể chọn trùng vị trí '{invCode}'.");
                 var inv = await db.MstInventories.FirstOrDefaultAsync(i => i.InvCode == invCode)
                     ?? throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_InvCodeActualNotFound, $"Không tìm thấy vị trí kho '{invCode}'.");
                 if (!inv.FlagActive)
@@ -847,6 +875,15 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         line.LogLuBy = actor;
 
         await db.SaveChangesAsync();
+
+        var allHeaderLines = await db.InvCusReturnLines.AsNoTracking().Where(x => x.CusReturnId == line.CusReturnId).ToListAsync();
+        line.CusReturn.TotalValCusReturn = allHeaderLines.Sum(x => x.ValCusReturn);
+        line.CusReturn.TotalValCusReturnDesc = allHeaderLines.Sum(x => x.ValCusReturnDesc);
+        line.CusReturn.TotalValVat = allHeaderLines.Sum(x => x.ValVat);
+        line.CusReturn.TotalValCusReturnAfterDesc = allHeaderLines.Sum(x => x.ValCusReturnAfterDesc);
+        line.CusReturn.UpdatedAt = DateTime.UtcNow;
+        line.CusReturn.UpdatedBy = actor;
+        await db.SaveChangesAsync();
         return new CusReturnInvActualLineDto
         {
             LineId = line.Id,
@@ -869,8 +906,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
     public async Task<NotificationSettingViewDto> GetNotificationSettingAsync(string? userCode)
     {
         var uc = string.IsNullOrWhiteSpace(userCode) ? "seed" : userCode.Trim();
-        var setting = await db.NotificationSettings.Include(s => s.Items).FirstOrDefaultAsync(s => s.UserCode == uc)
-            ?? await db.NotificationSettings.Include(s => s.Items).OrderBy(s => s.Id).FirstOrDefaultAsync();
+        var setting = await db.NotificationSettings.Include(s => s.Items).FirstOrDefaultAsync(s => s.UserCode == uc);
 
         if (setting == null)
         {
@@ -900,7 +936,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
 
     public async Task<NotificationSettingViewDto> SaveNotificationSettingAsync(SaveNotificationSettingReq req, string actor, bool isPartial = false)
     {
-        var uc = string.IsNullOrWhiteSpace(req.UserCode) ? "seed" : req.UserCode.Trim();
+        var uc = (req.UserCode ?? "").Trim();
         if (string.IsNullOrWhiteSpace(uc))
             throw new SkycicBizException(Wave7ErrorCodes.Sys_User_CheckDB_UserCodeNotFound, "Mã người dùng không được trống.");
 
@@ -1014,13 +1050,13 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(productCode))
         {
             var pat = LikePat(productCode);
-            query = query.Where(l => EF.Functions.Like(l.Product.Code, pat)
-                                  || (l.Product.ProductCodeUser != null && EF.Functions.Like(l.Product.ProductCodeUser, pat)));
+            query = query.Where(l => EF.Functions.Like(l.Product.Code, pat, "\\")
+                                  || (l.Product.ProductCodeUser != null && EF.Functions.Like(l.Product.ProductCodeUser, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(productName))
         {
             var pat = LikePat(productName);
-            query = query.Where(l => EF.Functions.Like(l.Product.Name, pat));
+            query = query.Where(l => EF.Functions.Like(l.Product.Name, pat, "\\"));
         }
 
         var lines = await query.OrderByDescending(l => l.SalesOrder.OrderDate).ThenBy(l => l.Product.Code).ToListAsync();
@@ -1035,18 +1071,25 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             .Where(c => c.CusReturn.Status != InvFormStatus.Cancel)
             .ToListAsync();
 
+        var defaultInv = await db.MstInventories.AsNoTracking().Where(i => i.FlagActive && i.FlagInOut).OrderBy(i => i.InvCode).Select(i => i.InvCode).FirstOrDefaultAsync() ?? "";
+        var whMap = await db.Warehouses.AsNoTracking().ToDictionaryAsync(w => w.Id, w => w.Code);
+
         var rows = new List<ProductInOrderRowDto>();
         foreach (var l in lines)
         {
-            var qtyOut = outLines
+            var matchedOut = outLines
                 .Where(d => d.ProductId == l.ProductId && (string.IsNullOrWhiteSpace(d.Doc.OrderNo) || string.Equals(d.Doc.OrderNo, l.SalesOrder.OrderNo, StringComparison.OrdinalIgnoreCase)))
-                .Sum(d => (decimal)d.Quantity);
+                .ToList();
+            var qtyOut = matchedOut.Sum(d => (decimal)d.Quantity);
             var alreadyReturned = cusRetLines
                 .Where(c => c.ProductId == l.ProductId && string.Equals(c.CusReturn.OrderNo, l.SalesOrder.OrderNo, StringComparison.OrdinalIgnoreCase))
                 .Sum(c => c.Qty);
             var effectiveOut = qtyOut > 0 ? Math.Min(qtyOut, l.QtyAppr) : l.QtyAppr;
             var remain = Math.Max(0m, effectiveOut - alreadyReturned);
-            var suggestLoc = !string.IsNullOrWhiteSpace(invCode) ? invCode.Trim() : "KHO-HN-A1";
+            var suggestLoc = !string.IsNullOrWhiteSpace(invCode)
+                ? invCode.Trim()
+                : matchedOut.Select(d => d.ActualLocation).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))
+                  ?? (l.SalesOrder.WarehouseId.HasValue && whMap.TryGetValue(l.SalesOrder.WarehouseId.Value, out var whc) ? whc : defaultInv);
 
             rows.Add(new ProductInOrderRowDto
             {
@@ -1120,6 +1163,15 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             added++;
         }
         await db.SaveChangesAsync();
+
+        var allCusRetLines = await db.InvCusReturnLines.AsNoTracking().Where(l => l.CusReturnId == doc.Id).ToListAsync();
+        doc.TotalValCusReturn = allCusRetLines.Sum(x => x.ValCusReturn);
+        doc.TotalValCusReturnDesc = allCusRetLines.Sum(x => x.ValCusReturnDesc);
+        doc.TotalValVat = allCusRetLines.Sum(x => x.ValVat);
+        doc.TotalValCusReturnAfterDesc = allCusRetLines.Sum(x => x.ValCusReturnAfterDesc);
+        doc.UpdatedAt = DateTime.UtcNow;
+        doc.UpdatedBy = actor;
+        await db.SaveChangesAsync();
         return added;
     }
 
@@ -1148,13 +1200,13 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(productCode))
         {
             var pat = LikePat(productCode);
-            query = query.Where(l => EF.Functions.Like(l.Product.Code, pat)
-                                  || (l.Product.ProductCodeUser != null && EF.Functions.Like(l.Product.ProductCodeUser, pat)));
+            query = query.Where(l => EF.Functions.Like(l.Product.Code, pat, "\\")
+                                  || (l.Product.ProductCodeUser != null && EF.Functions.Like(l.Product.ProductCodeUser, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(productName))
         {
             var pat = LikePat(productName);
-            query = query.Where(l => EF.Functions.Like(l.Product.Name, pat));
+            query = query.Where(l => EF.Functions.Like(l.Product.Name, pat, "\\"));
         }
 
         var lines = await query.OrderByDescending(l => l.Doc.Date).ThenBy(l => l.Product.Code).ToListAsync();
@@ -1240,6 +1292,14 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             added++;
         }
         await db.SaveChangesAsync();
+
+        var allRetSupLines = await db.InvReturnSupLines.AsNoTracking().Where(l => l.ReturnSupId == doc.Id).ToListAsync();
+        var sumRet = allRetSupLines.Sum(x => x.ValReturnSup);
+        doc.TotalValReturnSup = sumRet;
+        doc.TotalValReturnSupAfterDesc = Math.Max(0m, sumRet - doc.TotalValReturnSupDesc);
+        doc.LogLuAt = DateTime.UtcNow;
+        doc.LogLuBy = actor;
+        await db.SaveChangesAsync();
         return added;
     }
 
@@ -1254,9 +1314,9 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(productCode))
         {
             var pat = LikePat(productCode);
-            query = query.Where(p => EF.Functions.Like(p.Code, pat)
-                                  || EF.Functions.Like(p.Name, pat)
-                                  || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat)));
+            query = query.Where(p => EF.Functions.Like(p.Code, pat, "\\")
+                                  || EF.Functions.Like(p.Name, pat, "\\")
+                                  || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(productGroup))
         {
@@ -1266,33 +1326,58 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
 
         var prods = await query.OrderBy(p => p.Code).ToListAsync();
         var invQuery = db.MstInventories.AsNoTracking().Where(i => i.FlagActive);
-        if (!string.IsNullOrWhiteSpace(invBUPattern))
+        var hasPattern = !string.IsNullOrWhiteSpace(invBUPattern);
+        if (hasPattern)
         {
-            var pat = LikePat(invBUPattern);
-            invQuery = invQuery.Where(i => i.InvBuPattern != null && EF.Functions.Like(i.InvBuPattern, pat));
+            var pat = LikePat(invBUPattern!);
+            invQuery = invQuery.Where(i => i.InvBuPattern != null && EF.Functions.Like(i.InvBuPattern, pat, "\\"));
         }
         var allowedInvs = await invQuery.Select(i => i.InvCode).ToListAsync();
-        var allowedSet = allowedInvs.Count > 0 ? new HashSet<string>(allowedInvs, StringComparer.OrdinalIgnoreCase) : null;
+        if (hasPattern && allowedInvs.Count == 0)
+            return Paginate<AuditSearchProductRowDto>([], page, recordCount);
+        var allowedSet = hasPattern ? new HashSet<string>(allowedInvs, StringComparer.OrdinalIgnoreCase) : null;
 
         var allLots = await db.InvBalanceLots.AsNoTracking().Where(l => l.QtyTotalOk > 0).ToListAsync();
         var allDocLines = await db.DocLines.AsNoTracking().Include(d => d.Doc).Where(d => d.Doc.Status == DocStatus.Posted).ToListAsync();
+        var baseMap = await db.Products.AsNoTracking().ToDictionaryAsync(p => p.Code, p => p.Id, StringComparer.OrdinalIgnoreCase);
 
         var rows = new List<AuditSearchProductRowDto>();
         foreach (var p in prods)
         {
+            var valConvert = p.ValConvert > 0 ? p.ValConvert : 1m;
+            var baseCode = p.ProductCodeBase ?? p.Code;
+            var baseId = 0;
+            var hasBase = !string.Equals(baseCode, p.Code, StringComparison.OrdinalIgnoreCase) && baseMap.TryGetValue(baseCode, out baseId);
+            var lookupIds = hasBase ? new[] { p.Id, baseId } : new[] { p.Id };
+
             var lotList = allLots.Where(l => l.ProductId == p.Id && (allowedSet == null || allowedSet.Contains(l.InvCode))).ToList();
+            if (lotList.Count == 0 && hasBase)
+                lotList = allLots.Where(l => l.ProductId == lookupIds[1] && (allowedSet == null || allowedSet.Contains(l.InvCode))).ToList();
+
             decimal qty;
             string invMax;
             if (lotList.Count > 0)
             {
-                qty = lotList.Sum(l => l.QtyTotalOk);
+                var rawQty = lotList.Sum(l => l.QtyTotalOk);
+                qty = lotList[0].ProductId == p.Id ? rawQty : Math.Round(rawQty / valConvert, 2);
                 invMax = lotList.OrderByDescending(l => l.QtyTotalOk).First().InvCode;
             }
             else
             {
-                var pLines = allDocLines.Where(d => d.ProductId == p.Id).ToList();
-                qty = pLines.Sum(d => d.Doc.Type == DocType.In ? (decimal)d.Quantity : d.Doc.Type == DocType.Out ? -(decimal)d.Quantity : 0m);
-                invMax = pLines.Select(d => d.ActualLocation).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "KHO-HN-A1";
+                var pLines = allDocLines.Where(d =>
+                    d.ProductId == p.Id &&
+                    (allowedSet == null || allowedSet.Contains(string.IsNullOrWhiteSpace(d.ActualLocation) ? "KHO-HN-A1" : d.ActualLocation!))).ToList();
+                var usedBase = false;
+                if (pLines.Count == 0 && hasBase)
+                {
+                    pLines = allDocLines.Where(d =>
+                        d.ProductId == lookupIds[1] &&
+                        (allowedSet == null || allowedSet.Contains(string.IsNullOrWhiteSpace(d.ActualLocation) ? "KHO-HN-A1" : d.ActualLocation!))).ToList();
+                    usedBase = true;
+                }
+                var rawQty = pLines.Sum(d => d.Doc.Type == DocType.In ? (decimal)d.Quantity : d.Doc.Type == DocType.Out ? -(decimal)d.Quantity : 0m);
+                qty = usedBase ? Math.Round(rawQty / valConvert, 2) : rawQty;
+                invMax = pLines.Select(d => d.ActualLocation).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? (allowedInvs.FirstOrDefault() ?? "KHO-HN-A1");
             }
 
             rows.Add(new AuditSearchProductRowDto
@@ -1369,7 +1454,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(txtSearch))
         {
             var pat = LikePat(txtSearch);
-            query = query.Where(t => EF.Functions.Like(t.InvInType, pat) || EF.Functions.Like(t.InvInTypeName, pat));
+            query = query.Where(t => EF.Functions.Like(t.InvInType, pat, "\\") || EF.Functions.Like(t.InvInTypeName, pat, "\\"));
         }
         var all = await query.OrderBy(t => t.InvInType).ToListAsync();
         return Paginate(all, page, recordCount);
@@ -1407,7 +1492,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(txtSearch))
         {
             var pat = LikePat(txtSearch);
-            query = query.Where(i => EF.Functions.Like(i.InvCode, pat) || EF.Functions.Like(i.InvName, pat));
+            query = query.Where(i => EF.Functions.Like(i.InvCode, pat, "\\") || EF.Functions.Like(i.InvName, pat, "\\"));
         }
         var all = await query.OrderBy(i => i.InvCode).ToListAsync();
         return Paginate(all, page, recordCount);
@@ -1424,11 +1509,10 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         var code = (invCodeIn ?? "").Trim();
         var mstInv = await db.MstInventories.FirstOrDefaultAsync(i => i.InvCode == code)
             ?? throw new SkycicBizException(Wave7ErrorCodes.Mst_Inventory_CheckDB_InventoryNotFound, $"Không tìm thấy kho '{code}'.");
-        if (!mstInv.FlagActive)
-            throw new SkycicBizException(Wave7ErrorCodes.Mst_Inventory_CheckDB_InventoryStatusNotMatched, $"Kho '{code}' đang ngừng hoạt động.");
+        if (!mstInv.FlagActive || !mstInv.FlagInOut)
+            throw new SkycicBizException(Wave7ErrorCodes.Mst_Inventory_CheckDB_InventoryStatusNotMatched, $"Kho '{code}' ngừng hoạt động hoặc không cho phép nhập/xuất (FlagInOut=false).");
 
-        var wh = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == code)
-            ?? await db.Warehouses.OrderBy(w => w.Id).FirstOrDefaultAsync();
+        var wh = await db.Warehouses.FirstOrDefaultAsync(w => w.Code == code);
         if (wh != null) doc.WarehouseId = wh.Id;
         doc.UpdatedAt = DateTime.UtcNow;
         doc.UpdatedBy = actor;
@@ -1446,9 +1530,9 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (!string.IsNullOrWhiteSpace(txtSearch))
         {
             var pat = LikePat(txtSearch);
-            query = query.Where(c => EF.Functions.Like(c.CustomerCode, pat)
-                                  || EF.Functions.Like(c.CustomerName, pat)
-                                  || EF.Functions.Like(c.CustomerCodeSys, pat));
+            query = query.Where(c => EF.Functions.Like(c.CustomerCode, pat, "\\")
+                                  || EF.Functions.Like(c.CustomerName, pat, "\\")
+                                  || EF.Functions.Like(c.CustomerCodeSys, pat, "\\"));
         }
         var all = await query.OrderBy(c => c.CustomerCode).ToListAsync();
         return Paginate(all, page, recordCount);

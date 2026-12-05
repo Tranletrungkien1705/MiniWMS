@@ -241,6 +241,7 @@ public partial class AppDbContext : DbContext
         TurboBWave5ModelBuilder.Configure(b, _orgId);
         TurboBWave6ModelBuilder.Configure(b, _orgId);
         TurboBWave7ModelBuilder.Configure(b, _orgId);
+        TurboBWave8ModelBuilder.Configure(b, _orgId);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

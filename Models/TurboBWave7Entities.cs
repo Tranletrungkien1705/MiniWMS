@@ -73,7 +73,7 @@ public class InvFInventoryOutQR : IOrgOwned
     public string ProductCode { get; set; } = "";                 // ProductCode: Mã sản phẩm
     public string? BoxNo { get; set; }                            // BoxNo: Mã hộp
     public string? CanNo { get; set; }                            // CanNo: Mã thùng
-    public string QRType { get; set; } = "PRODUCT";               // QRType: Loại mã QR (PRODUCT / BOX / CARTON)
+    public string QRType { get; set; } = "TEM";                   // QRType: Loại mã QR (TEM / BOX / CARTON)
     public DateTime? LogLUDTimeUTC { get; set; }                  // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLUBy { get; set; }                          // LogLUBy: Người cập nhật cuối
     public string? mp_ProductCodeUser { get; set; }               // mp_ProductCodeUser: Mã hàng hóa hiển thị

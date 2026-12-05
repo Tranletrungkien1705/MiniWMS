@@ -1,0 +1,163 @@
+@model MiniWMS.Services.InvInActualOldViewDto
+@{
+    ViewData["Title"] = "Chọn vị trí nhập kho (InvCodeInActual)";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Chọn vị trí nhập kho (InvCodeInActual) <span class="badge bg-info text-dark">port 1:1 showInvCodeInActual_Old.cshtml — InvF_InventoryInDtl</span></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/InvF_InventoryIn/Scripts?if_invinno=@Uri.EscapeDataString(Model.IF_InvInNo)">Script &amp; Trạng thái PN</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/InvIn">Danh sách phiếu nhập</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InvF_InventoryIn/showInvCodeInActual_Old" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="selInDocOld">Số phiếu nhập kho</label>
+                <select id="selInDocOld" name="if_invinno" class="form-select form-select-sm">
+                    @foreach (var code in Model.InDocCodes)
+                    {
+                        <option value="@code" selected="@(string.Equals(code, Model.IF_InvInNo, StringComparison.Ordinal))">@code</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="selInProdOld">Hàng hóa phân bổ</label>
+                <select id="selInProdOld" name="productCode" class="form-select form-select-sm">
+                    @foreach (var p in Model.Products)
+                    {
+                        <option value="@p.Code" selected="@(string.Equals(p.Code, Model.ProductCode, StringComparison.Ordinal))">@p.Code — @p.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tải vị trí</button>
+            </div>
+            <div class="col-md-2 text-end small">
+                <span class="badge bg-secondary">@Model.IF_InvInStatus</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+                <h6 class="fw-bold mb-0">Phân bổ vị trí nhập cho: <span class="text-primary">@Model.ProductCode</span> — @Model.ProductName</h6>
+            </div>
+            @if (!Model.FlagHideBtn)
+            {
+                <button type="button" id="btnAddVtNhap" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-circle me-1"></i>Thêm vị trí</button>
+            }
+        </div>
+
+        <form method="post" action="/InvF_InventoryIn/showInvCodeInActual_Old/Save" id="manageFormShowPopupInvCodeInActual">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="if_invinno" value="@Model.IF_InvInNo" />
+            <input type="hidden" id="mdVTNhap_ProductCode" name="productCode" value="@Model.ProductCode" />
+
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width:60px">Xóa</th>
+                            <th>Mã vị trí kho nhập (InvCodeInActual)</th>
+                            <th class="text-end" style="width:160px">Số lượng (Qty)</th>
+                            <th class="text-end">Đơn giá nhập</th>
+                            <th>ĐVT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-tbodyIDInvCodeInActual">
+                        @if (Model.Rows.Count == 0)
+                        {
+                            <tr class="js-vt-empty"><td colspan="5" class="text-center text-muted py-3">Chưa có phân bổ vị trí nhập nào cho mặt hàng này.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var row in Model.Rows)
+                            {
+                                <tr class="js-vt-row">
+                                    <td class="text-center">
+                                        @if (!Model.FlagHideBtn)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 js-vt-del">Xóa</button>
+                                        }
+                                    </td>
+                                    <td>
+                                        <select name="invCodeInActuals" class="form-select form-select-sm">
+                                            @foreach (var inv in Model.ListInvCodeIn)
+                                            {
+                                                <option value="@inv.InvCode" selected="@(string.Equals(inv.InvCode, row.InvCodeInActual, StringComparison.Ordinal))">@inv.InvCode — @inv.InvName</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" min="1" name="qtys" class="form-control form-control-sm text-end" value="@row.Qty" required />
+                                    </td>
+                                    <td class="text-end">@row.UnitPrice.ToString("N0")</td>
+                                    <td>@row.UnitCode</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (!Model.FlagHideBtn && !string.IsNullOrEmpty(Model.IF_InvInNo))
+            {
+                <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i>OK — Lưu vị trí nhập</button>
+            }
+        </form>
+    </div>
+</div>
+
+<template id="tmplVtNhapRow">
+    <tr class="js-vt-row">
+        <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 js-vt-del">Xóa</button>
+        </td>
+        <td>
+            <select name="invCodeInActuals" class="form-select form-select-sm">
+                @foreach (var inv in Model.ListInvCodeIn)
+                {
+                    <option value="@inv.InvCode">@inv.InvCode — @inv.InvName</option>
+                }
+            </select>
+        </td>
+        <td>
+            <input type="number" min="1" name="qtys" class="form-control form-control-sm text-end" value="1" required />
+        </td>
+        <td class="text-end">—</td>
+        <td>—</td>
+    </tr>
+</template>
+
+@section Scripts {
+<script>
+(function () {
+    var tbody = document.getElementById('table-tbodyIDInvCodeInActual');
+    var btnAdd = document.getElementById('btnAddVtNhap');
+    var tmpl = document.getElementById('tmplVtNhapRow');
+
+    if (btnAdd && tbody && tmpl) {
+        btnAdd.addEventListener('click', function () {
+            var emptyRow = tbody.querySelector('.js-vt-empty');
+            if (emptyRow) emptyRow.remove();
+            var clone = tmpl.content.cloneNode(true);
+            tbody.appendChild(clone);
+        });
+    }
+
+    if (tbody) {
+        tbody.addEventListener('click', function (ev) {
+            if (ev.target && ev.target.classList.contains('js-vt-del')) {
+                var tr = ev.target.closest('tr');
+                if (tr) tr.remove();
+            }
+        });
+    }
+})();
+</script>
+}
