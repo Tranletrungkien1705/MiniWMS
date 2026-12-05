@@ -1,0 +1,76 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Services.RptInvBalanceExtendRow>
+<!-- port 1:1 BindDataRpt_Inv_InventoryBalance_Extend.cshtml — Rpt_Inv_InventoryBalance_Extend -->
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.RptInvBalanceExtendFilter ?? new MiniWMS.Services.RptInvBalanceExtendFilter();
+    var sttStart = (Model.Page - 1) * Model.PageSize + 1;
+}
+<div class="small text-muted mb-2">@Model.TotalCount mặt hàng · trang @Model.Page/@Model.PageCount</div>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center">STT</th>
+                <th>Mã hàng hóa</th>
+                <th>Tên hàng hóa</th>
+                <th>Đơn vị</th>
+                <th class="text-end">Tổng tồn kho</th>
+                <th class="text-end">SL block</th>
+                <th class="text-end">SL Available</th>
+                <th>Mã kho</th>
+                <th class="text-end">SL sắp về</th>
+                <th class="text-end">Tồn kho mở rộng</th>
+                <th class="text-end">Tồn tối thiểu</th>
+                <th class="text-end">Tồn tối đa</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="12" class="text-center text-muted py-4">Không có dữ liệu tồn kho mở rộng.</td></tr>
+            }
+            else
+            {
+                var idx = sttStart;
+                foreach (var r in Model.Items)
+                {
+                    <tr>
+                        <td class="text-center">@(idx++)</td>
+                        <td class="fw-semibold">
+                            @r.mp_ProductCodeUser
+                            @if (r.mp_FlagLot) { <span class="badge bg-info text-dark ms-1">Lô</span> }
+                            @if (r.mp_FlagSerial) { <span class="badge bg-warning text-dark ms-1">Serial</span> }
+                        </td>
+                        <td>@r.mp_ProductName</td>
+                        <td>@r.mp_UnitCode</td>
+                        <td class="text-end fw-semibold">@r.QtyTotalOK.ToString("N0")</td>
+                        <td class="text-end text-danger">@r.QtyBlockOK.ToString("N0")</td>
+                        <td class="text-end text-success">@r.QtyAvailOK.ToString("N0")</td>
+                        <td>
+                            @foreach (var ic in r.ListInvCode.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                <span class="badge bg-light text-dark border me-1">@ic</span>
+                            }
+                        </td>
+                        <td class="text-end text-primary">@r.QtyBackOrder.ToString("N0")</td>
+                        <td class="text-end fw-bold">@r.QtyStockExt.ToString("N0")</td>
+                        <td class="text-end">@r.QtyMinSt.ToString("N0")</td>
+                        <td class="text-end">@r.QtyMaxSt.ToString("N0")</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model.PageCount > 1)
+{
+    <nav aria-label="Phân trang tồn kho mở rộng">
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= Model.PageCount; pg++)
+            {
+                <li class="page-item @(pg == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Rpt_Inv_InventoryBalance_Extend", "Report", new { ReportDateUTC = f.ReportDateUTC?.ToString("yyyy-MM-dd"), f.InvCodes, f.ProductGroupCode, f.ProductCode, Page = pg, PageSize = Model.PageSize })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

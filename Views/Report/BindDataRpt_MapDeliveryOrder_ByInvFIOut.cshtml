@@ -1,0 +1,76 @@
+@model MiniWMS.Services.RptMapDeliveryOrderResult
+<!-- port 1:1 BindDataRpt_MapDeliveryOrder_ByInvFIOut.cshtml — Rpt_MapDeliveryOrder_ByInvFIOut -->
+@{
+    var f = ViewBag.Filter as MiniWMS.Services.RptMapDeliveryOrderFilter ?? new MiniWMS.Services.RptMapDeliveryOrderFilter();
+    var sttStart = (Model.Page.Page - 1) * Model.Page.PageSize + 1;
+    var todayStr = Model.TodayDate.ToString("yyyy-MM-dd");
+}
+<div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+    <span>@Model.Page.TotalCount dòng lệnh giao hàng · trang @Model.Page.Page/@Model.Page.PageCount</span>
+    <span>
+        <span class="badge bg-success-subtle text-dark border me-2">Hôm nay (@todayStr)</span>
+        <span class="badge bg-warning text-dark">PENDING giao chậm</span>
+    </span>
+</div>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover align-middle mb-2">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center">STT</th>
+                <th>Khu vực</th>
+                <th>Mã KH</th>
+                <th>Tên KH</th>
+                <th>Số phiếu xuất</th>
+                <th>Mã hàng</th>
+                <th>Đơn vị</th>
+                @foreach (var dt in Model.ListDates)
+                {
+                    var ds = dt.ToString("yyyy-MM-dd");
+                    <th class="text-center @(ds == todayStr ? "table-success" : "")">@ds</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Page.Items.Count == 0)
+            {
+                <tr><td colspan="@(7 + Model.ListDates.Count)" class="text-center text-muted py-4">Không có lệnh giao hàng trong khoảng thời gian đã chọn.</td></tr>
+            }
+            else
+            {
+                var idx = sttStart;
+                foreach (var r in Model.Page.Items)
+                {
+                    <tr>
+                        <td class="text-center">@(idx++)</td>
+                        <td>@(string.IsNullOrWhiteSpace(r.AreaName) ? r.AreaCode : r.AreaName)</td>
+                        <td>@r.CustomerCode</td>
+                        <td>@r.CustomerName</td>
+                        <td class="fw-semibold">@r.IF_InvOutNo <span class="badge bg-light text-dark border">@r.IF_InvOutStatus</span></td>
+                        <td>@r.ProductCodeUser</td>
+                        <td>@r.UnitCode</td>
+                        @foreach (var dt in Model.ListDates)
+                        {
+                            var ds = dt.ToString("yyyy-MM-dd");
+                            var match = string.Equals(r.Rpt_Date, ds, StringComparison.Ordinal);
+                            var cellCls = r.IsDelay && match ? "table-warning fw-bold" : (ds == todayStr ? "table-success" : "");
+                            <td class="text-center @cellCls">@(match ? r.Qty.ToString("N0") : "")</td>
+                        }
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model.Page.PageCount > 1)
+{
+    <nav aria-label="Phân trang bản đồ lệnh giao hàng">
+        <ul class="pagination pagination-sm mb-0">
+            @for (var pg = 1; pg <= Model.Page.PageCount; pg++)
+            {
+                <li class="page-item @(pg == Model.Page.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Rpt_MapDeliveryOrder_ByInvFIOut", "Report", new { DateFrom = f.DateFrom?.ToString("yyyy-MM-dd"), DateTo = f.DateTo?.ToString("yyyy-MM-dd"), f.AreaCode, f.CustomerCode, f.ProductCodeUser, Page = pg, PageSize = Model.Page.PageSize })">@pg</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

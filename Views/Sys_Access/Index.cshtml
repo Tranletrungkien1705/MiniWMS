@@ -1,0 +1,90 @@
+@model List<MiniWMS.Models.SysObject>
+@{
+    ViewData["Title"] = "Phân quyền Menu & Chức năng";
+    var selectedMenu = ViewBag.SelectedMenu as string ?? "";
+    var sysFuncs = ViewBag.SysFuncs as List<MiniWMS.Models.SysObject> ?? [];
+    var groupAccess = ViewBag.GroupAccess as List<MiniWMS.Services.SysMenuGroupAccessRow> ?? [];
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Phân quyền Menu &amp; Chức năng <span class="badge bg-info text-dark">port 1:1 GetFunction.cshtml — Sys_Access</span></h1>
+</div>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Danh sách Menu (@Model.Count)</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width:45px">STT</th>
+                                <th>Object Code</th>
+                                <th>Object Name</th>
+                                <th>Module</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @if (Model.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4">Chưa có Menu nào.</td></tr>
+                        }
+                        else
+                        {
+                            var idx = 1;
+                            foreach (var m in Model)
+                            {
+                                var isSel = string.Equals(m.ObjectCode, selectedMenu, StringComparison.OrdinalIgnoreCase);
+                                <tr class="@(isSel ? "table-info" : "")">
+                                    <td class="text-center">@(idx++)</td>
+                                    <td class="fw-semibold">
+                                        <a href="@Url.Action("Index", "Sys_Access", new { menuCode = m.ObjectCode })">@m.ObjectCode</a>
+                                    </td>
+                                    <td>@m.ObjectName</td>
+                                    <td class="small text-muted">@m.ServiceCode</td>
+                                </tr>
+                            }
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="row g-3">
+            <div class="col-12">
+                @await Html.PartialAsync("GetFunction", sysFuncs)
+            </div>
+            <div class="col-12">
+                @await Html.PartialAsync("ShowDetailData", groupAccess)
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const checkAll = document.getElementById('funcCheckAll');
+    if (checkAll) {
+        checkAll.addEventListener('change', function () {
+            document.querySelectorAll('.js-func-row').forEach(function (row) {
+                if (row.style.display === 'none') return;
+                const cb = row.querySelector('.js-func-ckb');
+                if (cb) cb.checked = checkAll.checked;
+            });
+        });
+    }
+
+    const searchInput = document.getElementById('funcSearchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            const q = (searchInput.value || '').trim().toLowerCase();
+            document.querySelectorAll('.js-func-row').forEach(function (row) {
+                const txt = row.dataset.text || '';
+                row.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+            });
+        });
+    }
+})();
+</script>
+}

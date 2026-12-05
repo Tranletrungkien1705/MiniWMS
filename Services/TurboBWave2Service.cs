@@ -492,6 +492,17 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
 
     public async Task<RptInvBalanceResult> GetRptInvInventoryBalanceAsync(RptInvBalanceFilter f)
     {
+        var rows = await ComputeInventoryBalanceRowsAsync(f);
+        var sumTotal = rows.Sum(r => r.TotalValInv);
+        var page = Math.Max(1, f.Page);
+        var pageSize = Math.Clamp(f.PageSize, 1, 200);
+        return new RptInvBalanceResult(
+            new PagedResult<RptInvBalanceRow>(rows.Skip((page - 1) * pageSize).Take(pageSize).ToList(), rows.Count, page, pageSize),
+            sumTotal);
+    }
+
+    private async Task<List<RptInvBalanceRow>> ComputeInventoryBalanceRowsAsync(RptInvBalanceFilter f)
+    {
         var cutoff = (f.ReportDateUTC ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
         var warehouses = await db.Warehouses.ToDictionaryAsync(w => w.Id);
         var products = await db.Products.ToDictionaryAsync(p => p.Id);
@@ -599,13 +610,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                 ProductGrpName: pGrp));
         }
 
-        rows = rows.OrderBy(r => r.mp_ProductCodeUser).ThenBy(r => r.InvCode).ToList();
-        var sumTotal = rows.Sum(r => r.TotalValInv);
-        var page = Math.Max(1, f.Page);
-        var pageSize = Math.Clamp(f.PageSize, 1, 200);
-        return new RptInvBalanceResult(
-            new PagedResult<RptInvBalanceRow>(rows.Skip((page - 1) * pageSize).Take(pageSize).ToList(), rows.Count, page, pageSize),
-            sumTotal);
+        return rows.OrderBy(r => r.mp_ProductCodeUser).ThenBy(r => r.InvCode).ToList();
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -849,17 +854,15 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
 
     public async Task<PagedResult<RptInvBalanceMinimumRow>> GetRptInvInventoryBalanceMinimumAsync(RptInvBalanceMinimumFilter f)
     {
-        var bal = await GetRptInvInventoryBalanceAsync(new RptInvBalanceFilter
+        var balRows = await ComputeInventoryBalanceRowsAsync(new RptInvBalanceFilter
         {
             ReportDateUTC = f.ToDate,
             ProductCode = f.ProductCodeUser,
             ProductGroupCode = f.ProductGroupCode,
-            FlagViewInvCode = "1",
-            Page = 1,
-            PageSize = 500
+            FlagViewInvCode = "1"
         });
         var products = await db.Products.ToDictionaryAsync(p => NormCode(p.Code));
-        var balByCode = bal.Page.Items.ToDictionary(r => NormCode(r.ProductCode));
+        var balByCode = balRows.ToDictionary(r => NormCode(r.ProductCode));
         var grpMap = await db.MstProductGroups.ToDictionaryAsync(g => NormCode(g.ProductGrpCode), g => g.ProductGrpDesc ?? g.ProductGrpName);
 
         var prodQ = f.ProductCodeUser?.Trim();
@@ -914,20 +917,18 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
 
     public async Task<PagedResult<RptInvBalanceStorageTimeRow>> GetRptInvInventoryBalanceStorageTimeAsync(RptInvBalanceStorageTimeFilter f)
     {
-        var bal = await GetRptInvInventoryBalanceAsync(new RptInvBalanceFilter
+        var balRows = await ComputeInventoryBalanceRowsAsync(new RptInvBalanceFilter
         {
             ReportDateUTC = f.ToDate,
             ProductCode = f.ProductCodeUser,
             ProductGroupCode = f.ProductGroupCode,
-            FlagViewInvCode = "1",
-            Page = 1,
-            PageSize = 500
+            FlagViewInvCode = "1"
         });
         var products = await db.Products.ToDictionaryAsync(p => NormCode(p.Code));
         var grpMap = await db.MstProductGroups.ToDictionaryAsync(g => NormCode(g.ProductGrpCode), g => g.ProductGrpDesc ?? g.ProductGrpName);
 
         var rows = new List<RptInvBalanceStorageTimeRow>();
-        foreach (var r in bal.Page.Items)
+        foreach (var r in balRows)
         {
             products.TryGetValue(NormCode(r.ProductCode), out var p);
             var pGrp = r.ProductGrpCode;
@@ -1361,8 +1362,10 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         var invNorm = NormCode(req.InvCode);
         if (string.IsNullOrWhiteSpace(invNorm))
             throw new SkycicBizException("ErridnInventory.Mst_UserMapInventory_SaveX", "Mã kho không được trống.");
-        if (!await db.MstInventories.AnyAsync(i => i.InvCode == invNorm))
-            throw new SkycicBizException("ErridnInventory.Mst_Inventory_CheckDB_InventoryNotFound", $"Không tìm thấy kho '{invNorm}'.");
+        var inv = await db.MstInventories.FirstOrDefaultAsync(i => i.InvCode == invNorm)
+            ?? throw new SkycicBizException("ErridnInventory.Mst_Inventory_CheckDB_InventoryNotFound", $"Không tìm thấy kho '{invNorm}'.");
+        if (!inv.FlagActive)
+            throw new SkycicBizException("ErridnInventory.Mst_Inventory_CheckDB_InventoryStatusNotMatched", $"Kho '{invNorm}' đang ngừng sử dụng.");
 
         var existing = await db.MstUserMapInventories.Where(x => x.InvCode == invNorm).ToListAsync();
         db.MstUserMapInventories.RemoveRange(existing);
@@ -1520,10 +1523,24 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         if (string.IsNullOrWhiteSpace(norm) || !await db.SysGroups.AnyAsync(g => g.GroupCode == norm))
             throw new SkycicBizException("ErridnInventory.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{req.GroupCode}'.");
 
+        var distinctObjs = (req.ObjectCodes ?? []).Select(NormCode).Where(o => !string.IsNullOrWhiteSpace(o)).Distinct().ToList();
+        if (distinctObjs.Count > 0)
+        {
+            var sysObjs = await db.SysObjects
+                .Where(o => distinctObjs.Contains(o.ObjectCode))
+                .ToDictionaryAsync(o => NormCode(o.ObjectCode));
+            foreach (var objCode in distinctObjs)
+            {
+                if (!sysObjs.TryGetValue(objCode, out var sysObj))
+                    throw new SkycicBizException("ErridnInventory.Sys_Object_CheckDB_ObjectCodeNotFound", $"Không tìm thấy đối tượng '{objCode}'.");
+                if (!sysObj.FlagActive)
+                    throw new SkycicBizException("ErridnInventory.Sys_Object_CheckDB_FlagActiveNotMatched", $"Đối tượng '{objCode}' đang ngừng sử dụng.");
+            }
+        }
+
         var existing = await db.SysAccesses.Where(x => x.GroupCode == norm).ToListAsync();
         db.SysAccesses.RemoveRange(existing);
 
-        var distinctObjs = (req.ObjectCodes ?? []).Select(NormCode).Where(o => !string.IsNullOrWhiteSpace(o)).Distinct().ToList();
         var added = distinctObjs.Select(o => new SysAccess
         {
             GroupCode = norm,

@@ -46,6 +46,9 @@ public class AppDbContext : DbContext
     public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
     public DbSet<SysObject> SysObjects => Set<SysObject>();
     public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
+    // Turbo-B Wave 3
+    public DbSet<MstBrand> MstBrands => Set<MstBrand>();
+    public DbSet<SysObjectInMenu> SysObjectInMenus => Set<SysObjectInMenu>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -222,6 +225,7 @@ public class AppDbContext : DbContext
         });
         TurboBModelBuilder.Configure(b, _orgId);
         TurboBWave2ModelBuilder.Configure(b, _orgId);
+        TurboBWave3ModelBuilder.Configure(b, _orgId);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

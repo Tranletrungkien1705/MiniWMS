@@ -67,6 +67,16 @@
             <a class="nav-link" href="/Report/Rpt_Inventory_In_Out_Inv"><i class="bi bi-arrow-left-right"></i> Nhập xuất tồn</a>
             <a class="nav-link" href="/Report/Rpt_Inv_InventoryBalance_Minimum"><i class="bi bi-exclamation-diamond"></i> Chạm tồn tối thiểu</a>
             <a class="nav-link" href="/Report/Rpt_Inv_InventoryBalance_StorageTime"><i class="bi bi-clock-history"></i> Tuổi tồn kho</a>
+            <a class="nav-link" href="/Report/Rpt_Inv_InventoryBalance_ByInvCodeLeaf"><i class="bi bi-diagram-3"></i> Tồn kho theo kho lá</a>
+            <a class="nav-link" href="/Report/Rpt_Inv_InventoryBalance_ByStorageMonth"><i class="bi bi-calendar3"></i> Tồn theo tháng lưu trữ</a>
+            <a class="nav-link" href="/Report/Rpt_Inv_InventoryBalance_Extend"><i class="bi bi-layout-text-sidebar"></i> Tồn kho mở rộng</a>
+            <a class="nav-link" href="/Report/Rpt_InvBalLot_MaxExpiredDateByInv"><i class="bi bi-hourglass-split"></i> Hạn sử dụng theo lô</a>
+            <a class="nav-link" href="/Report/Rpt_MapDeliveryOrder_ByInvFIOut"><i class="bi bi-map"></i> Bản đồ lệnh giao hàng</a>
+            <a class="nav-link" href="/Report/Rpt_Summary_In_Out"><i class="bi bi-bar-chart"></i> Nhập - Xuất theo kỳ</a>
+            <a class="nav-link" href="/Report/Rpt_Summary_In_Out_Sup_Pivot"><i class="bi bi-table"></i> GD Nhập - Xuất đối tác</a>
+            <a class="nav-link" href="/Report/Rpt_Summary_In_Pivot"><i class="bi bi-grid-3x3"></i> Tổng hợp nhập Pivot</a>
+            <a class="nav-link" href="/Report/Rpt_Summary_InAndReturnSup"><i class="bi bi-arrow-return-left"></i> Nhập &amp; Trả NCC</a>
+            <a class="nav-link" href="/Report/Rpt_Summary_QtyInvByPeriod"><i class="bi bi-calendar2-week"></i> Tồn kho theo kỳ 12T</a>
             <a class="nav-link @(Nav("DashboardRpt"))" href="/DashboardRpt/WG_Rpt_Inv_InventoryBalance"><i class="bi bi-graph-up"></i> Widget Tồn kho</a>
             <a class="nav-link" href="/DashboardRpt/WG_Rpt_Summary_In_Pivot"><i class="bi bi-arrow-down-circle"></i> Widget Nhập tháng</a>
             <a class="nav-link" href="/DashboardRpt/WG_Rpt_Summary_Out_Pivot"><i class="bi bi-arrow-up-circle"></i> Widget Xuất tháng</a>
@@ -77,12 +87,14 @@
             <a class="nav-link @(Nav("Mst_InvOutType"))" href="/Mst_InvOutType"><i class="bi bi-box-arrow-right"></i> Loại xuất kho</a>
             <a class="nav-link @(Nav("Mst_ColumnConfigGroup"))" href="/Mst_ColumnConfigGroup"><i class="bi bi-sliders"></i> Cấu hình thập phân</a>
             <a class="nav-link @(Nav("Mst_Unit"))" href="/Mst_Unit"><i class="bi bi-rulers"></i> DM Đơn vị tính</a>
+            <a class="nav-link @(Nav("MstBrand"))" href="/MstBrand"><i class="bi bi-award"></i> DM Nhãn hàng</a>
             <a class="nav-link @(Nav("Mst_CustomerGroup"))" href="/Mst_CustomerGroup"><i class="bi bi-people-fill"></i> Nhóm khách hàng</a>
             <a class="nav-link @(Nav("Mst_CustomerSource"))" href="/Mst_CustomerSource"><i class="bi bi-diagram-2"></i> Nguồn khách hàng</a>
             <a class="nav-link @(Nav("Mst_ProductGroupSub"))" href="/Mst_ProductGroupSub"><i class="bi bi-collection"></i> Nhóm hàng hóa</a>
             <div class="nav-section">Hệ thống</div>
             <a class="nav-link @(Nav("Mst_UserMapInventory"))" href="/Mst_UserMapInventory"><i class="bi bi-person-lock"></i> Phân quyền kho</a>
             <a class="nav-link @(Nav("Sys_Group"))" href="/Sys_Group"><i class="bi bi-shield-lock"></i> Nhóm người dùng</a>
+            <a class="nav-link @(Nav("Sys_Access"))" href="/Sys_Access"><i class="bi bi-key"></i> Phân quyền Menu-Func</a>
             <a class="nav-link @(Nav("Org"))" href="/Org"><i class="bi bi-diagram-2"></i> Tổ chức</a>
         </div>
         <div class="mt-auto p-3" style="color:#48626a;font-size:11px">Nhập/xuất/chuyển · tồn theo kho · demo</div>
