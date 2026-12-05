@@ -1,0 +1,87 @@
+@model List<MiniWMS.Models.MstInventory>
+@{
+    ViewData["Title"] = "Tìm kiếm kho xuất";
+    var invoutSearch = (ViewBag.InvOutSearch as string) ?? "";
+    var selectid = (ViewBag.SelectId as string) ?? "InvCodeOut";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tìm kiếm kho xuất <span class="badge bg-info text-dark">port 1:1 GetInvOutSearch.cshtml — Mst_Inventory</span></h1>
+    <a href="/Mst_Inventory" class="btn btn-sm btn-outline-secondary">Danh mục kho</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/ModalCommon/GetInvOutSearch" class="row g-2 align-items-end">
+            <input type="hidden" id="selectid" name="selectid" value="@selectid" />
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Nhập mã / tên kho xuất</label>
+                <input type="text" name="invoutSearch" id="invoutSearch" class="form-control form-control-sm" value="@invoutSearch" placeholder="Nhập tìm kiếm..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tìm kiếm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:50px" class="text-center">Chọn</th>
+                        <th>Mã kho</th>
+                        <th>Tên kho</th>
+                        <th>Địa chỉ</th>
+                        <th>Quản lý</th>
+                    </tr>
+                </thead>
+                <tbody id="table-tbodyIDMstInventory">
+                    @if (Model.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-3">Không tìm thấy kho xuất phù hợp.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var it in Model)
+                        {
+                            <tr class="data-item trdata">
+                                <td class="text-center">
+                                    <input type="radio" class="form-check-input checkMstInventory" name="checkMstInventory" value="@it.InvCode" />
+                                </td>
+                                <td class="fw-semibold">@it.InvCode</td>
+                                <td>@it.InvName</td>
+                                <td>@it.InvAddress</td>
+                                <td>@it.InvContactName</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3 d-flex justify-content-between align-items-center">
+            <span id="selectedInvInfo" class="small text-muted">Chưa chọn kho.</span>
+            <button type="button" id="btnSelectInv" class="btn btn-sm btn-primary">Chọn</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const btn = document.getElementById('btnSelectInv');
+    const info = document.getElementById('selectedInvInfo');
+    if (!btn || !info) return;
+    btn.addEventListener('click', function () {
+        const checked = document.querySelector('#table-tbodyIDMstInventory input.checkMstInventory:checked');
+        if (!checked) {
+            info.textContent = 'Chưa có kho nào được chọn.';
+            return;
+        }
+        const targetId = (document.getElementById('selectid') || {}).value || 'InvCodeOut';
+        info.textContent = 'Đã chọn kho: ' + checked.value + ' (gán vào #' + targetId + ')';
+    });
+})();
+</script>
+}

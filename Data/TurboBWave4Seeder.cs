@@ -47,7 +47,15 @@ public static class TurboBWave4Seeder
                 new MstNetwork
                 {
                     NetworkId = "NET-HTC-01",
+                    NetworkName = "Hyundai Thành Công Network",
+                    GroupNetworkID = "GRP-HTC",
+                    CoreAddr = "https://core.htc.vn",
+                    PingAddr = "https://ping.htc.vn",
+                    XSysAddr = "https://xsys.htc.vn",
+                    WSUrlAddr = "https://ws.htc.vn/api",
+                    DBUrlAddr = "db-htc-01.internal",
                     Mst = "0100109106",
+                    OrgIDSln = "HTC-SLN-01",
                     OrgName = "Hyundai Thành Công Việt Nam",
                     OrderCode = "ORD-2026-0001",
                     PackageId = "PKG-PRO-1Y",
@@ -66,7 +74,15 @@ public static class TurboBWave4Seeder
                 new MstNetwork
                 {
                     NetworkId = "NET-HTC-02",
+                    NetworkName = "Đại lý Hyundai Miền Nam Network",
+                    GroupNetworkID = "GRP-DEALER",
+                    CoreAddr = "https://core.hcm.htc.vn",
+                    PingAddr = "https://ping.hcm.htc.vn",
+                    XSysAddr = "https://xsys.hcm.htc.vn",
+                    WSUrlAddr = "https://ws.hcm.htc.vn/api",
+                    DBUrlAddr = "db-hcm-02.internal",
                     Mst = "0312345678",
+                    OrgIDSln = "HTC-SLN-02",
                     OrgName = "Đại lý Hyundai Miền Nam",
                     OrderCode = "ORD-2026-0002",
                     PackageId = "PKG-STD-1Y",
@@ -332,6 +348,17 @@ public static class TurboBWave4Seeder
             ("AcPhone", "TEXT NULL"),
             ("AcTimeZone", "TEXT NULL")
         ]);
+        await EnsureSqliteColumnsAsync(db, "MstNetworks",
+        [
+            ("NetworkName", "TEXT NULL"),
+            ("GroupNetworkID", "TEXT NULL"),
+            ("CoreAddr", "TEXT NULL"),
+            ("PingAddr", "TEXT NULL"),
+            ("XSysAddr", "TEXT NULL"),
+            ("WSUrlAddr", "TEXT NULL"),
+            ("DBUrlAddr", "TEXT NULL"),
+            ("OrgIDSln", "TEXT NULL")
+        ]);
 
         var stmts = new[]
         {
@@ -354,7 +381,15 @@ public static class TurboBWave4Seeder
                 ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_MstNetworks"" PRIMARY KEY AUTOINCREMENT,
                 ""OrgId"" TEXT NOT NULL,
                 ""NetworkId"" TEXT NOT NULL DEFAULT '',
+                ""NetworkName"" TEXT NULL,
+                ""GroupNetworkID"" TEXT NULL,
+                ""CoreAddr"" TEXT NULL,
+                ""PingAddr"" TEXT NULL,
+                ""XSysAddr"" TEXT NULL,
+                ""WSUrlAddr"" TEXT NULL,
+                ""DBUrlAddr"" TEXT NULL,
                 ""Mst"" TEXT NOT NULL DEFAULT '',
+                ""OrgIDSln"" TEXT NULL,
                 ""OrgName"" TEXT NOT NULL DEFAULT '',
                 ""OrderCode"" TEXT NULL,
                 ""PackageId"" TEXT NULL,
@@ -571,7 +606,15 @@ public static class TurboBWave4Seeder
             $"ALTER TABLE {S}.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"AcTimeZone\" text",
 
             $"CREATE TABLE IF NOT EXISTS {S}.\"SysStopServiceRequests\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"NetworkId\" text, \"Mst\" text, \"UserCode\" text NOT NULL DEFAULT '', \"ReasonCode\" text NOT NULL DEFAULT '', \"ReasonText\" text NOT NULL DEFAULT '', \"OtherReasonDetail\" text, \"ReqStopDate\" timestamp NOT NULL DEFAULT now(), \"ServiceStopStatus\" text NOT NULL DEFAULT 'PENDING', \"Remark\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)",
-            $"CREATE TABLE IF NOT EXISTS {S}.\"MstNetworks\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"NetworkId\" text NOT NULL DEFAULT '', \"Mst\" text NOT NULL DEFAULT '', \"OrgName\" text NOT NULL DEFAULT '', \"OrderCode\" text, \"PackageId\" text, \"BizType\" text, \"BizField\" text, \"OrgSize\" text, \"ContactName\" text, \"Email\" text, \"PhoneNo\" text, \"FlagNetworkExist\" boolean NOT NULL DEFAULT false, \"GenStatus\" text NOT NULL DEFAULT 'PENDING', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)",
+            $"CREATE TABLE IF NOT EXISTS {S}.\"MstNetworks\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"NetworkId\" text NOT NULL DEFAULT '', \"NetworkName\" text, \"GroupNetworkID\" text, \"CoreAddr\" text, \"PingAddr\" text, \"XSysAddr\" text, \"WSUrlAddr\" text, \"DBUrlAddr\" text, \"Mst\" text NOT NULL DEFAULT '', \"OrgIDSln\" text, \"OrgName\" text NOT NULL DEFAULT '', \"OrderCode\" text, \"PackageId\" text, \"BizType\" text, \"BizField\" text, \"OrgSize\" text, \"ContactName\" text, \"Email\" text, \"PhoneNo\" text, \"FlagNetworkExist\" boolean NOT NULL DEFAULT false, \"GenStatus\" text NOT NULL DEFAULT 'PENDING', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"NetworkName\" text",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"GroupNetworkID\" text",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"CoreAddr\" text",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"PingAddr\" text",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"XSysAddr\" text",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"WSUrlAddr\" text",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"DBUrlAddr\" text",
+            $"ALTER TABLE {S}.\"MstNetworks\" ADD COLUMN IF NOT EXISTS \"OrgIDSln\" text",
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstNetworks_OrgId_NetworkId\" ON {S}.\"MstNetworks\" (\"OrgId\", \"NetworkId\")",
             $"CREATE TABLE IF NOT EXISTS {S}.\"OsInosPackages\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"PackageCode\" text NOT NULL DEFAULT '', \"Name\" text NOT NULL DEFAULT '', \"LicenseType\" text, \"Subscription\" text, \"Price\" numeric(18,2) NOT NULL DEFAULT 0, \"ImageUrl\" text, \"IntroUrl\" text, \"Description\" text, \"Detail\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"IsDiscountable\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)",
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OsInosPackages_OrgId_PackageCode\" ON {S}.\"OsInosPackages\" (\"OrgId\", \"PackageCode\")",

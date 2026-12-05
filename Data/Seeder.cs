@@ -491,6 +491,7 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+        await TurboBWave5Seeder.SeedAsync(db);
     }
 
     /// <summary>

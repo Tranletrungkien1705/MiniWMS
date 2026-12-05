@@ -1,0 +1,185 @@
+@model List<MiniWMS.Services.CostPriceCalcRowDto>
+@{
+    ViewData["Title"] = "Tính giá vốn hàng hóa";
+    var inventories = ViewBag.Inventories as List<MiniWMS.Models.MstInventory> ?? [];
+    var products = ViewBag.Products as List<MiniWMS.Models.Product> ?? [];
+    var history = ViewBag.History as List<MiniWMS.Models.InvCostPriceHist> ?? [];
+    var invCode = (ViewBag.InvCode as string) ?? "I";
+    var fromDate = (ViewBag.FromDate as string) ?? DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd");
+    var toDate = (ViewBag.ToDate as string) ?? DateTime.UtcNow.ToString("yyyy-MM-dd");
+    var remark = (ViewBag.Remark as string) ?? "";
+    var flagAll = ViewBag.FlagAllProduct is bool b ? b : true;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Tính giá vốn hàng hóa <span class="badge bg-info text-dark">port 1:1 Inv_CostPriceHist_Calc.cshtml — Inv_CostPriceHist</span></h1>
+    <a href="/Product" class="btn btn-sm btn-outline-secondary">Danh mục hàng hóa</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="post" action="/Inv_CostPriceHist/Inv_CostPriceHist_Calc" id="manageForm" class="row g-3">
+            @Html.AntiForgeryToken()
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Kho <span class="text-danger">*</span></label>
+                <select name="invCode" id="InvCode" class="form-select form-select-sm">
+                    <option value="I" selected="@(invCode == "I")">I (Toàn hệ thống)</option>
+                    @foreach (var inv in inventories)
+                    {
+                        <option value="@inv.InvCode" selected="@(invCode == inv.InvCode)">@inv.InvCode — @inv.InvName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Từ ngày <span class="text-danger">*</span></label>
+                <input type="date" id="EffectDTimeUTCFrom" name="effectDTimeUTCFrom" class="form-control form-control-sm" value="@fromDate" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Đến ngày <span class="text-danger">*</span></label>
+                <input type="date" id="EffectDTimeUTCTo" name="effectDTimeUTCTo" class="form-control form-control-sm" value="@toDate" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Tên kỳ tính</label>
+                <input type="text" id="Remark" name="remark" class="form-control form-control-sm" value="@remark" placeholder="VD: Kỳ tính T12/2026" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Tính giá vốn</button>
+            </div>
+            <div class="col-12 d-flex align-items-center gap-3">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="FlagAllProduct" name="flagAllProduct" value="true" checked="@flagAll" />
+                    <input type="hidden" name="flagAllProduct" value="false" />
+                    <label class="form-check-label small" for="FlagAllProduct">Áp dụng tất cả vật tư</label>
+                </div>
+                <select name="productCodes" class="form-select form-select-sm" style="max-width:340px;" multiple size="2">
+                    @foreach (var p in products)
+                    {
+                        <option value="@p.Code">@p.Code — @p.Name</option>
+                    }
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Count > 0)
+{
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="post" action="/Inv_CostPriceHist/SaveCalc" id="formSaveCalc">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="invCode" value="@invCode" />
+            <input type="hidden" name="effectDTimeUTCFrom" value="@fromDate" />
+            <input type="hidden" name="effectDTimeUTCTo" value="@toDate" />
+            <input type="hidden" name="remark" value="@remark" />
+            <input type="hidden" name="flagAllProduct" value="@(flagAll ? "true" : "false")" />
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Kết quả tính giá vốn kỳ mới (@Model.Count dòng)</h6>
+                <button type="submit" id="btnSave" class="btn btn-sm btn-success"><i class="bi bi-save me-1"></i>Lưu kỳ tính giá vốn (Transaction)</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:45px" class="text-center">
+                                <input type="checkbox" class="form-check-input" id="chkAllCalc" value="true" checked />
+                                <input type="hidden" value="false" />
+                            </th>
+                            <th>STT</th>
+                            <th>Mã vật tư</th>
+                            <th>Tên vật tư</th>
+                            <th class="text-end" style="width:160px">Giá vốn</th>
+                            <th class="text-center">Ngày hiệu lực</th>
+                            <th>Mã kho</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-tbodyID">
+                        @{ var stt = 1; }
+                        @foreach (var r in Model)
+                        {
+                            <tr class="trdata">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input cl-check" name="selectedFlags" value="true" checked />
+                                    <input type="hidden" name="selectedFlags" value="false" />
+                                </td>
+                                <td>@stt</td>
+                                <td class="fw-semibold">
+                                    @r.ProductCodeUser
+                                    <input type="hidden" name="productCodes" value="@r.ProductCode" />
+                                </td>
+                                <td>@r.ProductName</td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="upInvs" class="form-control form-control-sm text-end" value="@r.UPInv.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" />
+                                </td>
+                                <td class="text-center">@r.EffectDTimeUTC.ToString("yyyy-MM-dd")</td>
+                                <td>@r.InvCode</td>
+                            </tr>
+                            stt++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    </div>
+</div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Lịch sử giá vốn đã lưu (@history.Count)</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã vật tư</th>
+                        <th>Tên vật tư</th>
+                        <th>Kho</th>
+                        <th class="text-end">Giá vốn</th>
+                        <th class="text-center">Ngày hiệu lực</th>
+                        <th>Kỳ tính</th>
+                        <th class="text-center">Hiện hành</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (history.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-3">Chưa có lịch sử giá vốn.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var h in history)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@(h.ProductCodeUser ?? h.ProductCode)</td>
+                                <td>@h.ProductName</td>
+                                <td>@h.InvCode</td>
+                                <td class="text-end fw-semibold">@h.UPInv.ToString("N0")</td>
+                                <td class="text-center">@h.EffectDTimeUTC.ToString("yyyy-MM-dd")</td>
+                                <td class="small">@(h.CalcPeriodName ?? h.FormNo)</td>
+                                <td class="text-center">
+                                    @if (h.FlagIsCurrent) { <span class="badge bg-success">Hiện hành</span> }
+                                    else { <span class="badge bg-secondary">Cũ</span> }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const chkAll = document.getElementById('chkAllCalc');
+    if (chkAll) {
+        chkAll.addEventListener('change', function () {
+            document.querySelectorAll('#table-tbodyID input.cl-check').forEach(function (el) {
+                el.checked = chkAll.checked;
+            });
+        });
+    }
+})();
+</script>
+}

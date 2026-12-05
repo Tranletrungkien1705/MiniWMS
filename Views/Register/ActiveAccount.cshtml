@@ -1,0 +1,67 @@
+@model MiniWMS.Services.ActiveAccountResult
+@{
+    ViewData["Title"] = "Kích hoạt tài khoản";
+    var success = (ViewBag.Success as string) ?? "0";
+    var detailErr = (ViewBag.DetailErr as string) ?? "";
+    var domain = string.IsNullOrWhiteSpace(Model?.Domain) ? "/Home/About" : Model!.Domain;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Kích hoạt tài khoản <span class="badge bg-info text-dark">port 1:1 ActiveAccount.cshtml — Sys_User</span></h1>
+    <a href="/Home/About" class="btn btn-sm btn-outline-secondary">Giới thiệu</a>
+</div>
+
+@if (success == "1")
+{
+    <div class="card border-success mb-3">
+        <div class="card-body text-center py-4">
+            <h2 class="h4 text-success fw-bold mb-2">Bạn đã kích hoạt tài khoản thành công</h2>
+            <p class="mb-2">Tài khoản: <strong>@Model?.UserCode</strong> · Network: <strong>@Model?.NetworkId</strong></p>
+            <p class="text-muted mb-3">Bạn sẽ được chuyển hướng đến hệ thống sau <span id="time" data-target-url="@domain" class="fw-bold">5</span> giây</p>
+            <a href="@domain" class="btn btn-sm btn-success">Đi tới hệ thống ngay</a>
+        </div>
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(detailErr))
+    {
+        <div class="alert alert-danger">@detailErr</div>
+    }
+    <div class="card">
+        <div class="card-body">
+            <form method="post" action="/Register/ActiveAccount" class="row g-3">
+                @Html.AntiForgeryToken()
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">UUID kích hoạt <span class="text-danger">*</span></label>
+                    <input type="text" name="uuid" class="form-control form-control-sm" value="@(Model?.Uuid ?? "uuid-pending-001")" required />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Network ID <span class="text-danger">*</span></label>
+                    <input type="text" name="networkid" class="form-control form-control-sm" value="@(Model?.NetworkId ?? "NET-HTC-01")" required />
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Kích hoạt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    const el = document.getElementById('time');
+    if (!el) return;
+    let timer = 5;
+    const targetUrl = el.getAttribute('data-target-url') || '/Home/About';
+    const iv = setInterval(function () {
+        timer -= 1;
+        if (timer >= 0) el.textContent = String(timer);
+        if (timer <= 0) {
+            clearInterval(iv);
+            window.location.href = targetUrl;
+        }
+    }, 1000);
+})();
+</script>
+}

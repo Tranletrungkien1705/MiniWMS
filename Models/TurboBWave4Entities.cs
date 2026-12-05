@@ -97,7 +97,15 @@ public class MstNetwork : IOrgOwned
     public int Id { get; set; }
     public Guid OrgId { get; set; }                               // OrgID: Mã tổ chức
     public string NetworkId { get; set; } = "";                   // NetworkID: Mã mạng (khóa)
+    public string? NetworkName { get; set; }                      // NetworkName: Tên mạng
+    public string? GroupNetworkID { get; set; }                   // GroupNetworkID: Mã nhóm mạng
+    public string? CoreAddr { get; set; }                         // CoreAddr: Địa chỉ máy chủ Core
+    public string? PingAddr { get; set; }                         // PingAddr: Địa chỉ Ping kiểm tra
+    public string? XSysAddr { get; set; }                         // XSysAddr: Địa chỉ XSys
+    public string? WSUrlAddr { get; set; }                        // WSUrlAddr: URL WebService
+    public string? DBUrlAddr { get; set; }                        // DBUrlAddr: URL Database
     public string Mst { get; set; } = "";                         // MST: Mã số thuế
+    public string? OrgIDSln { get; set; }                         // OrgIDSln: Mã tổ chức giải pháp
     public string OrgName { get; set; } = "";                     // Name: Tên tổ chức/doanh nghiệp
     public string? OrderCode { get; set; }                        // Mã đơn hàng kích hoạt mạng
     public string? PackageId { get; set; }                        // Gói dịch vụ đăng ký

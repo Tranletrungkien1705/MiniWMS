@@ -402,7 +402,7 @@ public class InvF_InventoryInFGController(ITurboBWave4Service w4, IWmsService wm
             {
                 var pc = partCodes![i]?.Trim() ?? "";
                 if (string.IsNullOrEmpty(pc)) continue;
-                if (chosen.Count > 0 && !chosen.Contains(pc)) continue;
+                if (!chosen.Contains(pc)) continue;
                 details.Add(new InvFInventoryInFGDtlItemReq
                 {
                     PartCode = pc,
@@ -420,7 +420,7 @@ public class InvF_InventoryInFGController(ITurboBWave4Service w4, IWmsService wm
                 DLCode = dlCode,
                 MST = mst,
                 Remark = remark,
-                Details = details.Count > 0 ? details : null
+                Details = count > 0 ? details : null
             }, Actor());
             TempData["Success"] = $"Sửa phiếu nhập kho thành phẩm '{saved.IF_InvInFGNo}' thành công!";
         }

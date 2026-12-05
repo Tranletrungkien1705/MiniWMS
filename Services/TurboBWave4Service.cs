@@ -388,7 +388,8 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                 order = await db.OsInosOrders.FirstOrDefaultAsync(o => o.OrderCode == oc);
             }
         }
-        order ??= await db.OsInosOrders.OrderByDescending(o => o.Id).FirstOrDefaultAsync();
+        if (string.IsNullOrWhiteSpace(orderCode) && string.IsNullOrWhiteSpace(networkId))
+            order = await db.OsInosOrders.OrderByDescending(o => o.Id).FirstOrDefaultAsync();
 
         if (order == null)
         {
@@ -626,7 +627,8 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
             var oc = orderCode.Trim();
             order = await db.OsInosOrders.Include(o => o.Details).FirstOrDefaultAsync(o => o.OrderCode == oc);
         }
-        order ??= await db.OsInosOrders.Include(o => o.Details).OrderByDescending(o => o.Id).FirstOrDefaultAsync();
+        if (string.IsNullOrWhiteSpace(orderCode))
+            order = await db.OsInosOrders.Include(o => o.Details).OrderByDescending(o => o.Id).FirstOrDefaultAsync();
 
         if (order == null)
         {
@@ -752,8 +754,8 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         var doc = await db.InvFInventoryInFGs.Include(x => x.Details).FirstOrDefaultAsync(x => x.IF_InvInFGNo == no)
             ?? throw new SkycicBizException(Wave4ErrorCodes.InvF_InventoryInFG_CheckDB_InvInFGNoNotFound, $"Không tìm thấy phiếu nhập kho thành phẩm '{no}'.");
 
-        if (!string.Equals(doc.IF_InvInFGStatus, "PENDING", StringComparison.OrdinalIgnoreCase) && req.Details != null)
-            throw new SkycicBizException(Wave4ErrorCodes.InvF_InventoryInFG_Save_InvalidStatus, $"Phiếu '{no}' đang ở trạng thái {doc.IF_InvInFGStatus}, không thể sửa chi tiết.");
+        if (!string.Equals(doc.IF_InvInFGStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+            throw new SkycicBizException(Wave4ErrorCodes.InvF_InventoryInFG_Save_InvalidStatus, $"Phiếu '{no}' đang ở trạng thái {doc.IF_InvInFGStatus}, không thể chỉnh sửa.");
 
         // Partial update anti-wipe: chỉ ghi đè khi trường khác null
         if (req.FormInType != null) doc.FormInType = req.FormInType.Trim();

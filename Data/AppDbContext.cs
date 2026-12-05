@@ -3,7 +3,7 @@ using MiniWMS.Models;
 
 namespace MiniWMS.Data;
 
-public class AppDbContext : DbContext
+public partial class AppDbContext : DbContext
 {
     private readonly Guid _orgId;
     public AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenant) : base(options) => _orgId = tenant.OrgId;
@@ -238,6 +238,7 @@ public class AppDbContext : DbContext
         TurboBWave2ModelBuilder.Configure(b, _orgId);
         TurboBWave3ModelBuilder.Configure(b, _orgId);
         TurboBWave4ModelBuilder.Configure(b, _orgId);
+        TurboBWave5ModelBuilder.Configure(b, _orgId);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }
