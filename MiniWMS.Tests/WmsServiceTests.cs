@@ -166,4 +166,33 @@ public class WmsServiceTests
             Assert.False(ok);
         }
     }
+
+    [Fact]
+    public async Task BalancesAsync_SqlGroupBy_MultiDocWarehouseFilter_AndConcurrentOutGuard()
+    {
+        var (db, svc, conn) = NewSvc(); using (conn)
+        {
+            var (w1, w2, p1, p2) = await Seed(svc);
+            await svc.PostDocAsync(await Doc(svc, DocType.In, null, w1, (p1, 60), (p2, 20)));
+            await svc.PostDocAsync(await Doc(svc, DocType.In, null, w1, (p1, 40)));
+            await svc.PostDocAsync(await Doc(svc, DocType.Transfer, w1, w2, (p1, 25)));
+            await svc.PostDocAsync(await Doc(svc, DocType.Out, w1, null, (p1, 30)));
+
+            var balW1 = await svc.BalancesAsync(w1);
+            Assert.Equal(2, balW1.Count);
+            Assert.Equal(45, balW1.Single(b => b.ProductId == p1).Qty);
+            Assert.Equal(20, balW1.Single(b => b.ProductId == p2).Qty);
+
+            var balW2 = await svc.BalancesAsync(w2);
+            Assert.Single(balW2);
+            Assert.Equal(25, balW2[0].Qty);
+
+            // Hai phiếu xuất liên tiếp vượt tồn: phiếu đầu hợp lệ (40), phiếu sau phải bị chặn (còn 5 < 10)
+            var out1 = await Doc(svc, DocType.Out, w1, null, (p1, 40));
+            var out2 = await Doc(svc, DocType.Out, w1, null, (p1, 10));
+            Assert.True((await svc.PostDocAsync(out1)).ok);
+            Assert.False((await svc.PostDocAsync(out2)).ok);
+            Assert.Equal(5, (await svc.BalancesAsync(w1)).Single(b => b.ProductId == p1).Qty);
+        }
+    }
 }

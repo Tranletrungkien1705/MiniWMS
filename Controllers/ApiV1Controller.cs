@@ -51,7 +51,7 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
         try
         {
             var (added, updated, total) = await svc.ImportFromPimAsync();
-            await cache.RemoveByPrefixAsync("wms:");
+            await cache.RemoveAsync($"wms:dash:{tenant.OrgId}");
             return Ok(new { ok = true, added, updated, total, msg = $"Đồng bộ từ PIM: +{added} mới, {updated} cập nhật ({total} mặt hàng)." });
         }
         catch (Exception ex) { return BadRequest(new { ok = false, error = "Không kết nối được MiniPIM: " + ex.Message }); }

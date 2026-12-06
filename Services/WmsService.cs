@@ -139,14 +139,20 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
 
     public async Task<(bool ok, string msg)> PostDocAsync(int id)
     {
+        var useTx = db.Database.IsRelational() && db.Database.CurrentTransaction == null;
+        await using var tx = useTx ? await db.Database.BeginTransactionAsync() : null;
+
         var doc = await db.Docs.Include(d => d.Lines).ThenInclude(l => l.Product).FirstOrDefaultAsync(d => d.Id == id);
         if (doc == null) return (false, "Không tìm thấy phiếu.");
         if (doc.Status != DocStatus.Draft) return (false, "Phiếu không ở trạng thái Nháp.");
         if (doc.Lines.Count == 0) return (false, "Phiếu chưa có dòng hàng.");
 
-        // Kiểm tra tồn đủ khi Xuất/Chuyển — gom nhóm theo ProductId tránh lọt xuất âm tồn khi có >=2 dòng cùng SP
+        // Kiểm tra tồn đủ khi Xuất/Chuyển bên trong transaction để chặn TOCTOU race làm âm tồn kho
         if (doc.Type is DocType.Out or DocType.Transfer && doc.FromWarehouseId is { } fromWh)
         {
+            if (tx != null && db.Database.IsNpgsql())
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"miniwms\".\"Warehouses\" WHERE \"Id\" = {fromWh} FOR UPDATE");
+
             var bal = await BalancesAsync(fromWh);
             var balMap = bal.ToDictionary(x => x.ProductId, x => x.Qty);
             foreach (var grp in doc.Lines.GroupBy(l => l.ProductId))
@@ -165,6 +171,8 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
         doc.ApprovedBy ??= string.IsNullOrWhiteSpace(doc.CreatedBy) ? "system" : doc.CreatedBy;
         foreach (var l in doc.Lines) l.StatusDtl = "APPROVE";
         await db.SaveChangesAsync();
+        if (tx != null) await tx.CommitAsync();
+
         await RecordTraceAsync(doc);   // tích hợp: ghi sự kiện truy xuất nguồn gốc (best-effort)
         await IssueStampsAsync(doc);   // tích hợp: nhập kho → phát lô tem chính hãng (best-effort)
         return (true, $"Đã ghi sổ phiếu {doc.Code}.");
@@ -179,30 +187,66 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Tồn kho tính từ các phiếu ĐÃ GHI SỔ (In:+To, Out:-From, Transfer:-From+To).</summary>
+    /// <summary>Tồn kho tính từ các phiếu ĐÃ GHI SỔ (In:+To, Out:-From, Transfer:-From+To) bằng SQL GroupBy + AsNoTracking.</summary>
     public async Task<List<BalanceRow>> BalancesAsync(int? warehouseId)
     {
-        var docs = await db.Docs.Where(d => d.Status == DocStatus.Posted).Include(d => d.Lines).ThenInclude(l => l.Product).ToListAsync();
-        var whs = await db.Warehouses.ToDictionaryAsync(w => w.Id, w => w);
+        var inQ = db.DocLines.AsNoTracking()
+            .Where(l => l.Doc != null
+                && l.Doc.Status == DocStatus.Posted
+                && (l.Doc.Type == DocType.In || l.Doc.Type == DocType.Transfer)
+                && l.Doc.ToWarehouseId != null);
+        if (warehouseId.HasValue)
+            inQ = inQ.Where(l => l.Doc!.ToWarehouseId == warehouseId.Value);
+
+        var inAgg = await inQ
+            .GroupBy(l => new { WhId = l.Doc!.ToWarehouseId!.Value, l.ProductId })
+            .Select(g => new { g.Key.WhId, g.Key.ProductId, Qty = g.Sum(x => x.Quantity) })
+            .ToListAsync();
+
+        var outQ = db.DocLines.AsNoTracking()
+            .Where(l => l.Doc != null
+                && l.Doc.Status == DocStatus.Posted
+                && (l.Doc.Type == DocType.Out || l.Doc.Type == DocType.Transfer)
+                && l.Doc.FromWarehouseId != null);
+        if (warehouseId.HasValue)
+            outQ = outQ.Where(l => l.Doc!.FromWarehouseId == warehouseId.Value);
+
+        var outAgg = await outQ
+            .GroupBy(l => new { WhId = l.Doc!.FromWarehouseId!.Value, l.ProductId })
+            .Select(g => new { g.Key.WhId, g.Key.ProductId, Qty = g.Sum(x => x.Quantity) })
+            .ToListAsync();
+
         var map = new Dictionary<(int wh, int pid), int>();
-        void Add(int wh, int pid, int q) { map.TryGetValue((wh, pid), out var cur); map[(wh, pid)] = cur + q; }
-        foreach (var d in docs)
-            foreach (var l in d.Lines)
-            {
-                if (d.Type == DocType.In && d.ToWarehouseId is { } to) Add(to, l.ProductId, l.Quantity);
-                else if (d.Type == DocType.Out && d.FromWarehouseId is { } fr) Add(fr, l.ProductId, -l.Quantity);
-                else if (d.Type == DocType.Transfer)
-                {
-                    if (d.FromWarehouseId is { } f) Add(f, l.ProductId, -l.Quantity);
-                    if (d.ToWarehouseId is { } t) Add(t, l.ProductId, l.Quantity);
-                }
-            }
-        var products = await db.Products.ToDictionaryAsync(p => p.Id, p => p);
-        var rows = new List<BalanceRow>();
-        foreach (var ((wh, pid), qty) in map)
+        foreach (var item in inAgg)
         {
-            if (warehouseId.HasValue && wh != warehouseId.Value) continue;
-            if (qty == 0) continue;
+            map.TryGetValue((item.WhId, item.ProductId), out var cur);
+            map[(item.WhId, item.ProductId)] = cur + item.Qty;
+        }
+        foreach (var item in outAgg)
+        {
+            map.TryGetValue((item.WhId, item.ProductId), out var cur);
+            map[(item.WhId, item.ProductId)] = cur - item.Qty;
+        }
+
+        var nonZero = map.Where(kv => kv.Value != 0).ToList();
+        if (nonZero.Count == 0) return [];
+
+        var whIds = nonZero.Select(kv => kv.Key.wh).Distinct().ToList();
+        var prodIds = nonZero.Select(kv => kv.Key.pid).Distinct().ToList();
+
+        var whs = await db.Warehouses.AsNoTracking()
+            .Where(w => whIds.Contains(w.Id))
+            .Select(w => new { w.Id, w.Name })
+            .ToDictionaryAsync(w => w.Id);
+
+        var products = await db.Products.AsNoTracking()
+            .Where(p => prodIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.Code, p.Name, p.Uom, p.MinStock, p.CostPrice })
+            .ToDictionaryAsync(p => p.Id);
+
+        var rows = new List<BalanceRow>(nonZero.Count);
+        foreach (var ((wh, pid), qty) in nonZero)
+        {
             if (!whs.TryGetValue(wh, out var w) || !products.TryGetValue(pid, out var p)) continue;
             rows.Add(new BalanceRow(wh, w.Name, pid, p.Code, p.Name, p.Uom, qty, p.MinStock, p.CostPrice, qty * p.CostPrice));
         }

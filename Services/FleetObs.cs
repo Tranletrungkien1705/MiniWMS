@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Serilog;
 using Serilog.Context;
@@ -27,19 +28,23 @@ public interface ICache
     bool Enabled { get; }
     Task<T?> GetAsync<T>(string key);
     Task SetAsync<T>(string key, T value, TimeSpan ttl);
+    Task RemoveAsync(string key);
     Task RemoveByPrefixAsync(string prefix);
 }
 
 public sealed class RedisCache : ICache
 {
     private readonly IConnectionMultiplexer? _mux;
+    private readonly ILogger<RedisCache> _log;
+    private readonly ConcurrentDictionary<string, byte> _keys = new();
     public bool Enabled => _mux is { IsConnected: true };
     public RedisCache(IConfiguration cfg, ILogger<RedisCache> log)
     {
+        _log = log;
         var url = Environment.GetEnvironmentVariable("REDIS_URL") ?? cfg["REDIS_URL"];
         if (string.IsNullOrWhiteSpace(url)) return;
         try { var o = ConfigurationOptions.Parse(To(url)); o.AbortOnConnectFail = false; o.ConnectTimeout = 5000; _mux = ConnectionMultiplexer.Connect(o); }
-        catch (Exception ex) { log.LogWarning("Redis fail: {E}", ex.Message); }
+        catch (Exception ex) { log.LogWarning(ex, "Redis fail: {E}", ex.Message); }
     }
     private static string To(string url)
     {
@@ -47,9 +52,61 @@ public sealed class RedisCache : ICache
         var u = new Uri(url); var pass = u.UserInfo.Contains(':') ? u.UserInfo.Split(':', 2)[1] : u.UserInfo;
         return $"{u.Host}:{(u.Port > 0 ? u.Port : 6379)},password={Uri.UnescapeDataString(pass)},ssl={url.StartsWith("rediss://").ToString().ToLower()},abortConnect=false";
     }
-    public async Task<T?> GetAsync<T>(string key) { if (!Enabled) return default; try { var v = await _mux!.GetDatabase().StringGetAsync(key); return v.HasValue ? JsonSerializer.Deserialize<T>(v!) : default; } catch { return default; } }
-    public async Task SetAsync<T>(string key, T value, TimeSpan ttl) { if (!Enabled) return; try { await _mux!.GetDatabase().StringSetAsync(key, JsonSerializer.Serialize(value), ttl); } catch { } }
-    public async Task RemoveByPrefixAsync(string prefix) { if (!Enabled) return; try { foreach (var ep in _mux!.GetEndPoints()) foreach (var k in _mux.GetServer(ep).Keys(pattern: prefix + "*")) await _mux.GetDatabase().KeyDeleteAsync(k); } catch { } }
+    public async Task<T?> GetAsync<T>(string key)
+    {
+        if (!Enabled) return default;
+        try
+        {
+            var v = await _mux!.GetDatabase().StringGetAsync(key);
+            return v.HasValue ? JsonSerializer.Deserialize<T>(v!) : default;
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Redis GetAsync failed for key {Key}", key);
+            return default;
+        }
+    }
+    public async Task SetAsync<T>(string key, T value, TimeSpan ttl)
+    {
+        if (!Enabled) return;
+        try
+        {
+            _keys[key] = 0;
+            await _mux!.GetDatabase().StringSetAsync(key, JsonSerializer.Serialize(value), ttl);
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Redis SetAsync failed for key {Key}", key);
+        }
+    }
+    public async Task RemoveAsync(string key)
+    {
+        _keys.TryRemove(key, out _);
+        if (!Enabled) return;
+        try
+        {
+            await _mux!.GetDatabase().KeyDeleteAsync(key);
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Redis RemoveAsync failed for key {Key}", key);
+        }
+    }
+    public async Task RemoveByPrefixAsync(string prefix)
+    {
+        var matched = _keys.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        foreach (var k in matched) _keys.TryRemove(k, out _);
+        if (!Enabled || matched.Length == 0) return;
+        try
+        {
+            var redisKeys = matched.Select(k => (RedisKey)k).ToArray();
+            await _mux!.GetDatabase().KeyDeleteAsync(redisKeys);
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Redis RemoveByPrefixAsync failed for prefix {Prefix}", prefix);
+        }
+    }
 }
 
 public static class FleetObs
