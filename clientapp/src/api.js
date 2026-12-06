@@ -148,17 +148,18 @@ export const api = {
   productDelete: (id) => apiFetch(`/products/${id}`, { method: 'DELETE' }),
   importPim: () => apiFetch('/products/import-pim', { method: 'POST' }),
 
-  // 1. InvF_InventoryIn (Phiếu nhập kho)
+  // 1. Phiếu nhập kho
   invInSearch: (f) => apiFetch('/inv-in/search' + qs(f)).then(extractList),
   invInList: (f) => apiFetch('/inv-in' + qs(f)).then(extractList),
   invInGet: (id) => apiFetch(`/inv-in/${id}`),
   invInCreate: (b) => apiFetch('/inv-in', { method: 'POST', body: b }),
   invInUpdate: (id, b) => apiFetch(`/inv-in/${id}`, { method: 'PUT', body: b }),
+  invInUpdateInvoice: (id, b) => apiFetch(`/inv-in/${id}/invoice`, { method: 'PUT', body: b }),
   invInApprove: (id) => apiFetch(`/inv-in/${id}/approve`, { method: 'POST' }),
   invInCancel: (id) => apiFetch(`/inv-in/${id}/cancel`, { method: 'POST' }),
   invInDelete: (id) => apiFetch(`/inv-in/${id}`, { method: 'DELETE' }),
 
-  // 2. InvF_InventoryOut (Phiếu xuất kho)
+  // 2. Phiếu xuất kho
   invOutSearch: (f) => apiFetch('/inv-out/search' + qs(f)).then(extractList),
   invOutList: (f) => apiFetch('/inv-out' + qs(f)).then(extractList),
   invOutGet: (id) => apiFetch(`/inv-out/${id}`),
@@ -168,18 +169,18 @@ export const api = {
   invOutCancel: (id) => apiFetch(`/inv-out/${id}/cancel`, { method: 'POST' }),
   invOutDelete: (id) => apiFetch(`/inv-out/${id}`, { method: 'DELETE' }),
   invOutProducts: (f) => apiFetch('/inv-out/products' + qs(f)).then(extractList),
-  /** Tra cứu Đơn hàng bán (Ord_OrderSO) cho Modal xuất kho. */
+  /** Tra cứu Đơn hàng bán cho Modal xuất kho. */
   invOutOrdersSo: (f) => apiFetch('/inv-out/orders-so' + qs(f)).then(extractList),
-  /** Lấy dòng vật tư thuộc Đơn hàng bán SO (Modal.cshtml). */
+  /** Lấy dòng vật tư thuộc Đơn hàng bán SO. */
   invOutOrderSoLines: (orderNo, warehouseId) => apiFetch(`/inv-out/orders-so/${encodeURIComponent(orderNo)}/lines` + qs({ warehouseId })).then(extractList),
-  /** Tra cứu Lệnh sửa chữa (Ser_RO) cho Modal xuất kho. */
+  /** Tra cứu Lệnh sửa chữa cho Modal xuất kho. */
   invOutSerRo: (f) => apiFetch('/inv-out/ser-ro' + qs(f)).then(extractList),
-  /** Lấy dòng vật tư thuộc Lệnh sửa chữa RO (Modal.cshtml). */
+  /** Lấy dòng vật tư thuộc Lệnh sửa chữa RO. */
   invOutSerRoLines: (roNo, warehouseId) => apiFetch(`/inv-out/ser-ro/${encodeURIComponent(roNo)}/lines` + qs({ warehouseId })).then(extractList),
-  /** Lấy hàng hóa theo số đơn hàng/RO (ShowProductByOrder). */
+  /** Lấy hàng hóa theo số đơn hàng/RO. */
   invOutProductsByOrder: (orderNo, warehouseId) => apiFetch('/inv-out/products-by-order' + qs({ orderNo, warehouseId })).then(extractList),
 
-  // Thư viện Tệp & Chứng từ Kho (CKFinder 1:1)
+  // Thư viện Tệp & Chứng từ Kho
   /** Tìm kiếm tệp trong Thư viện Tài liệu kho. */
   mediaList: (f) => apiFetch('/media' + qs(f)).then(extractList),
   /** Lấy danh sách thư mục và số lượng tệp. */
@@ -196,7 +197,7 @@ export const api = {
   /** Xóa tệp khỏi Thư viện Tài liệu. */
   mediaDelete: (id) => apiFetch(`/media/${id}`, { method: 'DELETE' }),
 
-  // 3. InvF_MoveOrd (Lệnh điều chuyển kho)
+  // 3. Lệnh điều chuyển kho
   moveOrds: (f) => apiFetch('/inv-move-ord' + qs(f)).then(extractList),
   moveOrdGet: (id) => apiFetch(`/inv-move-ord/${id}`),
   moveOrdCreate: (b) => apiFetch('/inv-move-ord', { method: 'POST', body: b }),
@@ -205,7 +206,7 @@ export const api = {
   moveOrdCancel: (id) => apiFetch(`/inv-move-ord/${id}/cancel`, { method: 'POST' }),
   moveOrdDelete: (id) => apiFetch(`/inv-move-ord/${id}`, { method: 'DELETE' }),
 
-  // 4. InvF_InvAudit (Kiểm kê kho)
+  // 4. Kiểm kê kho
   audits: (f) => apiFetch('/inv-audit/search' + qs(f)).then(extractList),
   auditGet: (id) => apiFetch(`/inv-audit/${id}`),
   auditCreate: (b) => apiFetch('/inv-audit', { method: 'POST', body: b }),
@@ -214,6 +215,14 @@ export const api = {
   auditApprove: (id) => apiFetch(`/inv-audit/${id}/approve`, { method: 'POST' }),
   auditFinish: (id) => apiFetch(`/inv-audit/${id}/finish`, { method: 'POST' }),
   auditCancel: (id) => apiFetch(`/inv-audit/${id}/cancel`, { method: 'POST' }),
+
+  // 5. Xuất chéo & Tính giá vốn bình quân
+  exportCrossRoots: () => apiFetch('/inv-out/export-cross/roots').then(extractList),
+  exportCrossSaveAndAppr: (b) => apiFetch('/inv-out/export-cross/save-and-appr', { method: 'POST', body: b }),
+  costPriceCalc: (f) => apiFetch('/cost-price-hist/calc' + qs(f)).then(extractList),
+  costPriceCalcSave: (b) => apiFetch('/cost-price-hist/calc/save', { method: 'POST', body: b }),
+  costPriceAddMulti: (items) => apiFetch('/cost-price-hist/add-multi', { method: 'POST', body: items }),
+  costPriceUpdMulti: (items) => apiFetch('/cost-price-hist/upd-multi', { method: 'PUT', body: items }),
 
   // Generic & Reports
   list: (path, f) => apiFetch(path + qs(f)).then(extractList),

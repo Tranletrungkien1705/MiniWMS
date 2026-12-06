@@ -1,8 +1,7 @@
 /**
- * App.jsx — Khung ứng dụng 2 tầng chuẩn eCore+ (SkyCIC WMS Pro).
+ * App.jsx — Khung ứng dụng 2 tầng SkyCIC WMS Pro.
  * - Top Navbar Emerald (56px) với 5 phân hệ cấp 1 + Ctrl+K + Cổng Khách hàng + Tài khoản.
  * - Left Sub-Sidebar trắng sạch (236px, thu gọn 58px) chỉ hiển thị menu con của phân hệ đang chọn.
- * - Giữ nguyên toàn bộ routes, modal đăng nhập và Command Palette.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -37,7 +36,7 @@ function groupIcon(group = '', id = '') {
 }
 
 /**
- * Hộp thoại đăng nhập tài khoản vận hành kho (Sys_User).
+ * Hộp thoại đăng nhập tài khoản vận hành kho.
  * @param {{ onClose: ()=>void, onLoggedIn: (u:any)=>void }} props
  * @returns {JSX.Element}
  */
@@ -172,7 +171,7 @@ function Shell() {
         icon: 'chart',
         defaultTo: '/reports',
         items: [
-          { to: '/reports', label: `Trung tâm ${REPORTS_CATALOG.length} Báo cáo (Rpt_*)`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Báo cáo Quản trị' },
+          { to: '/reports', label: `Trung tâm ${REPORTS_CATALOG.length} Báo cáo`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Báo cáo Quản trị' },
           { to: '/stock', label: 'Tồn kho & Thẻ kho', icon: 'warehouse', section: 'Báo cáo Quản trị' },
         ]
       }
@@ -263,22 +262,22 @@ function Shell() {
   let lastSection = ''
 
   return (
-    <div className="ecore-shell">
-      <header className="ecore-topbar">
-        <Link to="/" className="ecore-brand" onClick={() => setActiveTab('overview')}>
-          <div className="ecore-brand-mark">SW</div>
+    <div className="wms-shell">
+      <header className="wms-topbar">
+        <Link to="/" className="wms-brand" onClick={() => setActiveTab('overview')}>
+          <div className="wms-brand-mark">SW</div>
           <div>
-            <div className="ecore-brand-name">SkyCIC WMS Pro</div>
-            <div className="ecore-brand-sub">Emerald Logistics Cloud</div>
+            <div className="wms-brand-name">SkyCIC WMS Pro</div>
+            <div className="wms-brand-sub">Quản trị Kho Vận Doanh nghiệp</div>
           </div>
         </Link>
 
-        <nav className="ecore-top-tabs" aria-label="Phân hệ chính">
+        <nav className="wms-top-tabs" aria-label="Phân hệ chính">
           {topTabs.map(tab => (
             <button
               key={tab.key}
               type="button"
-              className={`ecore-top-tab ${activeTabObj.key === tab.key ? 'active' : ''}`}
+              className={`wms-top-tab ${activeTabObj.key === tab.key ? 'active' : ''}`}
               onClick={() => handleSelectTopTab(tab)}
             >
               <Icon name={tab.icon} size={15} />
@@ -287,41 +286,41 @@ function Shell() {
           ))}
         </nav>
 
-        <div className="ecore-top-right">
-          <button type="button" className="ecore-top-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)">
+        <div className="wms-top-right">
+          <button type="button" className="wms-top-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)">
             <Icon name="search" size={14} />
             <span>Tìm nhanh</span>
-            <span className="ecore-kbd">Ctrl+K</span>
+            <span className="wms-kbd">Ctrl+K</span>
           </button>
           <a
             href="https://minisso.onrender.com/customer"
             target="_blank"
             rel="noopener noreferrer"
-            className="ecore-top-btn"
+            className="wms-top-btn"
           >
             <Icon name="users" size={14} />
             <span>Cổng Khách hàng</span>
           </a>
           {user ? (
-            <button type="button" className="ecore-top-btn" onClick={logout} title={`${user.userName || user.userCode} — Nhấn để đăng xuất`}>
+            <button type="button" className="wms-top-btn" onClick={logout} title={`${user.userName || user.userCode} — Nhấn để đăng xuất`}>
               <span>{user.userName || user.userCode}</span>
-              <span className="ecore-kbd">Thoát</span>
+              <span className="wms-kbd">Thoát</span>
             </button>
           ) : (
-            <button type="button" className="ecore-top-btn" onClick={() => setShowLogin(true)}>
+            <button type="button" className="wms-top-btn" onClick={() => setShowLogin(true)}>
               Đăng nhập
             </button>
           )}
         </div>
       </header>
 
-      <div className="ecore-body">
-        <aside className={`ecore-sidebar ${collapsed ? 'collapsed' : ''}`}>
-          <div className="ecore-sidebar-head">
-            <span className="ecore-sidebar-title">{activeTabObj.label}</span>
+      <div className="wms-body">
+        <aside className={`wms-sidebar ${collapsed ? 'collapsed' : ''}`}>
+          <div className="wms-sidebar-head">
+            <span className="wms-sidebar-title">{activeTabObj.label}</span>
             <button
               type="button"
-              className="ecore-collapse-btn"
+              className="wms-collapse-btn"
               onClick={() => setCollapsed(v => !v)}
               title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
               aria-label={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
@@ -330,7 +329,7 @@ function Shell() {
             </button>
           </div>
 
-          <div className="ecore-sidebar-search">
+          <div className="wms-sidebar-search">
             <input
               placeholder="Lọc nhanh mục..."
               value={navQuery}
@@ -338,7 +337,7 @@ function Shell() {
             />
           </div>
 
-          <nav className="ecore-subnav" aria-label="Chức năng phân hệ">
+          <nav className="wms-subnav" aria-label="Chức năng phân hệ">
             {visibleSubItems.length === 0 && (
               <div className="muted center" style={{ padding: '14px 8px' }}>Không tìm thấy mục phù hợp.</div>
             )}
@@ -347,15 +346,15 @@ function Shell() {
               if (it.section) lastSection = it.section
               return (
                 <React.Fragment key={it.to}>
-                  {showSection && <div className="ecore-subnav-group">{it.section}</div>}
+                  {showSection && <div className="wms-subnav-group">{it.section}</div>}
                   <NavLink
                     to={it.to}
                     end={it.end}
                     title={it.label}
-                    className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+                    className={({ isActive }) => `wms-sublink ${isActive ? 'active' : ''}`}
                   >
                     <Icon name={it.icon || 'order'} size={15} />
-                    <span className="ecore-sublink-label">{it.label}</span>
+                    <span className="wms-sublink-label">{it.label}</span>
                     {it.count !== undefined && <span className="nav-badge">{it.count}</span>}
                   </NavLink>
                 </React.Fragment>
@@ -363,14 +362,14 @@ function Shell() {
             })}
           </nav>
 
-          <div className="ecore-sidebar-foot">
-            <a href="/Legacy">Giao diện Classic</a>
+          <div className="wms-sidebar-foot">
+            <span>Hệ thống Quản trị Kho</span>
             <span>{activeTabObj.items.length} mục</span>
           </div>
         </aside>
 
-        <div className="ecore-main">
-          <div className="ecore-subbar">
+        <div className="wms-main">
+          <div className="wms-subbar">
             <div className="breadcrumb">
               <span>{breadcrumb.group}</span>
               <span>/</span>

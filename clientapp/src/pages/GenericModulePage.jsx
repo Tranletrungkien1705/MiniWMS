@@ -1,11 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, exportRowsToCsv } from '../api'
+import { api, exportRowsToCsv, fmtDate, fmtDateTime, fmtMoney, fmtNum, todayIso } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
-import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import {
+  DetailDrawer,
+  Flash,
+  Modal,
+  Pager,
+  PickerField,
+  PopupPickerModal,
+  StatusBadge,
+  formatFieldLabel,
+  getPropCI
+} from '../components/UiKit'
+import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
+  if (n === 'warehouseid' || n === 'fromwarehouseid' || n === 'towarehouseid') return 'warehouse'
   if (n === 'invcode' || n === 'invcodeparent' || n === 'invcodes') return 'mstInventory'
   if (n === 'invintype') return 'invInType'
   if (n === 'invouttype') return 'invOutType'
@@ -25,6 +37,47 @@ function detectPickerType(fieldName = '') {
   return null
 }
 
+function getDocStatus(row, mod) {
+  if (!row) return ''
+  if (mod?.statusKey) {
+    const v = getPropCI(row, mod.statusKey)
+    if (v !== undefined && v !== null && v !== '') return String(v).toUpperCase()
+  }
+  for (const k of ['status', 'ifReturnSupStatus', 'ifInvCusReturnStatus', 'ifInvInStatus', 'ifInvOutStatus', 'ifInvAuditStatus']) {
+    const v = getPropCI(row, k)
+    if (v !== undefined && v !== null && v !== '') return String(v).toUpperCase()
+  }
+  return ''
+}
+
+function isEditableDoc(row, mod) {
+  if (!mod?.canEdit) return false
+  const st = getDocStatus(row, mod)
+  if (!st) return true
+  return st === 'PENDING' || st === 'DRAFT'
+}
+
+function actionLabel(act) {
+  if (act === 'approve') return 'Duyệt & Ghi sổ'
+  if (act === 'cancel') return 'Hủy phiếu'
+  return act
+}
+
+function formatScalarValue(key, val) {
+  if (val === null || val === undefined || val === '') return '—'
+  if (typeof val === 'boolean') return val ? 'Có' : 'Không'
+  const low = key.toLowerCase()
+  if (low.includes('status') || low === 'flagactive') return <StatusBadge value={val} />
+  if (low.includes('date') || low.endsWith('at') || low.endsWith('utc')) return fmtDateTime(val)
+  if (typeof val === 'number') {
+    if (low.includes('val') || low.startsWith('up') || low.includes('price') || low.includes('amt')) {
+      return fmtMoney(val)
+    }
+    return fmtNum(val)
+  }
+  return String(val)
+}
+
 export default function GenericModulePage() {
   const { moduleId } = useParams()
   const mod = useMemo(() => CATALOG_REGISTRY.find(x => x.id === moduleId) || CATALOG_REGISTRY[0], [moduleId])
@@ -36,11 +89,16 @@ export default function GenericModulePage() {
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [editModal, setEditModal] = useState(null)
+  const [detailRow, setDetailRow] = useState(null)
+  const [detailData, setDetailData] = useState(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailBusy, setDetailBusy] = useState(false)
+  const [showCostCalc, setShowCostCalc] = useState(false)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
 
   useEffect(() => {
-    setPage(1); setFilters({}); setMsg(null); setEditModal(null)
+    setPage(1); setFilters({}); setMsg(null); setEditModal(null); setDetailRow(null); setDetailData(null); setShowCostCalc(false)
   }, [mod?.id])
 
   const load = async (p = page, f = filters) => {
@@ -70,52 +128,113 @@ export default function GenericModulePage() {
   }, [rows, mod])
 
   const getRowKey = (row) => {
+    if (!row) return ''
     const val = getPropCI(row, mod.keyParam)
     if (val !== undefined && val !== null && val !== '') return String(val)
     const firstKey = Object.keys(row).find(k => k.toLowerCase().endsWith('code') || k.toLowerCase() === 'id')
     return firstKey ? String(row[firstKey]) : ''
   }
 
+  const openDetailDrawer = async (row) => {
+    setDetailRow(row)
+    setDetailData(row)
+    const k = getRowKey(row)
+    if (!k) return
+    if (mod.hasLines || mod.keyParam === 'id') {
+      setDetailLoading(true)
+      try {
+        const full = await api.get(mod.path, k)
+        if (full && typeof full === 'object') {
+          setDetailData(full.data || full)
+        }
+      } catch {
+        // Giữ nguyên dữ liệu hàng hiện tại nếu phân hệ chỉ có endpoint danh sách
+      } finally {
+        setDetailLoading(false)
+      }
+    }
+  }
+
   const doDelete = async (row) => {
     const k = getRowKey(row)
     if (!k) return flash(false, 'Không xác định được khóa bản ghi để xóa.')
+    setDetailBusy(true)
     try {
       await api.remove(mod.deletePath || mod.path, k)
-      flash(true, `Đã xóa bản ghi ${k}!`)
+      flash(true, `Đã xóa bản ghi ${k} thành công.`)
+      setDetailRow(null); setDetailData(null)
       load(page, filters)
     } catch (e) { flash(false, e.message) }
+    finally { setDetailBusy(false) }
   }
 
   const doAction = async (row, act) => {
     const k = getRowKey(row)
+    setDetailBusy(true)
     try {
-      await api.action(mod.path, k, act, {})
-      flash(true, `Đã thực hiện ${act} cho ${k}!`)
-      load(page, filters)
+      const res = await api.action(mod.path, k, act, {})
+      flash(true, res?.msg || `Đã ${actionLabel(act).toLowerCase()} cho bản ghi ${k}!`)
+      await load(page, filters)
+      if (detailRow && getRowKey(detailRow) === k) {
+        await openDetailDrawer(row)
+      }
     } catch (e) { flash(false, e.message) }
+    finally { setDetailBusy(false) }
   }
+
+  const openEditForRow = async (row) => {
+    let targetRow = row
+    const k = getRowKey(row)
+    if (mod.hasLines && k && !Array.isArray(row?.lines)) {
+      try {
+        const full = await api.get(mod.path, k)
+        if (full && typeof full === 'object') targetRow = full.data || full
+      } catch { /* fallback to row */ }
+    }
+    setDetailRow(null)
+    setEditModal({ mode: 'edit', row: targetRow, key: k })
+  }
+
+  const activeDetail = detailData || detailRow
+  const activeDetailStatus = getDocStatus(activeDetail, mod)
+  const activeDetailLines = Array.isArray(activeDetail?.lines) ? activeDetail.lines : []
+  const activeDetailSerials = Array.isArray(activeDetail?.serials) ? activeDetail.serials : []
+  const detailFields = activeDetail
+    ? Object.entries(activeDetail).filter(([k, v]) =>
+        (v === null || typeof v !== 'object') &&
+        !['orgId', 'codeGuid', 'networkId'].includes(k)
+      )
+    : []
 
   return (
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span></h2>
-          <div className="muted">API: <span className="mono">/api/v1{mod.listPath || mod.path}</span> · Nhóm: {mod.group}</div>
+          <h1 className="card-title">{mod.title}</h1>
+          <div className="muted">{mod.subtitle || mod.group}</div>
         </div>
         <div className="row">
           {rows.length > 0 && (
-            <button className="btn ghost sm" onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows, cols)}>Xuất CSV</button>
+            <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows, cols)}>Xuất CSV</button>
           )}
           {mod.id === 'mst-products' && (
-            <button className="btn gray sm" onClick={async () => {
-              try { const r = await api.importPim(); flash(true, r.msg || 'Đã đồng bộ PIM!'); load(page, filters) }
+            <button type="button" className="btn gray sm" onClick={async () => {
+              try { const r = await api.importPim(); flash(true, r.msg || 'Đã đồng bộ danh mục sản phẩm!'); load(page, filters) }
               catch (e) { flash(false, e.message) }
-            }}>⭳ Đồng bộ PIM</button>
+            }}>Đồng bộ danh mục</button>
+          )}
+          {mod.canCalcCost && (
+            <button type="button" className="btn ghost sm" onClick={() => setShowCostCalc(true)}>
+              Tính giá vốn bình quân
+            </button>
           )}
           {mod.canCreate && (
-            <button className="btn sm" onClick={() => {
+            <button type="button" className="btn sm" onClick={() => {
               const init = {}
-              mod.fields.forEach(f => { init[f.name] = f.defaultVal !== undefined ? f.defaultVal : '' })
+              mod.fields.forEach(f => {
+                if (f.type === 'date' && f.defaultVal === undefined) init[f.name] = todayIso()
+                else init[f.name] = f.defaultVal !== undefined ? f.defaultVal : ''
+              })
               setEditModal({ mode: 'create', row: init })
             }}>+ Thêm mới</button>
           )}
@@ -148,8 +267,8 @@ export default function GenericModulePage() {
               </div>
             )
           })}
-          <button className="btn sm" onClick={() => { setPage(1); load(1, filters) }}>Tìm kiếm</button>
-          <button className="btn gray sm" onClick={() => { setFilters({}); setPage(1); load(1, {}) }}>Làm mới</button>
+          <button type="button" className="btn sm" onClick={() => { setPage(1); load(1, filters) }}>Tìm kiếm</button>
+          <button type="button" className="btn gray sm" onClick={() => { setFilters({}); setPage(1); load(1, {}) }}>Làm mới</button>
         </div>
       )}
 
@@ -157,48 +276,176 @@ export default function GenericModulePage() {
         <table>
           <thead>
             <tr>
-              {cols.map(c => <th key={c}>{c}</th>)}
-              {(mod.canEdit || mod.canDelete || mod.actions.length > 0) && <th>Thao tác</th>}
+              {cols.map(c => <th key={c}>{formatFieldLabel(c)}</th>)}
+              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
+            {loading && <SkeletonRows cols={cols.length + 1} rows={5} />}
             {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
-            {!loading && rows.map((row, idx) => (
-              <tr key={getRowKey(row) + '_' + idx}>
-                {cols.map(c => {
-                  const val = row[c]
-                  if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
-                    return <td key={c}><StatusBadge value={val} /></td>
-                  }
-                  if (typeof val === 'boolean') {
-                    return <td key={c}><span className={`badge ${val ? 'success' : 'secondary'}`}>{val ? 'Có' : 'Không'}</span></td>
-                  }
-                  return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{val === null || val === undefined || val === '' ? '—' : String(val)}</td>
-                })}
-                {(mod.canEdit || mod.canDelete || mod.actions.length > 0) && (
-                  <td>
+            {!loading && rows.map((row, idx) => {
+              const st = getDocStatus(row, mod)
+              const rowCanAction = !st || st === 'PENDING' || st === 'DRAFT'
+              return (
+                <tr
+                  key={getRowKey(row) + '_' + idx}
+                  className="clickable"
+                  tabIndex={0}
+                  onClick={() => openDetailDrawer(row)}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetailDrawer(row) } }}
+                >
+                  {cols.map(c => {
+                    const val = row[c]
+                    if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
+                      return <td key={c}><StatusBadge value={val} /></td>
+                    }
+                    if (typeof val === 'boolean') {
+                      return <td key={c}><span className={`badge ${val ? 'success' : 'secondary'}`}>{val ? 'Có' : 'Không'}</span></td>
+                    }
+                    return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{formatScalarValue(c, val)}</td>
+                  })}
+                  <td onClick={e => e.stopPropagation()}>
                     <div className="row">
-                      {mod.canEdit && (
-                        <button className="btn ghost xs" onClick={() => setEditModal({ mode: 'edit', row, key: getRowKey(row) })}>Sửa</button>
+                      <button type="button" className="btn ghost xs" onClick={() => openDetailDrawer(row)}>Chi tiết</button>
+                      {isEditableDoc(row, mod) && (
+                        <button type="button" className="btn ghost xs" onClick={() => openEditForRow(row)}>Sửa</button>
                       )}
-                      {mod.actions.map(act => (
-                        <button key={act} className="btn success xs" onClick={() => doAction(row, act)}>{act}</button>
+                      {rowCanAction && mod.actions.map(act => (
+                        <button key={act} type="button" className={`btn ${act === 'cancel' ? 'danger' : 'success'} xs`} onClick={() => doAction(row, act)}>
+                          {act === 'approve' ? 'Duyệt' : act === 'cancel' ? 'Hủy' : act}
+                        </button>
                       ))}
-                      {mod.canDelete && (
-                        <button className="btn danger xs" onClick={() => doDelete(row)}>Xóa</button>
+                      {mod.canDelete && rowCanAction && (
+                        <button type="button" className="btn danger xs" onClick={() => doDelete(row)}>Xóa</button>
                       )}
                     </div>
                   </td>
-                )}
-              </tr>
-            ))}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
       <Pager page={page} pageSize={15} total={total} onPage={setPage} />
 
-      {editModal && (
+      {detailRow && (
+        <DetailDrawer
+          title={`Chi tiết — ${mod.title}`}
+          subtitle={`Mã bản ghi: ${getRowKey(activeDetail) || '—'}`}
+          badge={activeDetailStatus ? <StatusBadge value={activeDetailStatus} /> : null}
+          onClose={() => { setDetailRow(null); setDetailData(null) }}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => window.print()}>
+                <Icon name="printer" size={14} /> In phiếu
+              </button>
+              {isEditableDoc(activeDetail, mod) && (
+                <button type="button" className="btn ghost" onClick={() => openEditForRow(activeDetail)}>
+                  Sửa
+                </button>
+              )}
+              {(!activeDetailStatus || activeDetailStatus === 'PENDING' || activeDetailStatus === 'DRAFT') && mod.actions.map(act => (
+                <button
+                  key={act}
+                  type="button"
+                  disabled={detailBusy}
+                  className={`btn ${act === 'cancel' ? 'danger' : 'success'}`}
+                  onClick={() => doAction(activeDetail, act)}
+                >
+                  {actionLabel(act)}
+                </button>
+              ))}
+              {mod.canDelete && (!activeDetailStatus || activeDetailStatus === 'PENDING' || activeDetailStatus === 'DRAFT') && (
+                <button type="button" disabled={detailBusy} className="btn danger" onClick={() => doDelete(activeDetail)}>
+                  Xóa
+                </button>
+              )}
+              <button type="button" className="btn gray" onClick={() => { setDetailRow(null); setDetailData(null) }}>Đóng</button>
+            </>
+          }
+        >
+          {activeDetailStatus && (
+            <WorkflowStepper
+              steps={['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
+              currentIdx={activeDetailStatus === 'APPROVE' || activeDetailStatus === 'POSTED' || activeDetailStatus === 'FINISH' ? 3 : activeDetailStatus === 'CANCEL' ? 0 : 1}
+            />
+          )}
+          {detailLoading && <p className="muted">Đang tải chi tiết đầy đủ...</p>}
+          <div className="dl">
+            {detailFields.map(([k, v]) => (
+              <div className="dl-item" key={k}>
+                <span className="k">{formatFieldLabel(k)}</span>
+                <span className="v">{formatScalarValue(k, v)}</span>
+              </div>
+            ))}
+          </div>
+
+          {activeDetailLines.length > 0 && (
+            <>
+              <div className="section-h">Chi tiết dòng hàng ({activeDetailLines.length} dòng)</div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      {Object.keys(activeDetailLines[0]).filter(k => activeDetailLines[0][k] === null || typeof activeDetailLines[0][k] !== 'object').slice(0, 8).map(lk => (
+                        <th key={lk}>{formatFieldLabel(lk)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeDetailLines.map((line, i) => (
+                      <tr key={line.id || i}>
+                        {Object.keys(activeDetailLines[0]).filter(k => activeDetailLines[0][k] === null || typeof activeDetailLines[0][k] !== 'object').slice(0, 8).map(lk => (
+                          <td key={lk}>{formatScalarValue(lk, line[lk])}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {activeDetailSerials.length > 0 && (
+            <>
+              <div className="section-h">Danh sách Serial ({activeDetailSerials.length})</div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã SP</th>
+                      <th>Số Serial</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeDetailSerials.map((s, i) => (
+                      <tr key={s.id || i}>
+                        <td className="mono">{s.partCode || s.productCode || '—'}</td>
+                        <td className="mono"><b>{s.serialNo}</b></td>
+                        <td><StatusBadge value={s.status} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </DetailDrawer>
+      )}
+
+      {editModal && mod.hasLines && (
+        <TransactionalDocModal
+          mod={mod}
+          mode={editModal.mode}
+          initialRow={editModal.row}
+          editKey={editModal.key}
+          onClose={() => setEditModal(null)}
+          onSaved={(text) => { setEditModal(null); flash(true, text); load(page, filters) }}
+        />
+      )}
+
+      {editModal && !mod.hasLines && (
         <GenericEditModal
           mod={mod}
           mode={editModal.mode}
@@ -208,7 +455,446 @@ export default function GenericModulePage() {
           onSaved={(text) => { setEditModal(null); flash(true, text); load(page, filters) }}
         />
       )}
+
+      {showCostCalc && (
+        <CostPriceCalcModal
+          onClose={() => setShowCostCalc(false)}
+          onSaved={(text) => { setShowCostCalc(false); flash(true, text); load(page, filters) }}
+        />
+      )}
     </div>
+  )
+}
+
+function TransactionalDocModal({ mod, mode, initialRow, editKey, onClose, onSaved }) {
+  const [form, setForm] = useState(() => {
+    const obj = {}
+    mod.fields.forEach(f => {
+      const existing = getPropCI(initialRow, f.name)
+      obj[f.name] = existing !== undefined && existing !== null
+        ? String(existing)
+        : (f.defaultVal !== undefined ? String(f.defaultVal) : '')
+    })
+    return obj
+  })
+
+  const mapInitialLines = () => {
+    const rawLines = Array.isArray(initialRow?.lines) ? initialRow.lines : []
+    if (rawLines.length > 0) {
+      return rawLines.map(l => ({
+        productId: l.productId || '',
+        productCode: l.productCode || l.partCode || '',
+        productName: l.productName || l.partName || '',
+        unitCode: l.unitCode || 'cái',
+        qty: l.qty || 1,
+        unitPrice: l.upReturnSup ?? l.upCusReturn ?? l.upOut ?? 0,
+        vat: l.vat ?? l.vatRate ?? 10,
+        lotNo: l.lotNo || '',
+        remark: l.remark || ''
+      }))
+    }
+    return [{ productId: '', productCode: '', productName: '', unitCode: 'cái', qty: 1, unitPrice: 0, vat: 10, lotNo: '', remark: '' }]
+  }
+
+  const [lines, setLines] = useState(mapInitialLines)
+  const [rowPickerIdx, setRowPickerIdx] = useState(null)
+  const [roots, setRoots] = useState([])
+  const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (mode === 'create' && (mod.lineType === 'returnSup' || mod.lineType === 'cusReturn' || mod.lineType === 'inFg' || mod.lineType === 'outFg')) {
+      if (!form.warehouseId) {
+        api.warehouses().then(r => {
+          if (r.items.length > 0) {
+            const w = r.items[0]
+            setForm(prev => prev.warehouseId ? prev : ({ ...prev, warehouseId: String(w.id), invCode: prev.invCode || w.code }))
+          }
+        })
+      }
+    }
+    if (mod.lineType === 'exportCross') {
+      api.exportCrossRoots().then(r => setRoots(r.items || [])).catch(() => {})
+    }
+  }, [mod.lineType])
+
+  const setLine = (idx, patch) => setLines(prev => prev.map((l, i) => i === idx ? { ...l, ...patch } : l))
+
+  const pickProductIntoRow = (idx, p) => {
+    setLine(idx, {
+      productId: p.id,
+      productCode: p.productCode || p.code || '',
+      productName: p.productName || p.name || '',
+      unitCode: p.unitCode || p.uom || 'cái',
+      unitPrice: Number(mod.lineType === 'returnSup' ? (p.upBuy ?? 0) : (p.upSell ?? p.upBuy ?? 0)),
+      vat: Number(p.vatRate ?? 10)
+    })
+  }
+
+  const applyRootExportDoc = (rootCode) => {
+    const root = roots.find(r => r.ifInvOutNo === rootCode)
+    setForm(prev => ({
+      ...prev,
+      ifInvOutNoRoot: rootCode,
+      customerCode: prev.customerCode || root?.customerCode || '',
+      customerName: prev.customerName || root?.customerName || '',
+    }))
+    if (root?.lines?.length) {
+      setLines(root.lines.map(l => ({
+        productId: l.productId,
+        productCode: l.productCode || '',
+        productName: l.productName || '',
+        unitCode: l.unitCode || 'cái',
+        qty: l.qty || 1,
+        unitPrice: l.upOut ?? 0,
+        vat: l.vatRate ?? 10,
+        lotNo: l.lotNo || '',
+        remark: l.remark || ''
+      })))
+    }
+  }
+
+  const submit = async (e) => {
+    e.preventDefault(); setErr('')
+    const validLines = lines.filter(l => Number(l.productId) > 0 && Number(l.qty) > 0)
+    if (validLines.length === 0) return setErr('Vui lòng chọn ít nhất 1 dòng hàng hóa có số lượng > 0.')
+
+    setSaving(true)
+    try {
+      const payload = {}
+      mod.fields.forEach(f => {
+        const raw = form[f.name]
+        if (f.type === 'number') {
+          if (raw !== '' && raw !== undefined) payload[f.name] = Number(raw)
+        } else if (raw !== '' || f.required) {
+          payload[f.name] = raw ?? ''
+        }
+      })
+
+      if (mod.lineType === 'returnSup') {
+        payload.lines = validLines.map(l => ({
+          productId: Number(l.productId),
+          qty: Number(l.qty),
+          upReturnSup: Number(l.unitPrice) || 0,
+          unitCode: l.unitCode || 'cái',
+          lotNo: l.lotNo || undefined,
+          remark: l.remark || undefined
+        }))
+      } else if (mod.lineType === 'cusReturn') {
+        payload.lines = validLines.map(l => ({
+          productId: Number(l.productId),
+          qty: Number(l.qty),
+          upCusReturn: Number(l.unitPrice) || 0,
+          vat: Number(l.vat) || 0,
+          unitCode: l.unitCode || 'cái',
+          lotNo: l.lotNo || undefined,
+          remark: l.remark || undefined
+        }))
+      } else if (mod.lineType === 'inFg') {
+        payload.lines = validLines.map(l => ({
+          productId: Number(l.productId),
+          partCode: l.productCode,
+          partName: l.productName,
+          qty: Number(l.qty)
+        }))
+      } else if (mod.lineType === 'outFg') {
+        payload.lines = validLines.map(l => ({
+          productId: Number(l.productId),
+          partCode: l.productCode,
+          partName: l.productName,
+          qty: Number(l.qty),
+          remark: l.remark || undefined
+        }))
+      } else if (mod.lineType === 'exportCross') {
+        payload.lines = validLines.map(l => ({
+          productId: Number(l.productId),
+          qty: Number(l.qty),
+          upOut: Number(l.unitPrice) || 0,
+          vatRate: Number(l.vat) || 10,
+          unitCode: l.unitCode || 'cái',
+          remark: l.remark || undefined
+        }))
+      }
+
+      if (mode === 'create') {
+        await api.create(mod.createPath || mod.path, payload)
+        onSaved(`Đã tạo mới ${mod.title} thành công!`)
+      } else {
+        await api.update(mod.updatePath || mod.path, editKey, payload)
+        onSaved(`Đã cập nhật ${mod.title} (${editKey}) thành công!`)
+      }
+    } catch (ex) { setErr(ex.message) }
+    finally { setSaving(false) }
+  }
+
+  return (
+    <Modal
+      title={`${mode === 'create' ? 'Tạo mới' : 'Cập nhật'} — ${mod.title}`}
+      size="xl"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
+          <button type="submit" form="trans-doc-form" className="btn" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu chứng từ'}
+          </button>
+        </>
+      }
+    >
+      <form id="trans-doc-form" onSubmit={submit}>
+        {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+
+        <div className="form-grid">
+          {mod.fields.map(f => {
+            if (mod.lineType === 'exportCross' && f.name === 'ifInvOutNoRoot') {
+              return (
+                <div key={f.name}>
+                  <label>{f.label} <span style={{ color: 'var(--danger)' }}>*</span></label>
+                  <select
+                    value={form.ifInvOutNoRoot || ''}
+                    required
+                    disabled={mode === 'edit'}
+                    onChange={e => applyRootExportDoc(e.target.value)}
+                  >
+                    <option value="">-- Chọn phiếu xuất đã duyệt --</option>
+                    {roots.map(r => (
+                      <option key={r.id} value={r.ifInvOutNo}>
+                        {r.ifInvOutNo} · {r.customerCode} ({fmtNum(r.totalQty)} SP)
+                      </option>
+                    ))}
+                    {form.ifInvOutNoRoot && !roots.some(r => r.ifInvOutNo === form.ifInvOutNoRoot) && (
+                      <option value={form.ifInvOutNoRoot}>{form.ifInvOutNoRoot}</option>
+                    )}
+                  </select>
+                </div>
+              )
+            }
+            const ptype = detectPickerType(f.name)
+            if (ptype) {
+              return (
+                <PickerField
+                  key={f.name}
+                  label={f.label}
+                  type={ptype}
+                  required={f.required}
+                  value={form[f.name]}
+                  onChange={v => setForm(prev => ({ ...prev, [f.name]: v }))}
+                  onPickRow={row => {
+                    if (ptype === 'customer') {
+                      setForm(prev => ({
+                        ...prev,
+                        customerCode: row.customerCode,
+                        customerName: row.customerName || row.customerCode
+                      }))
+                    } else if (ptype === 'warehouse') {
+                      setForm(prev => ({
+                        ...prev,
+                        warehouseId: String(row.id),
+                        invCode: prev.invCode !== undefined ? row.code : prev.invCode
+                      }))
+                    }
+                  }}
+                />
+              )
+            }
+            return (
+              <div key={f.name}>
+                <label>{f.label}{f.required && <span style={{ color: 'var(--danger)' }}> *</span>}</label>
+                <input
+                  type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
+                  step={f.type === 'number' ? 'any' : undefined}
+                  required={f.required}
+                  value={form[f.name] ?? ''}
+                  onChange={e => setForm(prev => ({ ...prev, [f.name]: e.target.value }))}
+                />
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="section-h">
+          <span>Chi tiết Hàng hóa ({lines.length} dòng)</span>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => setLines([...lines, { productId: '', productCode: '', productName: '', unitCode: 'cái', qty: 1, unitPrice: 0, vat: 10, lotNo: '', remark: '' }])}
+          >
+            + Thêm dòng
+          </button>
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: 32 }}>#</th>
+                <th style={{ minWidth: 230 }}>Hàng hóa *</th>
+                <th style={{ width: 70 }}>ĐVT</th>
+                <th style={{ width: 90 }}>Số lượng *</th>
+                {mod.lineType !== 'inFg' && mod.lineType !== 'outFg' && <th style={{ width: 120 }}>Đơn giá</th>}
+                <th style={{ width: 140 }}>Ghi chú dòng</th>
+                <th style={{ width: 42 }}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l, idx) => (
+                <tr key={idx}>
+                  <td className="center">{idx + 1}</td>
+                  <td>
+                    <div className="picker-box">
+                      <input
+                        readOnly
+                        value={l.productCode ? `${l.productCode} — ${l.productName}` : ''}
+                        placeholder="Chọn hàng hóa..."
+                      />
+                      <button type="button" className="btn ghost xs" onClick={() => setRowPickerIdx(idx)}>Chọn</button>
+                    </div>
+                  </td>
+                  <td><input value={l.unitCode} onChange={e => setLine(idx, { unitCode: e.target.value })} /></td>
+                  <td><input type="number" min="1" value={l.qty} onChange={e => setLine(idx, { qty: e.target.value })} /></td>
+                  {mod.lineType !== 'inFg' && mod.lineType !== 'outFg' && (
+                    <td><input type="number" min="0" value={l.unitPrice} onChange={e => setLine(idx, { unitPrice: e.target.value })} /></td>
+                  )}
+                  <td><input value={l.remark} onChange={e => setLine(idx, { remark: e.target.value })} placeholder="Ghi chú..." /></td>
+                  <td className="center">
+                    {lines.length > 1 && (
+                      <button type="button" className="btn danger xs" onClick={() => setLines(lines.filter((_, i) => i !== idx))}>×</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </form>
+
+      {rowPickerIdx !== null && (
+        <PopupPickerModal
+          type="product"
+          onClose={() => setRowPickerIdx(null)}
+          onSelect={(p) => pickProductIntoRow(rowPickerIdx, p)}
+        />
+      )}
+    </Modal>
+  )
+}
+
+function CostPriceCalcModal({ onClose, onSaved }) {
+  const firstDay = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10)
+  const [filter, setFilter] = useState({
+    EffectDTimeFrom: firstDay,
+    EffectDTimeTo: todayIso(),
+    WarehouseId: '',
+    ProductCode: ''
+  })
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
+
+  const runCalc = async () => {
+    setLoading(true); setErr('')
+    try {
+      const res = await api.costPriceCalc(filter)
+      setRows(res.items || [])
+    } catch (e) { setErr(e.message) }
+    finally { setLoading(false) }
+  }
+
+  useEffect(() => { runCalc() }, [])
+
+  const saveCalc = async () => {
+    if (rows.length === 0) return setErr('Không có dòng giá vốn nào để lưu.')
+    setSaving(true); setErr('')
+    try {
+      await api.costPriceCalcSave({
+        effectDTimeUtc: filter.EffectDTimeTo || todayIso(),
+        items: rows.map(r => ({
+          warehouseId: r.warehouseId,
+          invCode: r.invCode,
+          productId: r.productId,
+          upInv: r.upInv,
+          remark: `Tính giá vốn bình quân kỳ ${filter.EffectDTimeFrom} - ${filter.EffectDTimeTo}`
+        }))
+      })
+      onSaved(`Đã lưu bảng tính giá vốn bình quân (${rows.length} mặt hàng) thành công!`)
+    } catch (e) { setErr(e.message) }
+    finally { setSaving(false) }
+  }
+
+  return (
+    <Modal
+      title="Tính giá vốn bình quân gia quyền theo kỳ"
+      size="xl"
+      onClose={onClose}
+      footer={
+        <>
+          <span className="muted" style={{ marginRight: 'auto' }}>Số mặt hàng đã tính: <b>{rows.length}</b></span>
+          <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
+          <button type="button" className="btn" disabled={saving || rows.length === 0} onClick={saveCalc}>
+            {saving ? 'Đang lưu...' : 'Lưu bảng giá vốn kỳ'}
+          </button>
+        </>
+      }
+    >
+      <Flash msg={err ? { ok: false, text: err } : null} onClose={() => setErr('')} />
+      <div className="filter-bar">
+        <div className="f-item">
+          <label>Từ ngày</label>
+          <input type="date" value={filter.EffectDTimeFrom} onChange={e => setFilter({ ...filter, EffectDTimeFrom: e.target.value })} />
+        </div>
+        <div className="f-item">
+          <label>Đến ngày</label>
+          <input type="date" value={filter.EffectDTimeTo} onChange={e => setFilter({ ...filter, EffectDTimeTo: e.target.value })} />
+        </div>
+        <div className="f-item">
+          <PickerField label="Kho (tùy chọn)" type="warehouse" value={filter.WarehouseId}
+            onChange={v => setFilter({ ...filter, WarehouseId: v })} />
+        </div>
+        <div className="f-item">
+          <PickerField label="Mã hàng (tùy chọn)" type="product" value={filter.ProductCode}
+            onChange={v => setFilter({ ...filter, ProductCode: v })} />
+        </div>
+        <button type="button" className="btn sm" disabled={loading} onClick={runCalc}>
+          {loading ? 'Đang tính...' : 'Chạy tính giá vốn'}
+        </button>
+      </div>
+
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kho</th>
+              <th>Mã hàng</th>
+              <th>Tên hàng hóa</th>
+              <th className="right">SL Đầu kỳ</th>
+              <th className="right">Đơn giá ĐK</th>
+              <th className="right">SL Nhập kỳ</th>
+              <th className="right">Giá trị nhập</th>
+              <th className="right">Giá vốn BQ mới</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && <SkeletonRows cols={8} rows={4} />}
+            {!loading && rows.length === 0 && (
+              <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Không có phát sinh tồn/nhập trong kỳ đã chọn.</td></tr>
+            )}
+            {!loading && rows.map((r, i) => (
+              <tr key={i}>
+                <td><b>{r.invCode}</b> · {r.warehouseName}</td>
+                <td className="mono"><b>{r.productCode}</b></td>
+                <td>{r.productName}</td>
+                <td className="right tnum">{fmtNum(r.totalQtyDK)}</td>
+                <td className="right tnum">{fmtMoney(r.upInvDK)}</td>
+                <td className="right tnum">{fmtNum(r.totalQtyTK)}</td>
+                <td className="right tnum">{fmtMoney(r.totalValTK)}</td>
+                <td className="right tnum"><b style={{ color: 'var(--brand)' }}>{fmtMoney(r.upInv)}</b></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Modal>
   )
 }
 
@@ -219,6 +905,8 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
       const existing = getPropCI(initialRow, f.name)
       if (f.type === 'checkbox') {
         obj[f.name] = existing !== undefined && existing !== null ? Boolean(existing) : Boolean(f.defaultVal)
+      } else if (f.type === 'date' && existing) {
+        obj[f.name] = String(existing).slice(0, 10)
       } else {
         obj[f.name] = existing !== undefined && existing !== null ? String(existing) : (f.defaultVal !== undefined ? String(f.defaultVal) : '')
       }
@@ -242,12 +930,24 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
           if (raw !== '' || f.required) payload[f.name] = raw ?? ''
         }
       })
+
+      if (mod.id === 'cost-price-hist') {
+        if (mode === 'create') {
+          await api.costPriceAddMulti([payload])
+          onSaved(`Đã thêm mới ${mod.title} thành công!`)
+        } else {
+          await api.costPriceUpdMulti([{ id: Number(editKey), upInv: Number(payload.upInv) || 0, remark: payload.remark }])
+          onSaved(`Đã cập nhật ${mod.title} (${editKey}) thành công!`)
+        }
+        return
+      }
+
       if (mode === 'create') {
         await api.create(mod.createPath || mod.path, payload)
-        onSaved(`Đã thêm mới ${mod.code} thành công!`)
+        onSaved(`Đã thêm mới ${mod.title} thành công!`)
       } else {
         await api.update(mod.updatePath || mod.path, editKey, payload)
-        onSaved(`Đã cập nhật ${mod.code} (${editKey}) thành công!`)
+        onSaved(`Đã cập nhật ${mod.title} (${editKey}) thành công!`)
       }
     } catch (ex) { setErr(ex.message) }
     finally { setSaving(false) }
@@ -255,7 +955,7 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
 
   return (
     <Modal
-      title={`${mode === 'create' ? 'Thêm mới' : 'Cập nhật'} — ${mod.title} (${mod.code})`}
+      title={`${mode === 'create' ? 'Thêm mới' : 'Cập nhật'} — ${mod.title}`}
       size="wide"
       onClose={onClose}
       footer={
@@ -296,6 +996,11 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
                   required={f.required}
                   value={form[f.name]}
                   onChange={v => setForm(prev => ({ ...prev, [f.name]: v }))}
+                  onPickRow={row => {
+                    if (mod.id === 'cost-price-hist' && ptype === 'product') {
+                      setForm(prev => ({ ...prev, productId: String(row.id), productCode: row.productCode || '' }))
+                    }
+                  }}
                 />
               )
             }

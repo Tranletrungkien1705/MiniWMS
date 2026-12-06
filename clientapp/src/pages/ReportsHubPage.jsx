@@ -1,13 +1,10 @@
 /**
- * ReportsHubPage.jsx — Trung tâm 25 Báo cáo Quản trị Kho (SkyCIC WMS Pro).
- * Port 1:1 toàn bộ hệ thống báo cáo Rpt_* (bao gồm 9 báo cáo cốt lõi: Rpt_Inv_InventoryBalance,
- * Rpt_Inv_InventoryBalance_Extend, Rpt_Inv_InventoryBalance_Minimum, Rpt_Inv_InventoryBalance_StorageTime,
- * Rpt_Inventory_In_Out_Inv, Rpt_InventoryInDtl, Rpt_InvF_InventoryOutDtl, Rpt_InvF_WarehouseCard, Rpt_MapDeliveryOrder_ByInvFIOut).
+ * ReportsHubPage.jsx — Trung tâm 25 Báo cáo Quản trị Kho.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { api, exportRowsToCsv, extractList, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
-import { Flash, PickerField } from '../components/UiKit'
+import { DetailDrawer, Flash, PickerField, formatFieldLabel } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 
 function detectRptPicker(name = '') {
@@ -28,6 +25,7 @@ export default function ReportsHubPage() {
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [selectedRow, setSelectedRow] = useState(null)
 
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -106,9 +104,9 @@ export default function ReportsHubPage() {
           <div className="card">
             <div className="card-header">
               <div>
-                <h1 className="card-title">{active.title} <span className="pill">port 1:1 {active.code}.cshtml — {active.code}</span></h1>
+                <h1 className="card-title">{active.title} <span className="pill">{active.category || active.code}</span></h1>
                 <div className="muted" style={{ marginTop: 4 }}>
-                  Nguồn dữ liệu thời gian thực · Tổng số dòng kết quả: <b>{fmtNum(rows.length)}</b>
+                  Mã báo cáo: <span className="mono">{active.code}</span> · Dữ liệu thời gian thực · Tổng số dòng kết quả: <b>{fmtNum(rows.length)}</b>
                 </div>
               </div>
               <div className="row no-print">
@@ -161,7 +159,7 @@ export default function ReportsHubPage() {
                     <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 24 }}>Không có dữ liệu phù hợp bộ lọc.</td></tr>
                   )}
                   {!loading && rows.map((row, i) => (
-                    <tr key={i}>
+                    <tr key={i} className="clickable" onClick={() => setSelectedRow(row)}>
                       {cols.map(c => {
                         const v = row[c]
                         return <td key={c}>{v === null || v === undefined ? '—' : String(v)}</td>
@@ -174,6 +172,32 @@ export default function ReportsHubPage() {
           </div>
         )}
       </div>
+
+      {selectedRow && (
+        <DetailDrawer
+          title={`Chi tiết dòng báo cáo — ${active?.title || ''}`}
+          subtitle={active ? `Mã báo cáo: ${active.code}` : ''}
+          size="narrow"
+          onClose={() => setSelectedRow(null)}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => window.print()}>
+                <Icon name="printer" size={14} /> In báo cáo
+              </button>
+              <button type="button" className="btn gray" onClick={() => setSelectedRow(null)}>Đóng</button>
+            </>
+          }
+        >
+          <div className="dl">
+            {Object.entries(selectedRow).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
+              <div className="dl-item" key={k}>
+                <span className="k">{formatFieldLabel(k)}</span>
+                <span className="v">{v === null || v === undefined || v === '' ? '—' : String(v)}</span>
+              </div>
+            ))}
+          </div>
+        </DetailDrawer>
+      )}
     </div>
   )
 }

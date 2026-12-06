@@ -1,10 +1,9 @@
 /**
- * MediaLibraryPage.jsx — Thư viện Tệp, Hình ảnh & Chứng từ Kho (SkyCIC WMS Pro).
- * Port 1:1 connector.aspx, standalone.aspx, popup.aspx, popups.aspx — CKFinder.
+ * MediaLibraryPage.jsx — Thư viện Tệp, Hình ảnh & Chứng từ Kho.
  */
 import React, { useEffect, useState } from 'react'
 import { api, fmtDateTime } from '../api'
-import { Flash, Modal, Pager } from '../components/UiKit'
+import { DetailDrawer, Flash, Modal, Pager } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 
 /**
@@ -20,7 +19,7 @@ function fmtSize(bytes) {
 }
 
 /**
- * Modal chọn 1 hoặc nhiều tệp chứng từ từ Thư viện Tài liệu (tương đương popup.aspx & popups.aspx).
+ * Modal chọn 1 hoặc nhiều tệp chứng từ từ Thư viện Tài liệu.
  * @param {{ open: boolean, multi?: boolean, defaultFolder?: string, onClose: ()=>void, onSelect: (files: any[])=>void }} props
  * @returns {JSX.Element|null}
  */
@@ -62,7 +61,7 @@ export function MediaPickerModal({ open, multi = false, defaultFolder = 'ALL', o
 
   return (
     <Modal
-      title={`Chọn Tài liệu / Ảnh Kho (${multi ? 'Chọn nhiều' : 'Chọn 1'}) — port 1:1 popup.aspx & popups.aspx`}
+      title={`Chọn Tài liệu / Ảnh Kho (${multi ? 'Chọn nhiều' : 'Chọn 1'})`}
       size="wide"
       top
       onClose={onClose}
@@ -135,7 +134,7 @@ export function MediaPickerModal({ open, multi = false, defaultFolder = 'ALL', o
 }
 
 /**
- * Trang quản lý Thư viện Tệp, Hình ảnh & Chứng từ Kho (Standalone CKFinder 1:1).
+ * Trang quản lý Thư viện Tệp, Hình ảnh & Chứng từ Kho.
  * @returns {JSX.Element}
  */
 export default function MediaLibraryPage() {
@@ -180,13 +179,12 @@ export default function MediaLibraryPage() {
 
   return (
     <div>
-      {/* port 1:1 connector.aspx & standalone.aspx & popup.aspx & popups.aspx — CKFinder */}
       <div className="card">
         <div className="card-header">
           <div>
-            <h1 className="card-title">Thư viện Chứng từ &amp; Tài liệu Kho <span className="pill">port 1:1 standalone.aspx / connector.aspx — CKFinder</span></h1>
+            <h1 className="card-title">Thư viện Chứng từ &amp; Tài liệu Kho</h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Lưu trữ biên bản giao nhận, CO/CQ phụ tùng, ảnh kiểm hàng &amp; hợp đồng NCC tập trung
+              Lưu trữ biên bản giao nhận, chứng nhận chất lượng phụ tùng, ảnh kiểm hàng &amp; hợp đồng NCC tập trung
             </div>
           </div>
           <div className="row">
@@ -258,7 +256,7 @@ export default function MediaLibraryPage() {
                     <tr><td colSpan={6} className="center muted" style={{ padding: 24 }}>Chưa có tài liệu nào trong thư mục này.</td></tr>
                   )}
                   {!loading && rows.map(r => (
-                    <tr key={r.id}>
+                    <tr key={r.id} className="clickable" onClick={() => setPreview(r)}>
                       <td>
                         <b>{r.fileName}</b>
                         <div className="muted" style={{ fontSize: 11.5 }}>{r.remark || r.contentType}</div>
@@ -267,11 +265,11 @@ export default function MediaLibraryPage() {
                       <td className="mono">{r.refEntity ? `${r.refEntity}: ` : ''}{r.refCode || '—'}</td>
                       <td className="right tnum">{fmtSize(r.sizeBytes)}</td>
                       <td>{fmtDateTime(r.createdAt)}</td>
-                      <td>
+                      <td onClick={e => e.stopPropagation()}>
                         <div className="row" style={{ gap: 4 }}>
-                          <button className="btn ghost xs" onClick={() => setPreview(r)}>Xem</button>
+                          <button type="button" className="btn ghost xs" onClick={() => setPreview(r)}>Xem</button>
                           <a className="btn ghost xs" href={r.urlPath} target="_blank" rel="noreferrer">Tải</a>
-                          <button className="btn danger xs" onClick={() => remove(r)}>Xóa</button>
+                          <button type="button" className="btn danger xs" onClick={() => remove(r)}>Xóa</button>
                         </div>
                       </td>
                     </tr>
@@ -297,8 +295,19 @@ export default function MediaLibraryPage() {
       )}
 
       {preview && (
-        <Modal title={`Xem trước — ${preview.fileName}`} size="wide" onClose={() => setPreview(null)}
-          footer={<a className="btn sm" href={preview.urlPath} target="_blank" rel="noreferrer">Mở tệp trong tab mới</a>}>
+        <DetailDrawer
+          title={`Xem trước tài liệu — ${preview.fileName}`}
+          subtitle={preview.folder}
+          size="narrow"
+          onClose={() => setPreview(null)}
+          footer={
+            <>
+              <a className="btn sm" href={preview.urlPath} target="_blank" rel="noreferrer">Mở tệp trong tab mới</a>
+              <button type="button" className="btn danger sm" onClick={() => { const p = preview; setPreview(null); remove(p) }}>Xóa tệp</button>
+              <button type="button" className="btn gray sm" onClick={() => setPreview(null)}>Đóng</button>
+            </>
+          }
+        >
           <div className="dl">
             <div className="dl-item"><span className="k">Thư mục</span><span className="v">{preview.folder}</span></div>
             <div className="dl-item"><span className="k">Định dạng</span><span className="v mono">{preview.contentType}</span></div>
@@ -312,7 +321,7 @@ export default function MediaLibraryPage() {
               <a href={preview.urlPath} target="_blank" rel="noreferrer" className="btn">Tải xuống tài liệu</a>
             )}
           </div>
-        </Modal>
+        </DetailDrawer>
       )}
 
       <MediaPickerModal

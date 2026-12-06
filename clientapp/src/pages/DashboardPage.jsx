@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, fmtMoney, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
-import { Flash } from '../components/UiKit'
+import { DetailDrawer, Flash, formatFieldLabel } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 
 /**
@@ -22,6 +22,7 @@ export default function DashboardPage() {
   const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
+  const [selectedLowStock, setSelectedLowStock] = useState(null)
 
   const load = async () => {
     setLoading(true); setErr('')
@@ -191,7 +192,7 @@ export default function DashboardPage() {
                 <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Tất cả mặt hàng đều đạt định mức an toàn.</td></tr>
               )}
               {lowStockRows.slice(0, 10).map((b, i) => (
-                <tr key={i} style={{ background: '#fff5f5' }}>
+                <tr key={i} className="clickable" onClick={() => setSelectedLowStock(b)} style={{ background: '#fff5f5' }}>
                   <td>{b.warehouse}</td>
                   <td className="mono"><b>{b.productCode}</b></td>
                   <td>{b.productName} <span className="badge danger">Dưới định mức</span></td>
@@ -205,6 +206,32 @@ export default function DashboardPage() {
           </table>
         </div>
       </div>
+
+      {selectedLowStock && (
+        <DetailDrawer
+          title={`Cảnh báo Tồn kho — ${selectedLowStock.productCode}`}
+          subtitle={`${selectedLowStock.productName} · ${selectedLowStock.warehouse}`}
+          badge={<span className="badge danger">Dưới định mức</span>}
+          size="narrow"
+          onClose={() => setSelectedLowStock(null)}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => { setSelectedLowStock(null); nav('/stock') }}>Mở Tồn kho &amp; Thẻ kho</button>
+              <button type="button" className="btn" onClick={() => { setSelectedLowStock(null); nav('/inv-in') }}>+ Lập Phiếu Nhập bổ sung</button>
+              <button type="button" className="btn gray" onClick={() => setSelectedLowStock(null)}>Đóng</button>
+            </>
+          }
+        >
+          <div className="dl">
+            {Object.entries(selectedLowStock).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
+              <div className="dl-item" key={k}>
+                <span className="k">{formatFieldLabel(k)}</span>
+                <span className="v">{typeof v === 'boolean' ? (v ? 'Có' : 'Không') : (v ?? '—')}</span>
+              </div>
+            ))}
+          </div>
+        </DetailDrawer>
+      )}
     </div>
   )
 }

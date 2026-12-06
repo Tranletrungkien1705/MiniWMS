@@ -14,16 +14,16 @@ export function Flash({ msg, onClose }) {
 export function StatusBadge({ value }) {
   const v = String(value ?? '').toUpperCase()
   const map = {
-    PENDING: ['warning', 'Chờ duyệt (PENDING)'],
-    APPROVE: ['success', 'Đã duyệt (APPROVE)'],
-    FINISH: ['primary', 'Hoàn tất (FINISH)'],
-    CANCEL: ['dark', 'Đã hủy (CANCEL)'],
-    ERROR: ['danger', 'Lỗi (ERROR)'],
-    DRAFT: ['warning', 'Nháp (PENDING)'],
+    PENDING: ['warning', 'Chờ duyệt'],
+    APPROVE: ['success', 'Đã duyệt'],
+    FINISH: ['primary', 'Hoàn tất'],
+    CANCEL: ['dark', 'Đã hủy'],
+    ERROR: ['danger', 'Lỗi'],
+    DRAFT: ['warning', 'Nháp'],
     POSTED: ['success', 'Đã ghi sổ'],
     CANCELLED: ['dark', 'Đã hủy'],
-    '1': ['success', 'Hoạt động (1)'],
-    '0': ['danger', 'Ngưng (0)'],
+    '1': ['success', 'Hoạt động'],
+    '0': ['danger', 'Ngưng'],
     TRUE: ['success', 'Hoạt động'],
     FALSE: ['danger', 'Ngưng'],
   }
@@ -32,18 +32,143 @@ export function StatusBadge({ value }) {
 }
 
 export function Modal({ title, onClose, size = '', top = false, footer, children }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
     <div className={`modal-bg ${top ? 'top' : ''}`} onClick={onClose}>
-      <div className={`modal ${size}`} onClick={e => e.stopPropagation()}>
+      <div className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+          <button type="button" className="btn gray sm" aria-label="Đóng hộp thoại" onClick={onClose}>Đóng</button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
     </div>
   )
+}
+
+export function DetailDrawer({ open = true, title, subtitle, badge, size = '', onClose, footer, children }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+  return (
+    <div className="drawer-bg" onClick={onClose}>
+      <aside className={`drawer ${size}`} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
+        <div className="drawer-head">
+          <div>
+            <h2>{title}</h2>
+            {(subtitle || badge) && (
+              <div className="drawer-sub">
+                {badge}
+                {subtitle && <span>{subtitle}</span>}
+              </div>
+            )}
+          </div>
+          <button type="button" className="btn gray sm" aria-label="Đóng ngăn chi tiết" onClick={onClose}>Đóng</button>
+        </div>
+        <div className="drawer-body">{children}</div>
+        {footer && <div className="drawer-foot">{footer}</div>}
+      </aside>
+    </div>
+  )
+}
+
+const FIELD_LABEL_MAP = {
+  id: 'ID',
+  code: 'Mã',
+  name: 'Tên',
+  ifInvReturnSupNo: 'Số phiếu trả NCC',
+  ifInvCusReturnNo: 'Số phiếu KH trả',
+  ifInvInFgNo: 'Số phiếu nhập TP',
+  ifInvOutFgNo: 'Số phiếu xuất TP',
+  ifInvOutNo: 'Số phiếu xuất',
+  ifInvOutNoRoot: 'Phiếu xuất gốc',
+  ifInvInNo: 'Số phiếu nhập gốc',
+  warehouseId: 'Kho ID',
+  invCode: 'Mã kho',
+  invCodeIn: 'Kho nhận',
+  invNameIn: 'Tên kho nhận',
+  invCodeOut: 'Kho xuất',
+  invNameOut: 'Tên kho xuất',
+  invCodeReceive: 'Kho nhận',
+  fromWarehouseId: 'Kho xuất ID',
+  fromWarehouseName: 'Tên kho xuất',
+  toWarehouseId: 'Kho nhận ID',
+  toWarehouseName: 'Tên kho nhận',
+  customerCode: 'Mã đối tác',
+  customerName: 'Tên đối tác',
+  agentCode: 'Mã đại lý',
+  dlCode: 'Mã đại lý',
+  mst: 'Mã số thuế',
+  invInType: 'Loại nhập',
+  invOutType: 'Loại xuất',
+  formInType: 'Hình thức nhập',
+  formOutType: 'Hình thức xuất',
+  pmType: 'Phương thức',
+  plateNo: 'Biển số xe',
+  moocNo: 'Số mooc',
+  driverName: 'Tài xế',
+  driverPhoneNo: 'SĐT tài xế',
+  productId: 'SP ID',
+  productCode: 'Mã hàng hóa',
+  productCodeUser: 'Mã hàng hiển thị',
+  productName: 'Tên hàng hóa',
+  partCode: 'Mã phụ tùng / SP',
+  partName: 'Tên phụ tùng / SP',
+  unitCode: 'ĐVT',
+  qty: 'Số lượng',
+  totalQty: 'Tổng SL',
+  upInv: 'Đơn giá vốn',
+  upIn: 'Đơn giá nhập',
+  upOut: 'Đơn giá xuất',
+  upReturnSup: 'Đơn giá trả NCC',
+  upCusReturn: 'Đơn giá KH trả',
+  totalValReturnSup: 'Tổng tiền trả NCC',
+  totalValReturnSupDesc: 'Chiết khấu',
+  totalValReturnSupAfterDesc: 'Thành tiền sau CK',
+  totalValCusReturn: 'Tổng tiền hàng trả',
+  totalValCusReturnDesc: 'Chiết khấu',
+  totalValCusReturnAfterDesc: 'Thành tiền sau VAT',
+  totalValBeforeVat: 'Tổng trước VAT',
+  totalValAfterVat: 'Tổng sau VAT',
+  totalValVat: 'Thuế VAT',
+  effectDTimeUTC: 'Ngày hiệu lực',
+  flagIsCurrent: 'Giá hiện hành',
+  status: 'Trạng thái',
+  ifReturnSupStatus: 'Trạng thái',
+  ifInvCusReturnStatus: 'Trạng thái',
+  flagActive: 'Hoạt động',
+  orderNo: 'Số đơn hàng',
+  refNo: 'Số tham chiếu',
+  invoiceNo: 'Số hóa đơn',
+  postedDocCode: 'Chứng từ ghi sổ',
+  remark: 'Ghi chú',
+  lineCount: 'Số dòng',
+  createdAt: 'Ngày tạo',
+  createdBy: 'Người tạo',
+  approvedAt: 'Ngày duyệt',
+  approvedBy: 'Người duyệt',
+  updatedAt: 'Ngày cập nhật',
+  updatedBy: 'Người cập nhật',
+}
+
+export function formatFieldLabel(key = '') {
+  if (FIELD_LABEL_MAP[key]) return FIELD_LABEL_MAP[key]
+  const low = key.toLowerCase()
+  for (const [k, v] of Object.entries(FIELD_LABEL_MAP)) {
+    if (k.toLowerCase() === low) return v
+  }
+  return key
 }
 
 export function Pager({ page, pageSize, total, onPage }) {
@@ -61,7 +186,7 @@ export function Pager({ page, pageSize, total, onPage }) {
 
 export const PICKER_CONFIGS = {
   warehouse: {
-    title: 'Chọn Kho (Warehouses)',
+    title: 'Chọn Kho hàng',
     fetch: lookups.warehouses,
     keyField: 'id',
     codeField: 'code',
@@ -75,7 +200,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   mstInventory: {
-    title: 'Chọn Kho chi tiết (Mst_Inventory)',
+    title: 'Chọn Kho chi tiết',
     fetch: lookups.mstInventories,
     keyField: 'invCode',
     labelField: 'invName',
@@ -88,7 +213,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   product: {
-    title: 'Chọn Hàng hóa / Phụ tùng (Mst_Product)',
+    title: 'Chọn Hàng hóa / Phụ tùng',
     fetch: lookups.products,
     keyField: 'productCode',
     labelField: 'productName',
@@ -116,7 +241,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   customer: {
-    title: 'Chọn Đối tác / Khách hàng / NCC (Mst_Customer)',
+    title: 'Chọn Đối tác / Khách hàng / NCC',
     fetch: lookups.customers,
     keyField: 'customerCode',
     labelField: 'customerName',
@@ -130,7 +255,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   invInType: {
-    title: 'Chọn Loại nhập kho (Mst_InvInType)',
+    title: 'Chọn Loại nhập kho',
     fetch: lookups.invInTypes,
     keyField: 'invInType',
     labelField: 'invInTypeName',
@@ -141,7 +266,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   invOutType: {
-    title: 'Chọn Loại xuất kho (Mst_InvOutType)',
+    title: 'Chọn Loại xuất kho',
     fetch: lookups.invOutTypes,
     keyField: 'invOutType',
     labelField: 'invOutTypeName',
@@ -152,7 +277,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   invType: {
-    title: 'Chọn Loại kho (Mst_InventoryType)',
+    title: 'Chọn Loại kho',
     fetch: lookups.invTypes,
     keyField: 'invType',
     labelField: 'invTypeName',
@@ -162,7 +287,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   invLevelType: {
-    title: 'Chọn Cấp kho (Mst_InventoryLevelType)',
+    title: 'Chọn Cấp kho',
     fetch: lookups.invLevelTypes,
     keyField: 'invLevelType',
     labelField: 'invLevelTypeName',
@@ -172,7 +297,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   unit: {
-    title: 'Chọn Đơn vị tính (Mst_Unit)',
+    title: 'Chọn Đơn vị tính',
     fetch: lookups.units,
     keyField: 'unitCode',
     labelField: 'unitName',
@@ -183,7 +308,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   brand: {
-    title: 'Chọn Nhãn hiệu (Mst_Brand)',
+    title: 'Chọn Nhãn hiệu',
     fetch: lookups.brands,
     keyField: 'brandCode',
     labelField: 'brandName',
@@ -194,7 +319,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   productGroup: {
-    title: 'Chọn Nhóm hàng hóa (Mst_ProductGroup)',
+    title: 'Chọn Nhóm hàng hóa',
     fetch: lookups.productGroups,
     keyField: 'productGrpCode',
     labelField: 'productGrpName',
@@ -205,7 +330,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   customerGroup: {
-    title: 'Chọn Nhóm khách hàng (Mst_CustomerGroup)',
+    title: 'Chọn Nhóm khách hàng',
     fetch: lookups.customerGroups,
     keyField: 'customerGrpCode',
     labelField: 'customerGrpName',
@@ -215,7 +340,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   customerSource: {
-    title: 'Chọn Nguồn khách hàng (Mst_CustomerSource)',
+    title: 'Chọn Nguồn khách hàng',
     fetch: lookups.customerSources,
     keyField: 'customerSourceCode',
     labelField: 'customerSourceName',
@@ -225,7 +350,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   province: {
-    title: 'Chọn Tỉnh / Thành phố (Mst_Province)',
+    title: 'Chọn Tỉnh / Thành phố',
     fetch: lookups.provinces,
     keyField: 'provinceCode',
     labelField: 'provinceName',
@@ -235,7 +360,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   district: {
-    title: 'Chọn Quận / Huyện (Mst_District)',
+    title: 'Chọn Quận / Huyện',
     fetch: lookups.districts,
     keyField: 'districtCode',
     labelField: 'districtName',
@@ -246,19 +371,19 @@ export const PICKER_CONFIGS = {
     ]
   },
   sysUser: {
-    title: 'Chọn Người dùng (Sys_User)',
+    title: 'Chọn Người dùng',
     fetch: lookups.sysUsers,
     keyField: 'userCode',
     labelField: 'userName',
     cols: [
-      { k: 'userCode', l: 'UserCode' },
+      { k: 'userCode', l: 'Mã người dùng' },
       { k: 'userName', l: 'Họ tên' },
       { k: 'eMail', l: 'Email' },
       { k: 'position', l: 'Chức vụ' },
     ]
   },
   sysGroup: {
-    title: 'Chọn Nhóm người dùng (Sys_Group)',
+    title: 'Chọn Nhóm người dùng',
     fetch: lookups.sysGroups,
     keyField: 'groupCode',
     labelField: 'groupName',

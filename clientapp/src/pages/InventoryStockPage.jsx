@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, exportRowsToCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
-import { Flash, PickerField } from '../components/UiKit'
+import { DetailDrawer, Flash, PickerField, formatFieldLabel } from '../components/UiKit'
+import { Icon } from '../components/EnterprisePrimitives'
 
 export default function InventoryStockPage() {
+  const nav = useNavigate()
   const [tab, setTab] = useState('balances')
   const [warehouses, setWarehouses] = useState([])
   const [whId, setWhId] = useState('')
@@ -12,6 +15,8 @@ export default function InventoryStockPage() {
   const [cardRes, setCardRes] = useState(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [selectedBalance, setSelectedBalance] = useState(null)
+  const [selectedCardRow, setSelectedCardRow] = useState(null)
 
   useEffect(() => { api.warehouses().then(r => setWarehouses(r.items)) }, [])
 
@@ -50,8 +55,8 @@ export default function InventoryStockPage() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Tồn kho &amp; Lịch sử Thẻ kho</h2>
-          <div className="muted">Tra cứu tồn kho theo kho/mặt hàng, cảnh báo dưới định mức và lịch sử biến động Thẻ kho (Rpt_InvF_WarehouseCard)</div>
+          <h1 className="card-title">Tồn kho &amp; Lịch sử Thẻ kho</h1>
+          <div className="muted">Tra cứu tồn kho theo kho/mặt hàng, cảnh báo dưới định mức và lịch sử biến động Thẻ kho</div>
         </div>
         <div className="row">
           {tab === 'balances' && (
@@ -109,7 +114,7 @@ export default function InventoryStockPage() {
                 {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
                 {!loading && filteredBalances.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Không có dữ liệu tồn kho.</td></tr>}
                 {!loading && filteredBalances.map((b, i) => (
-                  <tr key={i} style={b.low ? { background: '#fff5f5' } : undefined}>
+                  <tr key={i} className="clickable" onClick={() => setSelectedBalance(b)} style={b.low ? { background: '#fff5f5' } : undefined}>
                     <td>{b.warehouse}</td>
                     <td className="mono"><b>{b.productCode}</b></td>
                     <td>
@@ -200,7 +205,7 @@ export default function InventoryStockPage() {
                   const qtyOut = Number(r.ouT_TotalQty ?? r.out_TotalQty ?? r.qtyOut ?? 0) + Number(r.returnsuP_TotalQty ?? 0) + Number(r.auditouT_TotalQty ?? 0)
                   const bal = r.totalQtyInv ?? r.qtyTrans ?? 0
                   return (
-                    <tr key={i}>
+                    <tr key={i} className="clickable" onClick={() => setSelectedCardRow(r)}>
                       <td className="mono"><b>{r.docNo}</b></td>
                       <td>{fmtDateTime(r.apprDTimeUTC || r.dateDoc)}</td>
                       <td><span className="pill">{r.inventoryActionDesc || r.inventoryAction}</span></td>
@@ -215,6 +220,62 @@ export default function InventoryStockPage() {
             </table>
           </div>
         </>
+      )}
+
+      {selectedBalance && (
+        <DetailDrawer
+          title={`Chi tiết Tồn kho — ${selectedBalance.productCode}`}
+          subtitle={`${selectedBalance.productName} · ${selectedBalance.warehouse}`}
+          badge={selectedBalance.low ? <span className="badge danger">Dưới định mức</span> : <span className="badge success">Đạt định mức</span>}
+          size="narrow"
+          onClose={() => setSelectedBalance(null)}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => {
+                setCardFilter(p => ({ ...p, ProductCodeUser: selectedBalance.productCode }))
+                setSelectedBalance(null)
+                setTab('card')
+              }}>Xem Thẻ kho</button>
+              <button type="button" className="btn" onClick={() => nav('/inv-in')}>+ Lập Phiếu Nhập</button>
+              <button type="button" className="btn gray" onClick={() => setSelectedBalance(null)}>Đóng</button>
+            </>
+          }
+        >
+          <div className="dl">
+            {Object.entries(selectedBalance).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
+              <div className="dl-item" key={k}>
+                <span className="k">{formatFieldLabel(k)}</span>
+                <span className="v">{typeof v === 'boolean' ? (v ? 'Có' : 'Không') : (v ?? '—')}</span>
+              </div>
+            ))}
+          </div>
+        </DetailDrawer>
+      )}
+
+      {selectedCardRow && (
+        <DetailDrawer
+          title={`Chi tiết Phát sinh Thẻ kho — ${selectedCardRow.docNo || ''}`}
+          subtitle={`${selectedCardRow.invCode || ''} · ${selectedCardRow.inventoryActionDesc || selectedCardRow.inventoryAction || ''}`}
+          size="narrow"
+          onClose={() => setSelectedCardRow(null)}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => window.print()}>
+                <Icon name="printer" size={14} /> In
+              </button>
+              <button type="button" className="btn gray" onClick={() => setSelectedCardRow(null)}>Đóng</button>
+            </>
+          }
+        >
+          <div className="dl">
+            {Object.entries(selectedCardRow).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
+              <div className="dl-item" key={k}>
+                <span className="k">{formatFieldLabel(k)}</span>
+                <span className="v">{v === null || v === undefined || v === '' ? '—' : String(v)}</span>
+              </div>
+            ))}
+          </div>
+        </DetailDrawer>
       )}
     </div>
   )

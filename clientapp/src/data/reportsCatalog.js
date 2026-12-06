@@ -1,9 +1,9 @@
-// Danh mục toàn bộ Báo cáo WMS (Rpt_* & WG_Rpt_*) từ ApiTurboB*, Wave6Api, Wave9Api, Wave10Api
+// Danh mục toàn bộ Báo cáo Quản trị Kho
 export const REPORTS_CATALOG = [
   {
     id: 'inv-balance',
-    wave: 2,
-    code: 'Rpt_Inv_InventoryBalance',
+    category: 'Tồn kho',
+    code: 'BC-TK-01',
     title: 'Báo cáo Tồn kho tổng hợp',
     path: '/reports/inv-balance',
     filters: [
@@ -16,8 +16,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-in-dtl',
-    wave: 2,
-    code: 'Rpt_InventoryInDtl',
+    category: 'Nhập / Xuất',
+    code: 'BC-NK-01',
     title: 'Bảng kê chi tiết Nhập kho',
     path: '/reports/inv-in-dtl',
     filters: [
@@ -29,8 +29,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-out-dtl',
-    wave: 1,
-    code: 'Rpt_InvF_InventoryOutDtl',
+    category: 'Nhập / Xuất',
+    code: 'BC-XK-01',
     title: 'Bảng kê chi tiết Xuất kho',
     path: '/reports/inv-out-dtl',
     filters: [
@@ -42,12 +42,12 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'warehouse-card',
-    wave: 2,
-    code: 'Rpt_InvF_WarehouseCard',
+    category: 'Tồn kho',
+    code: 'BC-TK-02',
     title: 'Thẻ kho (Lịch sử Xuất - Nhập - Tồn)',
     path: '/reports/warehouse-card',
     filters: [
-      { name: 'ProductCodeUser', label: 'Mã hàng (ProductCode)', type: 'text' },
+      { name: 'ProductCodeUser', label: 'Mã hàng', type: 'text' },
       { name: 'InvCodes', label: 'Mã kho', type: 'text' },
       { name: 'ApprDTimeUTCFrom', label: 'Từ ngày', type: 'date' },
       { name: 'ApprDTimeUTCTo', label: 'Đến ngày', type: 'date' },
@@ -55,8 +55,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'in-out-inv',
-    wave: 2,
-    code: 'Rpt_Inventory_In_Out_Inv',
+    category: 'Nhập / Xuất',
+    code: 'BC-NXT-01',
     title: 'Báo cáo Nhập - Xuất - Tồn',
     path: '/reports/in-out-inv',
     filters: [
@@ -68,8 +68,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-balance-minimum',
-    wave: 2,
-    code: 'Rpt_Inv_InventoryBalance_Minimum',
+    category: 'Tồn kho',
+    code: 'BC-TK-03',
     title: 'Cảnh báo Tồn kho dưới định mức tối thiểu',
     path: '/reports/inv-balance-minimum',
     filters: [
@@ -79,9 +79,9 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-balance-storagetime',
-    wave: 2,
-    code: 'Rpt_Inv_InventoryBalance_StorageTime',
-    title: 'Báo cáo Tuổi tồn kho (StorageTime)',
+    category: 'Tồn kho',
+    code: 'BC-TK-04',
+    title: 'Báo cáo Tuổi tồn kho',
     path: '/reports/inv-balance-storagetime',
     filters: [
       { name: 'InvCodes', label: 'Mã kho', type: 'text' },
@@ -90,9 +90,9 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-balance-leaf',
-    wave: 3,
-    code: 'Rpt_Inv_InventoryBalance_ByInvCodeLeaf',
-    title: 'Tồn kho theo Kho tác nghiệp (Leaf)',
+    category: 'Tồn kho',
+    code: 'BC-TK-05',
+    title: 'Tồn kho theo Kho tác nghiệp chi tiết',
     path: '/reports/inv-balance-leaf',
     filters: [
       { name: 'InvCodes', label: 'Mã kho', type: 'text' },
@@ -101,8 +101,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-balance-storage-month',
-    wave: 3,
-    code: 'Rpt_Inv_InventoryBalance_ByStorageMonth',
+    category: 'Tồn kho',
+    code: 'BC-TK-06',
     title: 'Tồn kho theo Tháng lưu kho',
     path: '/reports/inv-balance-storage-month',
     filters: [
@@ -112,9 +112,9 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-balance-extend',
-    wave: 3,
-    code: 'Rpt_Inv_InventoryBalance_Extend',
-    title: 'Báo cáo Tồn kho mở rộng (Extend)',
+    category: 'Tồn kho',
+    code: 'BC-TK-07',
+    title: 'Báo cáo Tồn kho mở rộng',
     path: '/reports/inv-balance-extend',
     filters: [
       { name: 'ReportDateUTC', label: 'Ngày báo cáo', type: 'date' },
@@ -125,8 +125,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-bal-lot-expired',
-    wave: 3,
-    code: 'Rpt_InvBalLot_MaxExpiredDateByInv',
+    category: 'Lô & Serial',
+    code: 'BC-LS-01',
     title: 'Báo cáo Tồn theo Lô & Hạn sử dụng',
     path: '/reports/inv-bal-lot-expired',
     filters: [
@@ -136,8 +136,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'balance-serial',
-    wave: 9,
-    code: 'RptInv_BalanceSerial',
+    category: 'Lô & Serial',
+    code: 'BC-LS-02',
     title: 'Báo cáo Tồn kho theo Serial',
     path: '/reports/balance-serial',
     filters: [
@@ -147,8 +147,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'balance-month',
-    wave: 9,
-    code: 'RptInv_InventoryBalanceMonth',
+    category: 'Tồn kho',
+    code: 'BC-TK-08',
     title: 'Báo cáo Tồn kho theo Tháng',
     path: '/reports/balance-month',
     filters: [
@@ -158,8 +158,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'summary-in-out',
-    wave: 3,
-    code: 'Rpt_Summary_In_Out',
+    category: 'Nhập / Xuất',
+    code: 'BC-NXT-02',
     title: 'Tổng hợp Nhập - Xuất trong năm',
     path: '/reports/summary-in-out',
     filters: [
@@ -168,9 +168,9 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'summary-in-pivot',
-    wave: 3,
-    code: 'Rpt_Summary_In_Pivot',
-    title: 'Tổng hợp Nhập kho Pivot theo Loại nhập',
+    category: 'Nhập / Xuất',
+    code: 'BC-NK-02',
+    title: 'Tổng hợp Nhập kho theo Loại nhập',
     path: '/reports/summary-in-pivot',
     filters: [
       { name: 'InvCodes', label: 'Mã kho', type: 'text' },
@@ -178,9 +178,9 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'summary-out-pivot',
-    wave: 10,
-    code: 'Rpt_Summary_Out_Pivot',
-    title: 'Tổng hợp Xuất kho Pivot theo Loại xuất',
+    category: 'Nhập / Xuất',
+    code: 'BC-XK-02',
+    title: 'Tổng hợp Xuất kho theo Loại xuất',
     path: '/reports/summary-out-pivot',
     filters: [
       { name: 'invCodes', label: 'Mã kho', type: 'text' },
@@ -188,24 +188,24 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'summary-in-out-sup-pivot',
-    wave: 3,
-    code: 'Rpt_Summary_In_Out_Sup_Pivot',
-    title: 'Tổng hợp Nhập / Trả NCC Pivot',
+    category: 'Nhập / Xuất',
+    code: 'BC-NK-03',
+    title: 'Tổng hợp Nhập / Trả Nhà cung cấp',
     path: '/reports/summary-in-out-sup-pivot',
     filters: []
   },
   {
     id: 'summary-in-and-return-sup',
-    wave: 3,
-    code: 'Rpt_Summary_InAndReturnSup',
+    category: 'Nhập / Xuất',
+    code: 'BC-NK-04',
     title: 'Báo cáo Nhập kho & Xuất trả NCC',
     path: '/reports/summary-in-and-return-sup',
     filters: []
   },
   {
     id: 'summary-qty-inv-period',
-    wave: 3,
-    code: 'Rpt_Summary_QtyInvByPeriod',
+    category: 'Tồn kho',
+    code: 'BC-TK-09',
     title: 'Tổng hợp Số lượng tồn theo Kỳ',
     path: '/reports/summary-qty-inv-period',
     filters: [
@@ -214,8 +214,8 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'map-delivery-order-tb',
-    wave: 3,
-    code: 'Rpt_MapDeliveryOrder_ByInvFIOut',
+    category: 'Thành phẩm & Đối chiếu',
+    code: 'BC-GH-01',
     title: 'Đối chiếu Lệnh giao hàng & Phiếu xuất kho',
     path: '/reports/map-delivery-order-tb',
     filters: [
@@ -225,25 +225,25 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'inv-in-fg-sum',
-    wave: 9,
-    code: 'RptInvF_InventoryInFGSum',
-    title: 'Tổng hợp Nhập kho Thành phẩm (FG)',
+    category: 'Thành phẩm & Đối chiếu',
+    code: 'BC-TP-01',
+    title: 'Tổng hợp Nhập kho Thành phẩm',
     path: '/reports/inv-in-fg-sum',
     filters: []
   },
   {
     id: 'inv-out-fg-sum',
-    wave: 10,
-    code: 'RptInvF_InventoryOutFGSum',
-    title: 'Tổng hợp Xuất kho Thành phẩm (FG)',
+    category: 'Thành phẩm & Đối chiếu',
+    code: 'BC-TP-02',
+    title: 'Tổng hợp Xuất kho Thành phẩm',
     path: '/reports/inv-out-fg-sum',
     filters: []
   },
   {
     id: 'wg-inv-balance',
-    wave: 1,
-    code: 'WG_Rpt_Inv_InventoryBalance',
-    title: 'Widget Tồn kho Dashboard',
+    category: 'Tổng hợp Điều hành',
+    code: 'BC-DH-01',
+    title: 'Tổng quan Tồn kho Điều hành',
     path: '/dashboard-rpt/inventory-balance',
     filters: [
       { name: 'q', label: 'Từ khóa', type: 'text' },
@@ -251,9 +251,9 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'wg-summary-in-pivot',
-    wave: 1,
-    code: 'WG_Rpt_Summary_In_Pivot',
-    title: 'Widget Nhập kho Pivot',
+    category: 'Tổng hợp Điều hành',
+    code: 'BC-DH-02',
+    title: 'Tổng hợp Nhập kho Điều hành',
     path: '/dashboard-rpt/summary-in-pivot',
     filters: [
       { name: 'q', label: 'Từ khóa', type: 'text' },
@@ -261,9 +261,9 @@ export const REPORTS_CATALOG = [
   },
   {
     id: 'wg-summary-out-pivot',
-    wave: 1,
-    code: 'WG_Rpt_Summary_Out_Pivot',
-    title: 'Widget Xuất kho Pivot',
+    category: 'Tổng hợp Điều hành',
+    code: 'BC-DH-03',
+    title: 'Tổng hợp Xuất kho Điều hành',
     path: '/dashboard-rpt/summary-out-pivot',
     filters: [
       { name: 'q', label: 'Từ khóa', type: 'text' },

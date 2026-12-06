@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime, fmtNum } from '../api'
-import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
+import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 /**
- * Trang quản lý Phiếu Kiểm kê kho (InvF_InvAudit).
+ * Trang quản lý Phiếu Kiểm kê kho.
  * @returns {JSX.Element}
  */
 export default function InvAuditPage() {
@@ -34,8 +34,8 @@ export default function InvAuditPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Kiểm kê kho (InvF_InvAudit)</h2>
-            <div className="muted">Tạo phiếu kiểm kê tự nạp tồn kho hoặc chọn hàng qua Popup · Nhập số lượng thực tế · Duyệt &amp; Kết thúc điều chỉnh tồn</div>
+            <h1 className="card-title">Kiểm kê kho</h1>
+            <div className="muted">Tạo phiếu kiểm kê tự nạp tồn kho hoặc chọn hàng · Nhập số lượng thực tế · Duyệt &amp; Kết thúc điều chỉnh tồn</div>
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('kiem-ke-kho.csv', rows)}>Xuất CSV</button>
@@ -55,10 +55,10 @@ export default function InvAuditPage() {
             <label>Trạng thái</label>
             <select value={filter.Status} onChange={e => setFilter({ ...filter, Status: e.target.value })}>
               <option value="">Tất cả</option>
-              <option value="0">Chờ duyệt (PENDING)</option>
-              <option value="1">Đã duyệt (APPROVE)</option>
-              <option value="3">Hoàn tất (FINISH)</option>
-              <option value="2">Đã hủy (CANCEL)</option>
+              <option value="0">Chờ duyệt</option>
+              <option value="1">Đã duyệt</option>
+              <option value="3">Hoàn tất</option>
+              <option value="2">Đã hủy</option>
             </select>
           </div>
           <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
@@ -174,7 +174,7 @@ function AuditCreateModal({ onClose, onSaved }) {
 
   return (
     <Modal
-      title="Tạo Phiếu Kiểm kê kho (InvF_InvAudit)"
+      title="Tạo Phiếu Kiểm kê kho"
       size="wide"
       onClose={onClose}
       footer={
@@ -247,6 +247,7 @@ function AuditDetailModal({ id, onClose, onChanged }) {
   const [edits, setEdits] = useState({})
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [newLine, setNewLine] = useState({ productId: 0, productCode: '', qtyActual: 1, remark: '' })
 
   const load = async () => {
     try {
@@ -278,6 +279,30 @@ function AuditDetailModal({ id, onClose, onChanged }) {
     finally { setBusy(false) }
   }
 
+  const addAuditLine = async (e) => {
+    e.preventDefault()
+    if (!newLine.productId && !newLine.productCode.trim()) {
+      return setMsg({ ok: false, text: 'Vui lòng chọn hoặc nhập mã hàng hóa cần thêm.' })
+    }
+    setBusy(true); setMsg(null)
+    try {
+      await api.auditAddLine(id, {
+        productId: Number(newLine.productId) || 0,
+        productCode: newLine.productCode.trim(),
+        invCodeActual: doc?.invCodeAudit || '',
+        qtyActual: Number(newLine.qtyActual) || 0,
+        flagAudit: true,
+        isScanAdd: false,
+        remark: newLine.remark || undefined
+      })
+      setNewLine({ productId: 0, productCode: '', qtyActual: 1, remark: '' })
+      setMsg({ ok: true, text: `Đã thêm/cập nhật hàng hóa ${newLine.productCode} vào phiếu kiểm kê!` })
+      await load()
+      onChanged(`Đã bổ sung hàng hóa vào phiếu kiểm kê ${doc?.ifInvAudNo || id}!`)
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+    finally { setBusy(false) }
+  }
+
   const act = async (fn, label) => {
     setBusy(true); setMsg(null)
     try {
@@ -289,10 +314,14 @@ function AuditDetailModal({ id, onClose, onChanged }) {
     finally { setBusy(false) }
   }
 
+  const canEditLines = doc && (doc.ifInvAuditStatus === 'PENDING' || doc.ifInvAuditStatus === 'APPROVE')
+
   return (
-    <Modal
+    <DetailDrawer
       title={`Chi tiết Kiểm kê — ${doc?.ifInvAudNo || id}`}
-      size="xl"
+      subtitle={doc ? `Kho: ${doc.invCodeAudit || ''} · ${doc.invNameAudit || ''}` : ''}
+      badge={doc ? <StatusBadge value={doc.ifInvAuditStatus} /> : null}
+      size="wide"
       onClose={onClose}
       footer={
         doc && (
@@ -302,17 +331,20 @@ function AuditDetailModal({ id, onClose, onChanged }) {
             </button>
             {doc.ifInvAuditStatus === 'PENDING' && (
               <>
-                <button className="btn" disabled={busy} onClick={saveCounts}>Lưu SL thực tế</button>
-                <button className="btn success" disabled={busy} onClick={() => act(api.auditApprove, 'Duyệt kiểm kê')}>Duyệt kiểm kê</button>
-                <button className="btn danger" disabled={busy} onClick={() => act(api.auditCancel, 'Hủy phiếu')}>Hủy</button>
+                <button type="button" className="btn" disabled={busy} onClick={saveCounts}>Lưu SL thực tế</button>
+                <button type="button" className="btn success" disabled={busy} onClick={() => act(api.auditApprove, 'Duyệt kiểm kê')}>Duyệt kiểm kê</button>
+                <button type="button" className="btn danger" disabled={busy} onClick={() => act(api.auditCancel, 'Hủy phiếu')}>Hủy phiếu</button>
               </>
             )}
             {doc.ifInvAuditStatus === 'APPROVE' && (
-              <button className="btn" disabled={busy} onClick={() => act(api.auditFinish, 'Hoàn tất & Điều chỉnh tồn')}>
-                Hoàn tất &amp; Điều chỉnh tồn kho
-              </button>
+              <>
+                <button type="button" className="btn" disabled={busy} onClick={saveCounts}>Lưu SL thực tế</button>
+                <button type="button" className="btn success" disabled={busy} onClick={() => act(api.auditFinish, 'Hoàn tất & Điều chỉnh tồn')}>
+                  Hoàn tất &amp; Ghi sổ điều chỉnh tồn
+                </button>
+              </>
             )}
-            <button className="btn gray" onClick={onClose}>Đóng</button>
+            <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
           </>
         )
       }
@@ -331,6 +363,30 @@ function AuditDetailModal({ id, onClose, onChanged }) {
             <div className="dl-item"><span className="k">Kho</span><span className="v">{doc.invCodeAudit} · {doc.invNameAudit}</span></div>
             <div className="dl-item"><span className="k">Ngày tạo</span><span className="v">{fmtDateTime(doc.createdAt)}</span></div>
           </div>
+
+          {canEditLines && (
+            <form onSubmit={addAuditLine} className="filter-bar" style={{ marginTop: 10 }}>
+              <div className="f-item" style={{ minWidth: 210 }}>
+                <PickerField
+                  label="Thêm / Quét hàng hóa kiểm kê"
+                  type="product"
+                  value={newLine.productCode}
+                  onChange={v => setNewLine(p => ({ ...p, productCode: v, productId: 0 }))}
+                  onPickRow={p => setNewLine(prev => ({ ...prev, productId: p.id, productCode: p.productCode || '' }))}
+                />
+              </div>
+              <div className="f-item" style={{ maxWidth: 120 }}>
+                <label>SL thực tế</label>
+                <input type="number" min="0" value={newLine.qtyActual} onChange={e => setNewLine(p => ({ ...p, qtyActual: e.target.value }))} />
+              </div>
+              <div className="f-item">
+                <label>Ghi chú</label>
+                <input value={newLine.remark} onChange={e => setNewLine(p => ({ ...p, remark: e.target.value }))} placeholder="Lý do chênh lệch..." />
+              </div>
+              <button type="submit" className="btn sm" disabled={busy}>+ Thêm dòng kiểm kê</button>
+            </form>
+          )}
+
           <div className="table-wrap">
             <table>
               <thead>
@@ -353,7 +409,7 @@ function AuditDetailModal({ id, onClose, onChanged }) {
                       <td>{l.unitCode}</td>
                       <td className="right">{fmtNum(l.qtyInit)}</td>
                       <td className="right">
-                        {doc.ifInvAuditStatus === 'PENDING' ? (
+                        {canEditLines ? (
                           <input type="number" value={edits[l.id] ?? l.qtyActual}
                             onChange={e => setEdits(prev => ({ ...prev, [l.id]: e.target.value }))} />
                         ) : <b>{fmtNum(l.qtyActual)}</b>}
@@ -370,6 +426,6 @@ function AuditDetailModal({ id, onClose, onChanged }) {
           </div>
         </>
       )}
-    </Modal>
+    </DetailDrawer>
   )
 }

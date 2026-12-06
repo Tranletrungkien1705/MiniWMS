@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
-import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
+import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 const emptyLine = () => ({
@@ -15,7 +15,7 @@ const emptyLine = () => ({
 })
 
 /**
- * Trang quản lý Lệnh Điều chuyển kho (InvF_MoveOrd).
+ * Trang quản lý Lệnh Điều chuyển kho.
  * @returns {JSX.Element}
  */
 export default function InvMoveOrdPage() {
@@ -45,8 +45,8 @@ export default function InvMoveOrdPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Lệnh Điều chuyển kho (InvF_MoveOrd)</h2>
-            <div className="muted">Chuyển kho đa dòng · Popup chọn Kho xuất / Kho nhận / Hàng hóa · Duyệt điều chuyển đồng bộ tồn kho</div>
+            <h1 className="card-title">Lệnh Điều chuyển kho</h1>
+            <div className="muted">Chuyển kho đa dòng · Chọn Kho xuất, Kho nhận, Hàng hóa · Duyệt điều chuyển đồng bộ tồn kho</div>
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('chuyen-kho.csv', rows)}>Xuất CSV</button>
@@ -66,9 +66,9 @@ export default function InvMoveOrdPage() {
             <label>Trạng thái</label>
             <select value={filter.Status} onChange={e => setFilter({ ...filter, Status: e.target.value })}>
               <option value="">Tất cả</option>
-              <option value="0">Chờ duyệt (PENDING)</option>
-              <option value="1">Đã duyệt (APPROVE)</option>
-              <option value="2">Đã hủy (CANCEL)</option>
+              <option value="0">Chờ duyệt</option>
+              <option value="1">Đã duyệt</option>
+              <option value="2">Đã hủy</option>
             </select>
           </div>
           <button className="btn sm" onClick={() => { const nf = { ...filter, Page: 1 }; setFilter(nf); load(nf) }}>Tìm kiếm</button>
@@ -223,7 +223,7 @@ function MoveOrdCreateModal({ onClose, onSaved }) {
 
   return (
     <Modal
-      title="Tạo Lệnh Điều chuyển kho (InvF_MoveOrd)"
+      title="Tạo Lệnh Điều chuyển kho"
       size="xl"
       onClose={onClose}
       footer={
@@ -325,12 +325,41 @@ function MoveOrdDetailModal({ id, onClose, onChanged }) {
   const [doc, setDoc] = useState(null)
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [editForm, setEditForm] = useState(null)
+  const [editLines, setEditLines] = useState([])
+  const [rowPickerIdx, setRowPickerIdx] = useState(null)
+
+  const syncEditState = (d) => {
+    setEditForm({
+      ifMoNo: d.ifMoNo || '',
+      moveOrdType: d.moveOrdType || 'CHUYEN_KHO',
+      fromWarehouseId: String(d.fromWarehouseId || ''),
+      fromCode: d.fromWarehouseCode || '',
+      toWarehouseId: String(d.toWarehouseId || ''),
+      toCode: d.toWarehouseCode || '',
+      remark: d.remark || ''
+    })
+    setEditLines((d.lines || []).map(l => ({
+      productId: l.productId,
+      productCode: l.productCode || '',
+      productName: l.productName || '',
+      unitCode: l.unitCode || 'cái',
+      qty: l.qty || 1,
+      upMove: l.upMove ?? 0,
+      vatRate: l.vatRate ?? 0,
+      remark: l.remark || ''
+    })))
+  }
 
   const load = async () => {
-    try { setDoc(await api.moveOrdGet(id)) }
-    catch (e) { setMsg({ ok: false, text: e.message }) }
+    try {
+      const d = await api.moveOrdGet(id)
+      setDoc(d)
+      syncEditState(d)
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
   }
-  useEffect(() => { load() }, [id])
+  useEffect(() => { setEditing(false); load() }, [id])
 
   const act = async (fn, label) => {
     setBusy(true); setMsg(null)
@@ -343,10 +372,46 @@ function MoveOrdDetailModal({ id, onClose, onChanged }) {
     finally { setBusy(false) }
   }
 
+  const saveEdit = async () => {
+    if (!editForm.fromWarehouseId || !editForm.toWarehouseId) return setMsg({ ok: false, text: 'Vui lòng chọn cả Kho xuất và Kho nhận.' })
+    if (editForm.fromWarehouseId === editForm.toWarehouseId) return setMsg({ ok: false, text: 'Kho xuất và Kho nhận phải khác nhau.' })
+    const validLines = editLines.filter(l => Number(l.productId) > 0 && Number(l.qty) > 0)
+    if (validLines.length === 0) return setMsg({ ok: false, text: 'Cần ít nhất 1 dòng hàng hóa có số lượng > 0.' })
+    setBusy(true); setMsg(null)
+    try {
+      const res = await api.moveOrdUpdate(id, {
+        ifMoNo: editForm.ifMoNo,
+        moveOrdType: editForm.moveOrdType,
+        fromWarehouseId: Number(editForm.fromWarehouseId),
+        toWarehouseId: Number(editForm.toWarehouseId),
+        invCodeOut: editForm.fromCode || undefined,
+        invCodeIn: editForm.toCode || undefined,
+        remark: editForm.remark,
+        lines: validLines.map(l => ({
+          productId: Number(l.productId),
+          qty: Number(l.qty),
+          upMove: Number(l.upMove) || 0,
+          vatRate: Number(l.vatRate) || 0,
+          unitCode: l.unitCode || 'cái',
+          remark: l.remark || undefined
+        }))
+      })
+      setDoc(res.data || res)
+      setEditing(false)
+      setMsg({ ok: true, text: `Đã cập nhật lệnh chuyển kho ${editForm.ifMoNo} thành công!` })
+      onChanged(`Đã cập nhật lệnh chuyển kho ${editForm.ifMoNo}!`)
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+    finally { setBusy(false) }
+  }
+
+  const isPending = doc?.status === 'PENDING'
+
   return (
-    <Modal
+    <DetailDrawer
       title={`Chi tiết Lệnh Chuyển kho — ${doc?.ifMoNo || id}`}
-      size="xl"
+      subtitle={doc ? `${doc.fromWarehouseCode || ''} → ${doc.toWarehouseCode || ''}` : ''}
+      badge={doc ? <StatusBadge value={doc.status} /> : null}
+      size="wide"
       onClose={onClose}
       footer={
         doc && (
@@ -354,24 +419,37 @@ function MoveOrdDetailModal({ id, onClose, onChanged }) {
             <button type="button" className="btn ghost" onClick={() => window.print()}>
               <Icon name="printer" size={14} /> In lệnh
             </button>
-            {doc.status === 'PENDING' && (
+            {isPending && !editing && (
               <>
-                <button className="btn success" disabled={busy} onClick={() => act(api.moveOrdApprove, 'Duyệt điều chuyển')}>
-                  Duyệt Điều chuyển kho
+                <button type="button" className="btn ghost" disabled={busy} onClick={() => { syncEditState(doc); setEditing(true) }}>
+                  Sửa lệnh
                 </button>
-                <button className="btn danger" disabled={busy} onClick={() => act(api.moveOrdCancel, 'Hủy lệnh')}>
+                <button type="button" className="btn success" disabled={busy} onClick={() => act(api.moveOrdApprove, 'Duyệt điều chuyển')}>
+                  Duyệt &amp; Ghi sổ
+                </button>
+                <button type="button" className="btn danger" disabled={busy} onClick={() => act(api.moveOrdCancel, 'Hủy lệnh')}>
                   Hủy lệnh
                 </button>
               </>
             )}
-            <button className="btn gray" onClick={onClose}>Đóng</button>
+            {isPending && editing && (
+              <>
+                <button type="button" className="btn gray" disabled={busy} onClick={() => { setEditing(false); syncEditState(doc) }}>
+                  Hủy sửa
+                </button>
+                <button type="button" className="btn" disabled={busy} onClick={saveEdit}>
+                  {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
+                </button>
+              </>
+            )}
+            <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
           </>
         )
       }
     >
       <Flash msg={msg} onClose={() => setMsg(null)} />
       {!doc && <p className="muted">Đang tải...</p>}
-      {doc && (
+      {doc && !editing && (
         <>
           <WorkflowStepper
             steps={['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
@@ -384,6 +462,7 @@ function MoveOrdDetailModal({ id, onClose, onChanged }) {
             <div className="dl-item"><span className="k">Đến kho</span><span className="v">{doc.toWarehouseCode} · {doc.toWarehouseName}</span></div>
             <div className="dl-item"><span className="k">Ngày tạo</span><span className="v">{fmtDateTime(doc.createdAt)}</span></div>
             <div className="dl-item"><span className="k">Tổng giá trị</span><span className="v">{fmtMoney(doc.totalValMove)}</span></div>
+            {doc.remark && <div className="dl-item"><span className="k">Ghi chú</span><span className="v">{doc.remark}</span></div>}
           </div>
           <div className="table-wrap">
             <table>
@@ -400,6 +479,75 @@ function MoveOrdDetailModal({ id, onClose, onChanged }) {
           </div>
         </>
       )}
-    </Modal>
+
+      {doc && editing && editForm && (
+        <>
+          <div className="form-grid">
+            <PickerField label="Từ Kho (Kho xuất)" type="warehouse" required value={editForm.fromWarehouseId}
+              onChange={v => setEditForm(f => ({ ...f, fromWarehouseId: v }))}
+              onPickRow={w => setEditForm(f => ({ ...f, fromWarehouseId: String(w.id), fromCode: w.code }))} />
+            <PickerField label="Đến Kho (Kho nhận)" type="warehouse" required value={editForm.toWarehouseId}
+              onChange={v => setEditForm(f => ({ ...f, toWarehouseId: v }))}
+              onPickRow={w => setEditForm(f => ({ ...f, toWarehouseId: String(w.id), toCode: w.code }))} />
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label>Ghi chú</label>
+              <input value={editForm.remark} onChange={e => setEditForm({ ...editForm, remark: e.target.value })} />
+            </div>
+          </div>
+
+          <div className="section-h">
+            <span>Chỉnh sửa dòng hàng chuyển ({editLines.length} dòng)</span>
+            <button type="button" className="btn sm" onClick={() => setEditLines([...editLines, emptyLine()])}>+ Thêm dòng</button>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ minWidth: 200 }}>Hàng hóa *</th>
+                  <th style={{ width: 65 }}>ĐVT</th>
+                  <th style={{ width: 85 }}>SL *</th>
+                  <th style={{ width: 115 }}>Đơn giá</th>
+                  <th style={{ width: 38 }}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {editLines.map((l, idx) => (
+                  <tr key={idx}>
+                    <td>
+                      <div className="picker-box">
+                        <input readOnly value={l.productCode ? `${l.productCode} — ${l.productName}` : ''} placeholder="Chọn hàng hóa..." />
+                        <button type="button" className="btn ghost xs" onClick={() => setRowPickerIdx(idx)}>Chọn</button>
+                      </div>
+                    </td>
+                    <td><input value={l.unitCode} onChange={e => setEditLines(p => p.map((x, i) => i === idx ? { ...x, unitCode: e.target.value } : x))} /></td>
+                    <td><input type="number" min="1" value={l.qty} onChange={e => setEditLines(p => p.map((x, i) => i === idx ? { ...x, qty: e.target.value } : x))} /></td>
+                    <td><input type="number" min="0" value={l.upMove} onChange={e => setEditLines(p => p.map((x, i) => i === idx ? { ...x, upMove: e.target.value } : x))} /></td>
+                    <td>
+                      {editLines.length > 1 && <button type="button" className="btn danger xs" onClick={() => setEditLines(editLines.filter((_, i) => i !== idx))}>×</button>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {rowPickerIdx !== null && (
+            <PopupPickerModal
+              type="product"
+              onClose={() => setRowPickerIdx(null)}
+              onSelect={(p) => {
+                setEditLines(prev => prev.map((x, i) => i === rowPickerIdx ? {
+                  ...x,
+                  productId: p.id,
+                  productCode: p.productCode || '',
+                  productName: p.productName || '',
+                  unitCode: p.unitCode || 'cái',
+                  upMove: Number(p.upBuy ?? 0)
+                } : x))
+              }}
+            />
+          )}
+        </>
+      )}
+    </DetailDrawer>
   )
 }
