@@ -1,0 +1,27 @@
+@model MiniWMS.Services.PagedResult<MiniWMS.Services.MediaFileDto>
+@{
+    ViewData["Title"] = "Thư viện Tệp & Chứng từ Kho";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Thư viện Tệp &amp; Chứng từ Kho <span class="badge bg-info text-dark">port 1:1 standalone.aspx — CKFinder</span></h1>
+    <a href="/#/media" class="btn btn-sm btn-success">Mở trong Giao diện Hiện đại (SPA)</a>
+</div>
+<div class="card">
+    <div class="card-body">
+        <table class="table table-sm table-bordered mb-0">
+            <thead><tr><th>Thư mục</th><th>Tên tệp</th><th>Tham chiếu</th><th>Kích thước</th><th>Link</th></tr></thead>
+            <tbody>
+                @foreach (var f in Model.Items)
+                {
+                    <tr>
+                        <td>@f.Folder</td>
+                        <td>@f.FileName</td>
+                        <td>@f.RefEntity @f.RefCode</td>
+                        <td>@f.SizeBytes B</td>
+                        <td><a href="@f.UrlPath" target="_blank">Xem / Tải</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

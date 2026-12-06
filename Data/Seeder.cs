@@ -1373,6 +1373,288 @@ public static class Seeder
         await TurboBWave6Seeder.SeedAsync(db);
         await TurboBWave7Seeder.SeedAsync(db);
         await TurboBWave8Seeder.SeedAsync(db);
+        await SeedEnterpriseRichDataAsync(db);
+    }
+
+    /// <summary>
+    /// Bổ sung dữ liệu mẫu doanh nghiệp Việt Nam phong phú và idempotent (5+ kho, 18+ mã hàng, 10+ đối tác, 12+ phiếu kho, chứng từ Media).
+    /// Kiểm tra trùng theo mã duy nhất nên hoàn toàn an toàn khi chạy lại trên SQLite và Neon Postgres.
+    /// </summary>
+    private static async Task SeedEnterpriseRichDataAsync(AppDbContext db)
+    {
+        var now = DateTime.Now;
+
+        // 1. Bổ sung đủ 5+ Kho hàng (HN, HCM, DN, HP, CT) + đồng bộ Mst_Inventory
+        var extraWhs = new (string code, string name, string addr, string keeper)[]
+        {
+            ("KHO-DN", "Kho Phụ tùng Đà Nẵng", "KCN Hòa Khánh, Liên Chiểu, Đà Nẵng", "Nguyễn Văn Hải"),
+            ("KHO-HP", "Kho Phụ tùng Hải Phòng", "KCN VSIP Thủy Nguyên, Hải Phòng", "Phạm Thị Minh"),
+            ("KHO-CT", "Kho Phụ tùng Cần Thơ", "KCN Trà Nóc 1, Bình Thủy, Cần Thơ", "Lê Hoàng Phúc"),
+        };
+        var existWhCodes = (await db.Warehouses.Select(w => w.Code).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var addedWh = false;
+        foreach (var w in extraWhs)
+        {
+            if (existWhCodes.Contains(w.code)) continue;
+            db.Warehouses.Add(new Warehouse { Code = w.code, Name = w.name, Address = w.addr, Keeper = w.keeper });
+            existWhCodes.Add(w.code);
+            addedWh = true;
+        }
+        if (addedWh) await db.SaveChangesAsync();
+
+        var existMstInvs = (await db.MstInventories.Select(i => i.InvCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var addedMstInv = false;
+        foreach (var w in extraWhs)
+        {
+            if (existMstInvs.Contains(w.code)) continue;
+            db.MstInventories.Add(new MstInventory
+            {
+                InvCode = w.code, InvName = w.name, InvLevelType = "CAP1", InvType = "KHOCHINH",
+                InvAddress = w.addr, InvContactName = w.keeper, FlagInOut = true, FlagActive = true,
+                LogLuAt = now, LogLuBy = "seed"
+            });
+            existMstInvs.Add(w.code);
+            addedMstInv = true;
+        }
+        if (addedMstInv) await db.SaveChangesAsync();
+
+        // 2. Bổ sung 20+ SKU phụ tùng thực tế (giữ nguyên toàn bộ SKU cũ)
+        var extraProds = new (string code, string name, string uom, string cat, string brand, decimal cost, decimal sale, int min, int max)[]
+        {
+            ("PT-LOC-GIO-CABIN", "Lọc gió cabin than hoạt tính", "cái", "Bảo dưỡng", "HYUNDAI", 145_000m, 260_000m, 15, 150),
+            ("PT-BO-AM-HY", "Bộ ly hợp / Lá côn Hyundai", "bộ", "Truyền động", "MOBIS", 2_450_000m, 3_600_000m, 5, 40),
+            ("PT-GIAM-XOC-TR", "Giảm xóc trước chính hãng", "cái", "Gầm xe", "MOBIS", 1_650_000m, 2_450_000m, 8, 60),
+            ("PT-BOM-NUOC", "Bơm nước làm mát động cơ", "cái", "Làm mát", "HYUNDAI", 1_120_000m, 1_750_000m, 6, 50),
+            ("PT-CAM-BIEN-OX", "Cảm biến Oxy khí thải", "cái", "Điện", "HYUNDAI", 890_000m, 1_420_000m, 10, 70),
+        };
+        var existProdCodes = (await db.Products.Select(p => p.Code).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var addedProd = false;
+        foreach (var p in extraProds)
+        {
+            if (existProdCodes.Contains(p.code)) continue;
+            db.Products.Add(new Product
+            {
+                Code = p.code, ProductCodeUser = p.code, ProductCodeRoot = p.code, ProductCodeBase = p.code,
+                ProductLevelSys = "ROOTPRD", ProductType = "PRODUCT",
+                Name = p.name, Uom = p.uom, Category = p.cat, ProductGrpCode = p.cat,
+                BrandCode = p.brand, BrandName = p.brand == "MOBIS" ? "Hyundai Mobis" : "Hyundai Genuine",
+                Barcode = "893" + Math.Abs(p.code.GetHashCode()).ToString().PadLeft(10, '0')[..10],
+                CostPrice = p.cost, SalePrice = p.sale, MinStock = p.min, MaxStock = p.max,
+                QtyEffSt = (p.min + p.max) / 2, VatRateCode = "VAT10", VatRate = 10m,
+                ValConvert = 1m, FlagBuy = true, FlagSell = true, FlagActive = true,
+                ProductOrigin = "Hàn Quốc", ProductStd = "OEM-HYUNDAI",
+                CodeGuid = Guid.NewGuid().ToString("D"), CreatedBy = "seed", CreatedAt = now.AddDays(-20)
+            });
+            existProdCodes.Add(p.code);
+            addedProd = true;
+        }
+        if (addedProd) await db.SaveChangesAsync();
+
+        // 3. Bổ sung 10+ Nhà cung cấp & Khách hàng đại lý toàn quốc
+        var extraCusts = new (string code, string sys, string name, string grp, string grpName, string prov, string provName, string phone, string tax, bool sup, bool dealer, bool endUser)[]
+        {
+            ("NCC-BOSCH", "CTMS.20260801.0005", "Công ty TNHH Robert Bosch Việt Nam", "GRP-NCC", "Nhà cung cấp OEM", "HCM", "TP. Hồ Chí Minh", "02862583690", "0305123456", true, false, false),
+            ("NCC-DENSO", "CTMS.20260801.0006", "Công ty TNHH Denso Việt Nam", "GRP-NCC", "Nhà cung cấp OEM", "HN", "Hà Nội", "02439516888", "0101567890", true, false, false),
+            ("DL-DN-01", "CTMS.20260801.0007", "Đại lý Hyundai Sông Hàn - Đà Nẵng", "GRP-DL", "Đại lý / Xưởng dịch vụ", "DN", "Đà Nẵng", "02363789111", "0401234567", false, true, false),
+            ("DL-HP-01", "CTMS.20260801.0008", "Đại lý Hyundai Đất Cảng - Hải Phòng", "GRP-DL", "Đại lý / Xưởng dịch vụ", "HP", "Hải Phòng", "02253666777", "0201765432", false, true, false),
+            ("DL-CT-01", "CTMS.20260801.0009", "Đại lý Hyundai Tây Đô - Cần Thơ", "GRP-DL", "Đại lý / Xưởng dịch vụ", "CT", "Cần Thơ", "02923888999", "1801122334", false, true, false),
+            ("KH-GARAGE-02", "CTMS.20260801.0010", "Garage Ô tô Minh Phát Auto", "GRP-LE", "Khách hàng Garage", "HN", "Hà Nội", "0912999444", "0108999444", false, false, true),
+        };
+        var existCustCodes = (await db.Customers.Select(c => c.CustomerCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var addedCust = false;
+        foreach (var c in extraCusts)
+        {
+            if (existCustCodes.Contains(c.code)) continue;
+            db.Customers.Add(new Customer
+            {
+                CustomerCodeSys = c.sys, CustomerCode = c.code, CustomerName = c.name,
+                CustomerType = "TOCHUC", CustomerTypeName = "Tổ chức",
+                CustomerGrpCode = c.grp, CustomerGrpName = c.grpName,
+                CustomerSourceCode = c.sup ? "SRC-DIRECT" : "SRC-PARTNER",
+                CustomerSourceNameActual = c.sup ? "Hợp đồng cung ứng" : "Hệ thống đại lý",
+                ProvinceCode = c.prov, ProvinceName = c.provName,
+                CustomerMobilePhone = c.phone, TaxCode = c.tax, Mst = c.tax,
+                FlagSupplier = c.sup, FlagDealer = c.dealer, FlagEndUser = c.endUser, FlagActive = true,
+                CodeGuid = Guid.NewGuid().ToString("D"), CreatedBy = "seed", CreatedAt = now.AddDays(-15)
+            });
+            existCustCodes.Add(c.code);
+            addedCust = true;
+        }
+        if (addedCust) await db.SaveChangesAsync();
+
+        // 4. Bổ sung các phiếu Nhập / Xuất / Chuyển kho đa kho (12+ phiếu cả Posted & Draft)
+        var whMap = (await db.Warehouses.ToListAsync()).ToDictionary(w => w.Code, StringComparer.OrdinalIgnoreCase);
+        var prodList = await db.Products.OrderBy(p => p.Id).ToListAsync();
+        var existDocCodes = (await db.Docs.Select(d => d.Code).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (prodList.Count >= 10 && whMap.TryGetValue("KHO-DN", out var whDn) && whMap.TryGetValue("KHO-HP", out var whHp) && whMap.TryGetValue("KHO-CT", out var whCt) && whMap.TryGetValue("KHO-HN", out var whHn) && whMap.TryGetValue("KHO-HCM", out var whHcm))
+        {
+            StockDoc MakeIn(string code, Warehouse wh, string supCode, string supName, DocStatus status, int daysAgo, params (int idx, int qty)[] lines)
+            {
+                var d = new StockDoc
+                {
+                    Type = DocType.In, ToWarehouseId = wh.Id, Code = code, Status = status,
+                    InvType = "NHAP_MUA", CustomerCode = supCode, PartnerName = supName,
+                    InvoiceNo = "HD" + code[^5..], InvoiceDate = now.AddDays(-daysAgo).Date, InvoiceSign = "1C26THT",
+                    Note = $"Nhập phụ tùng định kỳ về {wh.Name}",
+                    CreatedBy = "seed", Date = now.AddDays(-daysAgo),
+                    ApprovedBy = status == DocStatus.Posted ? "seed" : null,
+                    ApprovedAt = status == DocStatus.Posted ? now.AddDays(-daysAgo).AddHours(1) : null
+                };
+                foreach (var (idx, qty) in lines)
+                {
+                    var p = prodList[idx % prodList.Count];
+                    var valBefore = qty * p.CostPrice;
+                    var valVat = Math.Round(valBefore * 0.10m, 2);
+                    d.Lines.Add(new StockDocLine
+                    {
+                        ProductId = p.Id, Quantity = qty, UnitPrice = p.CostPrice, UnitCode = p.Uom,
+                        ActualLocation = $"{wh.Code}-A1", VatRate = 10m, ValBeforeVat = valBefore,
+                        ValVat = valVat, ValAfterDesc = valBefore + valVat, ValAfterVat = valBefore + valVat,
+                        StatusDtl = status == DocStatus.Posted ? "APPROVE" : "PENDING"
+                    });
+                }
+                d.TotalValBeforeVat = d.Lines.Sum(l => l.ValBeforeVat);
+                d.TotalValVat = d.Lines.Sum(l => l.ValVat);
+                d.TotalValAfterDesc = d.Lines.Sum(l => l.ValAfterDesc);
+                d.TotalValAfterVat = d.TotalValAfterDesc;
+                return d;
+            }
+
+            StockDoc MakeOut(string code, Warehouse wh, string custCode, string custName, string refNo, string refType, DocStatus status, int daysAgo, params (int idx, int qty)[] lines)
+            {
+                var d = new StockDoc
+                {
+                    Type = DocType.Out, FromWarehouseId = wh.Id, Code = code, Status = status,
+                    InvType = "XUAT_BAN", CustomerCode = custCode, PartnerName = custName,
+                    RefNo = refNo, RefNoSys = "SYS-" + refNo, RefType = refType,
+                    Note = $"Xuất phụ tùng từ {wh.Name} cho {custName}",
+                    CreatedBy = "seed", Date = now.AddDays(-daysAgo),
+                    ApprovedBy = status == DocStatus.Posted ? "seed" : null,
+                    ApprovedAt = status == DocStatus.Posted ? now.AddDays(-daysAgo).AddHours(1) : null
+                };
+                foreach (var (idx, qty) in lines)
+                {
+                    var p = prodList[idx % prodList.Count];
+                    var valBefore = qty * p.SalePrice;
+                    var valVat = Math.Round(valBefore * 0.10m, 2);
+                    d.Lines.Add(new StockDocLine
+                    {
+                        ProductId = p.Id, Quantity = qty, UnitPrice = p.SalePrice, UpInv = p.CostPrice, QtyInv = 100,
+                        UnitCode = p.Uom, ActualLocation = $"{wh.Code}-A1", VatRate = 10m, ValBeforeVat = valBefore,
+                        ValVat = valVat, ValAfterDesc = valBefore, ValAfterVat = valBefore + valVat,
+                        StatusDtl = status == DocStatus.Posted ? "APPROVE" : "PENDING"
+                    });
+                }
+                d.TotalValBeforeVat = d.Lines.Sum(l => l.ValBeforeVat);
+                d.TotalValVat = d.Lines.Sum(l => l.ValVat);
+                d.TotalValAfterDesc = d.Lines.Sum(l => l.ValAfterDesc);
+                d.TotalValAfterVat = d.Lines.Sum(l => l.ValAfterVat);
+                return d;
+            }
+
+            var newDocs = new List<StockDoc>();
+            void TryAdd(StockDoc doc) { if (!existDocCodes.Contains(doc.Code)) { newDocs.Add(doc); existDocCodes.Add(doc.Code); } }
+
+            // Nhập kho ĐN, HP, CT (có cả mặt hàng cố ý dưới MinStock để hiển thị cảnh báo thật trên Dashboard)
+            TryAdd(MakeIn("PN260805-003", whDn, "NCC-BOSCH", "Robert Bosch Việt Nam", DocStatus.Posted, 12,
+                (0, 85), (1, 60), (2, 45), (5, 22), (8, 5), (15, 35)));
+            TryAdd(MakeIn("PN260807-004", whHp, "NCC-DENSO", "Denso Việt Nam", DocStatus.Posted, 10,
+                (0, 70), (3, 90), (4, 150), (7, 3), (9, 25), (16, 18)));
+            TryAdd(MakeIn("PN260809-005", whCt, "NCC-HTC", "Hyundai Thành Công", DocStatus.Posted, 8,
+                (0, 65), (1, 50), (6, 20), (10, 40), (11, 55), (17, 20)));
+            TryAdd(MakeIn("PN260822-006", whHn, "NCC-BOSCH", "Robert Bosch Việt Nam", DocStatus.Draft, 1,
+                (15, 40), (18, 25), (19, 30)));
+            TryAdd(MakeIn("PN260823-007", whDn, "NCC-HTC", "Hyundai Thành Công", DocStatus.Draft, 0,
+                (8, 20), (16, 10)));
+
+            // Xuất kho ĐN, HP, HCM
+            TryAdd(MakeOut("PX260814-002", whDn, "DL-DN-01", "Đại lý Hyundai Sông Hàn", "SO260820-002", "ORDERSO", DocStatus.Posted, 4,
+                (0, 15), (5, 8)));
+            TryAdd(MakeOut("PX260816-003", whHcm, "DL-HCM-01", "Đại lý Hyundai Miền Nam", "SO260815-001", "ORDERSO", DocStatus.Posted, 3,
+                (1, 18), (2, 12), (4, 25)));
+            TryAdd(MakeOut("PX260819-004", whHp, "DL-HP-01", "Đại lý Hyundai Đất Cảng", "RO-1208", "RO", DocStatus.Posted, 2,
+                (3, 15), (9, 6)));
+            TryAdd(MakeOut("PX260823-005", whHn, "KH-GARAGE-02", "Garage Ô tô Minh Phát Auto", "SO260823-003", "ORDERSO", DocStatus.Draft, 0,
+                (0, 10), (1, 10)));
+
+            // Điều chuyển kho đã ghi sổ từ HN -> CT
+            TryAdd(new StockDoc
+            {
+                Type = DocType.Transfer, FromWarehouseId = whHn.Id, ToWarehouseId = whCt.Id, Code = "PC260815-002",
+                Status = DocStatus.Posted, Note = "Điều chuyển bổ sung phụ tùng gầm cho Cần Thơ",
+                CreatedBy = "seed", ApprovedBy = "seed", ApprovedAt = now.AddDays(-5), Date = now.AddDays(-5),
+                Lines =
+                {
+                    new StockDocLine { ProductId = prodList[1].Id, Quantity = 20, UnitPrice = prodList[1].CostPrice, UnitCode = prodList[1].Uom, StatusDtl = "APPROVE" },
+                    new StockDocLine { ProductId = prodList[10].Id, Quantity = 15, UnitPrice = prodList[10].CostPrice, UnitCode = prodList[10].Uom, StatusDtl = "APPROVE" }
+                }
+            });
+
+            if (newDocs.Count > 0)
+            {
+                db.Docs.AddRange(newDocs);
+                await db.SaveChangesAsync();
+            }
+        }
+
+        // 5. Bổ sung Đơn hàng bán SO & Lệnh RO mẫu để Modal Xuất kho có nhiều chứng từ chọn
+        if (!await db.SalesOrders.AnyAsync(o => o.OrderNo == "SO260820-002") && whMap.TryGetValue("KHO-DN", out var dnWh) && prodList.Count >= 6)
+        {
+            var so2 = new SalesOrder
+            {
+                OrderNo = "SO260820-002", OrderNoSys = "SYS-SO-260820-002", OrderType = "ORDERSO",
+                CustomerCode = "DL-DN-01", CustomerName = "Đại lý Hyundai Sông Hàn - Đà Nẵng",
+                WarehouseId = dnWh.Id, Status = InvFormStatus.Approve, OrderDate = now.AddDays(-3),
+                OrderCF01 = "HD-DL-DN-2026/08", OrderCF03 = "KMHCT41DBGU889900", BusinessGroupCode = "CN-MT",
+                ApprDTimeUTC = now.AddDays(-2), ApprBy = "seed", Remark = "Đơn đặt hàng phụ tùng miền Trung", CreatedBy = "seed"
+            };
+            so2.Lines.Add(new SalesOrderLine { ProductId = prodList[0].Id, UnitCode = prodList[0].Uom, QtyAppr = 30m, UpSell = prodList[0].SalePrice });
+            so2.Lines.Add(new SalesOrderLine { ProductId = prodList[5].Id, UnitCode = prodList[5].Uom, QtyAppr = 16m, UpSell = prodList[5].SalePrice });
+            so2.Lines.Add(new SalesOrderLine { ProductId = prodList[8].Id, UnitCode = prodList[8].Uom, QtyAppr = 6m, UpSell = prodList[8].SalePrice });
+            db.SalesOrders.Add(so2);
+
+            var ro2 = new SalesOrder
+            {
+                OrderNo = "RO-1208", OrderNoSys = "SYS-RO-1208", OrderType = "RO",
+                CustomerCode = "DL-HP-01", CustomerName = "Đại lý Hyundai Đất Cảng - Hải Phòng",
+                WarehouseId = whMap.TryGetValue("KHO-HP", out var hpWh) ? hpWh.Id : dnWh.Id,
+                Status = InvFormStatus.Approve, OrderDate = now.AddDays(-2),
+                Remark = "Lệnh sửa chữa bảo dưỡng cấp 40.000km", CreatedBy = "seed"
+            };
+            ro2.Lines.Add(new SalesOrderLine { ProductId = prodList[3].Id, UnitCode = prodList[3].Uom, QtyAppr = 24m, UpSell = prodList[3].SalePrice });
+            ro2.Lines.Add(new SalesOrderLine { ProductId = prodList[9].Id, UnitCode = prodList[9].Uom, QtyAppr = 10m, UpSell = prodList[9].SalePrice });
+            db.SalesOrders.Add(ro2);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SerRos.AnyAsync(r => r.RoNo == "RO-1208"))
+        {
+            db.SerRos.Add(new SerRo
+            {
+                RoNoSys = "SYS-RO-1208", RoNo = "RO-1208", CustomerCodeSys = "CTMS.20260801.0008", CustomerCode = "DL-HP-01",
+                CustomerName = "Đại lý Hyundai Đất Cảng - Hải Phòng", CustomerPhoneNo = "02253666777", PlateNo = "15A-886.68",
+                Vin = "RLU3S41BDPN001208", BrandCode = "HYUNDAI", ProductGrpCode = "PALISADE", ProductGrpName = "Palisade 2024",
+                CreateName = "Phạm Văn Tú", CheckInDTimeUTC = now.AddDays(-2), RoStatus = "INGARAGE",
+                FlagStop = false, FlagRoRepair = true, TotalValPart = 6_500_000m, TotalValService = 1_200_000m, TotalValRo = 7_700_000m,
+                CreatedBy = "seed", CreatedAt = now.AddDays(-2)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // 6. Bổ sung Thư viện Tệp & Chứng từ kho (WmsMediaFiles - CKFinder 1:1)
+        if (!await db.WmsMediaFiles.AnyAsync())
+        {
+            db.WmsMediaFiles.AddRange(
+                new WmsMediaFile { Folder = "/ChungTuKho", FileName = "Bien_Ban_Giao_Nhan_PN260801-001.pdf", ContentType = "application/pdf", SizeBytes = 248_500, RefEntity = "StockDoc", RefCode = "PN260801-001", Remark = "Biên bản giao nhận lô hàng phụ tùng nhập kho HN", CreatedBy = "seed", CreatedAt = now.AddDays(-10) },
+                new WmsMediaFile { Folder = "/ChungTuKho", FileName = "Phieu_Xuat_Kho_PX260810-001.pdf", ContentType = "application/pdf", SizeBytes = 184_200, RefEntity = "StockDoc", RefCode = "PX260810-001", Remark = "Chứng từ xuất kho phục vụ xưởng dịch vụ HN", CreatedBy = "seed", CreatedAt = now.AddDays(-5) },
+                new WmsMediaFile { Folder = "/AnhPhuTung", FileName = "PT-LOC-DAU-OEM.png", ContentType = "image/png", SizeBytes = 412_000, RefEntity = "MstProduct", RefCode = "PT-LOC-DAU", Remark = "Ảnh chuẩn đóng gói lọc dầu động cơ Hyundai Genuine", CreatedBy = "seed", CreatedAt = now.AddDays(-8) },
+                new WmsMediaFile { Folder = "/AnhPhuTung", FileName = "PT-MA-PHANH-TR.png", ContentType = "image/png", SizeBytes = 389_000, RefEntity = "MstProduct", RefCode = "PT-MA-PHANH-TR", Remark = "Ảnh đối chiếu má phanh trước Mobis", CreatedBy = "seed", CreatedAt = now.AddDays(-7) },
+                new WmsMediaFile { Folder = "/BienBanKiemKe", FileName = "BBKK_KK260818-001_KHO_HN.xlsx", ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", SizeBytes = 96_400, RefEntity = "InvAudit", RefCode = "KK260818-001", Remark = "Bảng kiểm đếm tồn kho tháng 08/2026 khu A-B", CreatedBy = "seed", CreatedAt = now.AddDays(-1) },
+                new WmsMediaFile { Folder = "/HopDongNCC", FileName = "HopDong_NguyenTac_Hyundai_Thanh_Cong_2026.pdf", ContentType = "application/pdf", SizeBytes = 1_240_000, RefEntity = "MstCustomer", RefCode = "NCC-HTC", Remark = "Hợp đồng cung ứng phụ tùng chính hãng năm 2026", CreatedBy = "seed", CreatedAt = now.AddDays(-25) }
+            );
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>
@@ -2443,7 +2725,26 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_ProductCustomFields_OrgId_ProductCustomFieldCode"" ON ""ProductCustomFields"" (""OrgId"", ""ProductCustomFieldCode"")"
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_ProductCustomFields_OrgId_ProductCustomFieldCode"" ON ""ProductCustomFields"" (""OrgId"", ""ProductCustomFieldCode"")",
+            @"CREATE TABLE IF NOT EXISTS ""WmsMediaFiles"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_WmsMediaFiles"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""Folder"" TEXT NOT NULL DEFAULT '/ChungTuKho',
+                ""FileName"" TEXT NOT NULL DEFAULT '',
+                ""ContentType"" TEXT NOT NULL DEFAULT 'application/octet-stream',
+                ""SizeBytes"" INTEGER NOT NULL DEFAULT 0,
+                ""UrlPath"" TEXT NOT NULL DEFAULT '',
+                ""ContentBase64"" TEXT NULL,
+                ""RefEntity"" TEXT NULL,
+                ""RefCode"" TEXT NULL,
+                ""Remark"" TEXT NULL,
+                ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
+                ""CreatedAt"" TEXT NOT NULL,
+                ""CreatedBy"" TEXT NULL,
+                ""LogLuAt"" TEXT NULL,
+                ""LogLuBy"" TEXT NULL
+            )",
+            @"CREATE INDEX IF NOT EXISTS ""IX_WmsMediaFiles_OrgId_Folder_FileName"" ON ""WmsMediaFiles"" (""OrgId"", ""Folder"", ""FileName"")"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -2845,6 +3146,8 @@ public static class Seeder
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstSsccTypes_OrgId_SsccType\" ON {S}.\"MstSsccTypes\" (\"OrgId\", \"SsccType\")");
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"ProductCustomFields\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ProductCustomFieldCode\" text NOT NULL DEFAULT '', \"NetworkId\" text, \"ProductCustomFieldName\" text NOT NULL DEFAULT '', \"DbPhysicalType\" text NOT NULL DEFAULT 'TEXT', \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
         sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_ProductCustomFields_OrgId_ProductCustomFieldCode\" ON {S}.\"ProductCustomFields\" (\"OrgId\", \"ProductCustomFieldCode\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"WmsMediaFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Folder\" text NOT NULL DEFAULT '/ChungTuKho', \"FileName\" text NOT NULL DEFAULT '', \"ContentType\" text NOT NULL DEFAULT 'application/octet-stream', \"SizeBytes\" bigint NOT NULL DEFAULT 0, \"UrlPath\" text NOT NULL DEFAULT '', \"ContentBase64\" text, \"RefEntity\" text, \"RefCode\" text, \"Remark\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
+        sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_WmsMediaFiles_OrgId_Folder_FileName\" ON {S}.\"WmsMediaFiles\" (\"OrgId\", \"Folder\", \"FileName\")");
 
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
     }

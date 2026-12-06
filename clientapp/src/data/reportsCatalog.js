@@ -7,9 +7,11 @@ export const REPORTS_CATALOG = [
     title: 'Báo cáo Tồn kho tổng hợp',
     path: '/reports/inv-balance',
     filters: [
+      { name: 'ReportDateUTC', label: 'Ngày báo cáo', type: 'date' },
       { name: 'InvCodes', label: 'Mã kho', type: 'text' },
       { name: 'ProductCode', label: 'Mã hàng', type: 'text' },
       { name: 'ProductGroupCode', label: 'Nhóm hàng', type: 'text' },
+      { name: 'FlagViewInvCode', label: 'Xem theo (1=Kho, 0=Vị trí)', type: 'text' },
     ]
   },
   {
@@ -115,8 +117,10 @@ export const REPORTS_CATALOG = [
     title: 'Báo cáo Tồn kho mở rộng (Extend)',
     path: '/reports/inv-balance-extend',
     filters: [
+      { name: 'ReportDateUTC', label: 'Ngày báo cáo', type: 'date' },
       { name: 'InvCodes', label: 'Mã kho', type: 'text' },
       { name: 'ProductCode', label: 'Mã hàng', type: 'text' },
+      { name: 'ProductGroupCode', label: 'Nhóm hàng', type: 'text' },
     ]
   },
   {
@@ -214,7 +218,10 @@ export const REPORTS_CATALOG = [
     code: 'Rpt_MapDeliveryOrder_ByInvFIOut',
     title: 'Đối chiếu Lệnh giao hàng & Phiếu xuất kho',
     path: '/reports/map-delivery-order-tb',
-    filters: []
+    filters: [
+      { name: 'datefrom', label: 'Từ ngày', type: 'date' },
+      { name: 'dateto', label: 'Đến ngày', type: 'date' },
+    ]
   },
   {
     id: 'inv-in-fg-sum',

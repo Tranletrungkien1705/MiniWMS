@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 const emptyLine = () => ({
   productId: '',
@@ -15,6 +16,10 @@ const emptyLine = () => ({
   remark: ''
 })
 
+/**
+ * Trang quản lý Phiếu Nhập kho đa dòng (InvF_InventoryIn).
+ * @returns {JSX.Element}
+ */
 export default function InvInPage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
@@ -422,6 +427,9 @@ function InvInDetailModal({ id, onClose, onChanged }) {
       footer={
         doc && (
           <>
+            <button type="button" className="btn ghost" onClick={() => window.print()}>
+              <Icon name="printer" size={14} /> In phiếu
+            </button>
             {doc.ifInvInStatus === 'PENDING' && (
               <>
                 <button className="btn success" disabled={busy} onClick={() => act(api.invInApprove, 'Duyệt & Ghi sổ')}>
@@ -441,6 +449,10 @@ function InvInDetailModal({ id, onClose, onChanged }) {
       {!doc && <p className="muted">Đang tải chi tiết phiếu...</p>}
       {doc && (
         <>
+          <WorkflowStepper
+            steps={['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
+            currentIdx={doc.ifInvInStatus === 'APPROVE' || doc.ifInvInStatus === 'POSTED' ? 3 : doc.ifInvInStatus === 'CANCEL' ? 0 : 1}
+          />
           <div className="dl">
             <div className="dl-item"><span className="k">Số phiếu nhập</span><span className="v mono">{doc.ifInvInNo}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={doc.ifInvInStatus} /></span></div>

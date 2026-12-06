@@ -1789,3 +1789,46 @@ public class ProductCustomField : IOrgOwned
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời điểm cập nhật cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người cập nhật cuối
 }
+
+// ── Media Library Entity (CKFinder 1:1 Replacement) ──
+
+/// <summary>
+/// Tệp tài liệu, hình ảnh và chứng từ đính kèm kho — port 1:1 <c>CKFinder</c>
+/// (<c>connector.aspx</c>, <c>standalone.aspx</c>, <c>popup.aspx</c>, <c>popups.aspx</c>).
+/// Lưu trữ an toàn trên cả SQLite và Neon Postgres.
+/// </summary>
+public class WmsMediaFile : IOrgOwned
+{
+    /// <summary>Khóa chính tự tăng.</summary>
+    public int Id { get; set; }
+    /// <summary>Mã tổ chức sở hữu dữ liệu (đa tenant).</summary>
+    public Guid OrgId { get; set; }
+    /// <summary>Thư mục phân loại tài liệu (VD: /ChungTuKho, /AnhPhuTung, /BienBanKiemKe, /HopDongNCC).</summary>
+    public string Folder { get; set; } = "/ChungTuKho";
+    /// <summary>Tên tệp tin gốc kèm phần mở rộng.</summary>
+    public string FileName { get; set; } = "";
+    /// <summary>Định dạng MIME của tệp tin (VD: image/png, application/pdf).</summary>
+    public string ContentType { get; set; } = "application/octet-stream";
+    /// <summary>Dung lượng tệp tin tính theo byte.</summary>
+    public long SizeBytes { get; set; }
+    /// <summary>Đường dẫn tải hoặc xem trước tệp tin.</summary>
+    public string UrlPath { get; set; } = "";
+    /// <summary>Nội dung tệp mã hóa Base64 (tùy chọn cho tệp tải lên trực tiếp).</summary>
+    public string? ContentBase64 { get; set; }
+    /// <summary>Loại đối tượng liên kết (StockDoc, MstProduct, InvAudit...).</summary>
+    public string? RefEntity { get; set; }
+    /// <summary>Mã chứng từ hoặc mã hàng hóa liên kết.</summary>
+    public string? RefCode { get; set; }
+    /// <summary>Mô tả hoặc ghi chú tài liệu.</summary>
+    public string? Remark { get; set; }
+    /// <summary>Cờ trạng thái hiệu lực.</summary>
+    public bool FlagActive { get; set; } = true;
+    /// <summary>Thời điểm tạo bản ghi.</summary>
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    /// <summary>Người tải lên hoặc tạo bản ghi.</summary>
+    public string? CreatedBy { get; set; }
+    /// <summary>Thời điểm cập nhật log cuối.</summary>
+    public DateTime? LogLuAt { get; set; }
+    /// <summary>Người cập nhật log cuối.</summary>
+    public string? LogLuBy { get; set; }
+}

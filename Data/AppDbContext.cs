@@ -74,6 +74,7 @@ public partial class AppDbContext : DbContext
     // ── Wave 10 DbSets ──
     public DbSet<MstSsccType> MstSsccTypes => Set<MstSsccType>();
     public DbSet<ProductCustomField> ProductCustomFields => Set<ProductCustomField>();
+    public DbSet<WmsMediaFile> WmsMediaFiles => Set<WmsMediaFile>();
     // ── Turbo-B Wave 1–4 DbSets (Wave 5–8 ở TurboBWave*DbContext.cs) ──
     public DbSet<MstColumnConfigGroup> MstColumnConfigGroups => Set<MstColumnConfigGroup>();
     public DbSet<MstInventoryLevelType> MstInventoryLevelTypes => Set<MstInventoryLevelType>();
@@ -533,6 +534,11 @@ public partial class AppDbContext : DbContext
         b.Entity<ProductCustomField>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.ProductCustomFieldCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<WmsMediaFile>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.Folder, x.FileName });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         TurboBModelBuilder.Configure(b, _orgId);

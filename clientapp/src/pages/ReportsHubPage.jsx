@@ -1,7 +1,14 @@
+/**
+ * ReportsHubPage.jsx — Trung tâm 25 Báo cáo Quản trị Kho (SkyCIC WMS Pro).
+ * Port 1:1 toàn bộ hệ thống báo cáo Rpt_* (bao gồm 9 báo cáo cốt lõi: Rpt_Inv_InventoryBalance,
+ * Rpt_Inv_InventoryBalance_Extend, Rpt_Inv_InventoryBalance_Minimum, Rpt_Inv_InventoryBalance_StorageTime,
+ * Rpt_Inventory_In_Out_Inv, Rpt_InventoryInDtl, Rpt_InvF_InventoryOutDtl, Rpt_InvF_WarehouseCard, Rpt_MapDeliveryOrder_ByInvFIOut).
+ */
 import React, { useEffect, useMemo, useState } from 'react'
-import { api, exportRowsToCsv, extractList } from '../api'
+import { api, exportRowsToCsv, extractList, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { Flash, PickerField } from '../components/UiKit'
+import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 
 function detectRptPicker(name = '') {
   const n = name.toLowerCase()
@@ -10,6 +17,10 @@ function detectRptPicker(name = '') {
   return null
 }
 
+/**
+ * Trang Trung tâm Báo cáo Quản trị Kho.
+ * @returns {JSX.Element}
+ */
 export default function ReportsHubPage() {
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(REPORTS_CATALOG[0]?.id || '')
@@ -61,11 +72,11 @@ export default function ReportsHubPage() {
   }, [rows])
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 16, alignItems: 'start' }}>
-      <div className="card" style={{ padding: 12, position: 'sticky', top: 68, maxHeight: 'calc(100vh - 90px)', display: 'flex', flexDirection: 'column' }}>
-        <h3 className="card-title" style={{ marginBottom: 8 }}>Báo cáo WMS ({filteredList.length})</h3>
+    <div style={{ display: 'grid', gridTemplateColumns: '305px 1fr', gap: 16, alignItems: 'start' }}>
+      <div className="card" style={{ padding: 12, position: 'sticky', top: 72, maxHeight: 'calc(100vh - 94px)', display: 'flex', flexDirection: 'column' }}>
+        <h2 className="card-title" style={{ marginBottom: 8 }}>Báo cáo Quản trị ({filteredList.length})</h2>
         <input
-          placeholder="Tìm tên hoặc mã báo cáo Rpt*..."
+          placeholder="Tìm tên hoặc mã báo cáo..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ marginBottom: 8 }}
@@ -77,13 +88,13 @@ export default function ReportsHubPage() {
               type="button"
               onClick={() => setSelectedId(r.id)}
               style={{
-                textAlign: 'left', padding: '7px 9px', borderRadius: 6, border: '1px solid',
-                borderColor: active?.id === r.id ? 'var(--primary)' : 'transparent',
-                background: active?.id === r.id ? '#eff6ff' : 'transparent',
+                textAlign: 'left', padding: '7px 9px', borderRadius: 7, border: '1px solid',
+                borderColor: active?.id === r.id ? 'var(--brand-border)' : 'transparent',
+                background: active?.id === r.id ? 'var(--brand-soft)' : 'transparent',
                 cursor: 'pointer'
               }}
             >
-              <div className="mono" style={{ fontWeight: 700, fontSize: 12, color: active?.id === r.id ? 'var(--primary)' : 'var(--ink)' }}>{r.code}</div>
+              <div className="mono" style={{ fontWeight: 700, fontSize: 12, color: active?.id === r.id ? 'var(--brand)' : 'var(--text)' }}>{r.code}</div>
               <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
             </button>
           ))}
@@ -95,11 +106,14 @@ export default function ReportsHubPage() {
           <div className="card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">{active.title} <span className="pill">{active.code}</span></h2>
-                <div className="muted">API: <span className="mono">/api/v1{active.path}</span></div>
+                <h1 className="card-title">{active.title} <span className="pill">port 1:1 {active.code}.cshtml — {active.code}</span></h1>
+                <div className="muted" style={{ marginTop: 4 }}>
+                  Nguồn dữ liệu thời gian thực · Tổng số dòng kết quả: <b>{fmtNum(rows.length)}</b>
+                </div>
               </div>
-              <div className="row">
+              <div className="row no-print">
                 <button className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
+                <button className="btn ghost sm" onClick={() => window.print()}><Icon name="printer" size={14} /> In báo cáo</button>
                 {rows.length > 0 && (
                   <button className="btn ghost sm" onClick={() => exportRowsToCsv(`${active.id}.csv`, rows, cols)}>Xuất CSV</button>
                 )}
@@ -107,7 +121,7 @@ export default function ReportsHubPage() {
             </div>
 
             {active.filters.length > 0 && (
-              <div className="filter-bar">
+              <div className="filter-bar no-print">
                 {active.filters.map(f => {
                   const pk = detectRptPicker(f.name)
                   if (pk) {
@@ -142,7 +156,7 @@ export default function ReportsHubPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {loading && <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 24 }}>Đang tổng hợp dữ liệu...</td></tr>}
+                  {loading && <SkeletonRows cols={Math.max(1, cols.length || 5)} rows={5} />}
                   {!loading && rows.length === 0 && (
                     <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 24 }}>Không có dữ liệu phù hợp bộ lọc.</td></tr>
                   )}

@@ -734,6 +734,16 @@ public class InvOutController(IInvOperationsService inv, IWmsService wms, IWave3
         return View(rows);
     }
 
+    /// <summary>Bộ popup chọn Đơn hàng SO / Lệnh RO / Vật tư theo đơn (port 1:1 Modal.cshtml — InvF_InventoryOut).</summary>
+    public async Task<IActionResult> Modal([FromServices] IInvOutModalService modalSvc, string? orderNo)
+    {
+        ViewBag.Orders = (await w6.SearchOrdOrderSoPagedAsync(new OrdOrderSoSearchFilter { PageSize = 20 })).Items;
+        ViewBag.Ros = (await w6.SearchSerRoPagedAsync(new SerRoSearchFilter { PageSize = 20 })).Items;
+        ViewBag.OrderNo = orderNo;
+        var lines = string.IsNullOrWhiteSpace(orderNo) ? [] : await modalSvc.GetProductsByOrderAsync(orderNo, null);
+        return View(lines);
+    }
+
     /// <summary>Màn 11 Wave 7: Popup cập nhật CN phiếu xuất kho (port 1:1 ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml — InvF_InventoryOut).</summary>
     [HttpGet]
     [Route("InvOut/ShowPopupInvF_InventoryOut_UpdBusinessGroupCode")]

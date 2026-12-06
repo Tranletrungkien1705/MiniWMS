@@ -1,6 +1,11 @@
+/**
+ * InvOutPage.jsx — Quản lý Phiếu Xuất kho đa dòng & Bộ Modal chọn từ Đơn hàng SO / Lệnh RO.
+ * Port 1:1 InvF_InventoryOut & Modal.cshtml (ShowProductByOrder, SearchROModal, SearchOrd_OrderSOModal, SearchOrd_OrderSODtlModal, SearchRODtlModal).
+ */
 import React, { useEffect, useState } from 'react'
-import { api, exportRowsToCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
+import { api, exportRowsToCsv, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
+import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 const emptyLine = () => ({
   productId: '',
@@ -16,6 +21,10 @@ const emptyLine = () => ({
   remark: ''
 })
 
+/**
+ * Trang quản lý Phiếu Xuất kho (InvF_InventoryOut).
+ * @returns {JSX.Element}
+ */
 export default function InvOutPage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
@@ -42,11 +51,12 @@ export default function InvOutPage() {
 
   return (
     <div>
+      {/* port 1:1 Modal.cshtml — InvF_InventoryOut */}
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Phiếu Xuất kho (InvF_InventoryOut)</h2>
-            <div className="muted">Xuất kho đa dòng · Popup chọn hàng hóa kèm kiểm tồn kho thực tế · Duyệt ghi sổ trừ tồn tức thời</div>
+            <h1 className="card-title">Phiếu Xuất kho (InvF_InventoryOut)</h1>
+            <div className="muted">Xuất kho đa dòng · Chọn vật tư từ Đơn hàng bán (SO), Lệnh sửa chữa (RO) hoặc Popup kiểm tồn tức thời</div>
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('phieu-xuat-kho.csv', rows)}>Xuất CSV</button>
@@ -89,6 +99,7 @@ export default function InvOutPage() {
                 <th>Loại xuất</th>
                 <th>Kho xuất</th>
                 <th>Khách hàng</th>
+                <th>Tham chiếu SO/RO</th>
                 <th className="right">Tổng SL</th>
                 <th className="right">Tổng tiền (sau VAT)</th>
                 <th>Trạng thái</th>
@@ -96,16 +107,17 @@ export default function InvOutPage() {
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
-              {!loading && rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Chưa có phiếu xuất kho.</td></tr>}
+              {loading && <SkeletonRows cols={9} rows={5} />}
+              {!loading && rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có phiếu xuất kho.</td></tr>}
               {!loading && rows.map(r => (
                 <tr key={r.id} className="clickable" onClick={() => setOpenId(r.id)}>
                   <td className="mono"><b>{r.ifInvOutNo}</b></td>
                   <td><span className="pill">{r.invOutType || '—'}</span></td>
                   <td><b>{r.invCodeOut}</b> · {r.invNameOut}</td>
                   <td><b>{r.customerCode}</b> {r.customerName ? `· ${r.customerName}` : ''}</td>
-                  <td className="right"><b>{fmtNum(r.totalQty)}</b></td>
-                  <td className="right"><b>{fmtMoney(r.totalValOutAfterVat)}</b></td>
+                  <td className="mono">{r.refNo || '—'}</td>
+                  <td className="right tnum"><b>{fmtNum(r.totalQty)}</b></td>
+                  <td className="right tnum"><b>{fmtMoney(r.totalValOutAfterVat)}</b></td>
                   <td><StatusBadge value={r.ifInvOutStatus} /></td>
                   <td>
                     <button className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenId(r.id) }}>Chi tiết / Duyệt</button>
@@ -140,6 +152,213 @@ export default function InvOutPage() {
   )
 }
 
+/**
+ * Modal chọn Đơn hàng bán ngoài (SearchOrd_OrderSOModal) & chi tiết vật tư trong đơn (SearchOrd_OrderSODtlModal).
+ * Port 1:1 Modal.cshtml — InvF_InventoryOut.
+ */
+function RefOrderPickerModal({ mode, warehouseId, initialOrderNo = '', onClose, onPickLines }) {
+  const isRo = mode === 'RO'
+  const [step, setStep] = useState(initialOrderNo ? 'lines' : 'orders')
+  const [filter, setFilter] = useState({ Q: '', From: '', To: '', PlateOrVin: '', CustomerName: '' })
+  const [orders, setOrders] = useState([])
+  const [selectedOrder, setSelectedOrder] = useState(initialOrderNo ? { orderNo: initialOrderNo } : null)
+  const [lines, setLines] = useState([])
+  const [checked, setChecked] = useState({})
+  const [loading, setLoading] = useState(false)
+  const [err, setErr] = useState('')
+
+  const searchOrders = async () => {
+    setLoading(true); setErr('')
+    try {
+      if (isRo) {
+        const res = await api.invOutSerRo({
+          RoNo: filter.Q,
+          PlateNo: filter.PlateOrVin,
+          CustomerName: filter.CustomerName,
+          CheckInDTimeFrom: filter.From,
+          CheckInDTimeTo: filter.To,
+          Page: 1,
+          PageSize: 30
+        })
+        setOrders(res.items || [])
+      } else {
+        const res = await api.invOutOrdersSo({
+          OrderNo: filter.Q,
+          Vin: filter.PlateOrVin,
+          CustomerName: filter.CustomerName,
+          ApprDTimeFrom: filter.From,
+          ApprDTimeTo: filter.To,
+          Page: 1,
+          PageSize: 30
+        })
+        setOrders(res.items || [])
+      }
+    } catch (e) { setErr(e.message) }
+    finally { setLoading(false) }
+  }
+
+  const loadOrderLines = async (ord) => {
+    const code = isRo ? ord.roNo : ord.orderNo
+    setSelectedOrder({ ...ord, orderNo: code })
+    setStep('lines')
+    setLoading(true); setErr(''); setChecked({})
+    try {
+      const res = isRo
+        ? await api.invOutSerRoLines(code, warehouseId)
+        : await api.invOutOrderSoLines(code, warehouseId)
+      const items = res.items || []
+      setLines(items)
+      const init = {}
+      items.forEach((l, i) => { if ((l.qtyRemain ?? l.qtyRequest) > 0) init[i] = true })
+      setChecked(init)
+    } catch (e) { setErr(e.message) }
+    finally { setLoading(false) }
+  }
+
+  useEffect(() => {
+    if (initialOrderNo) loadOrderLines({ orderNo: initialOrderNo, roNo: initialOrderNo })
+    else searchOrders()
+  }, [mode])
+
+  const allChecked = lines.length > 0 && lines.every((_, i) => Boolean(checked[i]))
+  const toggleAll = (v) => {
+    const next = {}
+    if (v) lines.forEach((_, i) => { next[i] = true })
+    setChecked(next)
+  }
+
+  const confirm = () => {
+    const picked = lines.filter((_, i) => Boolean(checked[i]))
+    if (picked.length === 0) return setErr('Vui lòng tick chọn ít nhất 1 dòng vật tư.')
+    onPickLines(picked, selectedOrder)
+    onClose()
+  }
+
+  return (
+    <Modal
+      title={
+        step === 'orders'
+          ? (isRo ? 'Tìm kiếm Lệnh sửa chữa (SearchROModal)' : 'Tìm kiếm Đơn hàng bán ngoài (SearchOrd_OrderSOModal)')
+          : (isRo ? `Vật tư trong RO ${selectedOrder?.orderNo} (SearchRODtlModal)` : `Vật tư trong Đơn hàng ${selectedOrder?.orderNo} (SearchOrd_OrderSODtlModal)`)
+      }
+      size="xl"
+      top
+      onClose={onClose}
+      footer={
+        <>
+          {step === 'lines' && !initialOrderNo && (
+            <button type="button" className="btn ghost" onClick={() => setStep('orders')}>← Quay lại danh sách</button>
+          )}
+          <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
+          {step === 'lines' && (
+            <button type="button" className="btn" onClick={confirm}>Chọn vật tư vào phiếu xuất</button>
+          )}
+        </>
+      }
+    >
+      <Flash msg={err ? { ok: false, text: err } : null} onClose={() => setErr('')} />
+      {step === 'orders' && (
+        <>
+          <div className="filter-bar">
+            <div className="f-item">
+              <label>{isRo ? 'Số RO' : 'Số Đơn hàng'}</label>
+              <input value={filter.Q} onChange={e => setFilter({ ...filter, Q: e.target.value })} placeholder={isRo ? 'RO-...' : 'SO...'} />
+            </div>
+            <div className="f-item">
+              <label>{isRo ? 'Biển số xe' : 'Số VIN'}</label>
+              <input value={filter.PlateOrVin} onChange={e => setFilter({ ...filter, PlateOrVin: e.target.value })} />
+            </div>
+            <div className="f-item">
+              <label>Tên khách hàng</label>
+              <input value={filter.CustomerName} onChange={e => setFilter({ ...filter, CustomerName: e.target.value })} />
+            </div>
+            <div className="f-item">
+              <label>Từ ngày</label>
+              <input type="date" value={filter.From} onChange={e => setFilter({ ...filter, From: e.target.value })} />
+            </div>
+            <div className="f-item">
+              <label>Đến ngày</label>
+              <input type="date" value={filter.To} onChange={e => setFilter({ ...filter, To: e.target.value })} />
+            </div>
+            <button type="button" className="btn sm" onClick={searchOrders}>Tìm kiếm</button>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{isRo ? 'Số RO' : 'Số Đơn hàng'}</th>
+                  <th>Khách hàng</th>
+                  <th>{isRo ? 'Biển số / Model' : 'Số VIN / HĐ'}</th>
+                  <th>Ngày</th>
+                  <th>Trạng thái</th>
+                  <th style={{ width: 110 }}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading && <SkeletonRows cols={6} rows={4} />}
+                {!loading && orders.length === 0 && <tr><td colSpan={6} className="center muted" style={{ padding: 20 }}>Không tìm thấy chứng từ phù hợp.</td></tr>}
+                {!loading && orders.map((o, idx) => (
+                  <tr key={idx} className="clickable" onClick={() => loadOrderLines(o)}>
+                    <td className="mono"><b>{isRo ? o.roNo : o.orderNo}</b></td>
+                    <td><b>{o.customerCode}</b> · {o.customerName}</td>
+                    <td className="mono">{isRo ? `${o.plateNo || '—'} · ${o.productGrpName || ''}` : `${o.orderCF03 || '—'} · ${o.orderCF01 || ''}`}</td>
+                    <td>{fmtDate(isRo ? o.checkInDTimeUTC : (o.apprDTimeUTC || o.orderDate))}</td>
+                    <td><StatusBadge value={isRo ? o.roStatus : o.status} /></td>
+                    <td><button type="button" className="btn xs" onClick={e => { e.stopPropagation(); loadOrderLines(o) }}>Chọn vật tư →</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {step === 'lines' && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th className="center" style={{ width: 42 }}>
+                  <input type="checkbox" checked={allChecked} onChange={e => toggleAll(e.target.checked)} />
+                </th>
+                <th style={{ width: 40 }}>STT</th>
+                <th>Mã vật tư</th>
+                <th>Tên vật tư</th>
+                <th>ĐVT</th>
+                <th className="right">SL YC</th>
+                <th className="right">SL đã xuất</th>
+                <th className="right">SL chưa xuất</th>
+                <th className="right">Tồn kho</th>
+                <th>Số {isRo ? 'RO' : 'Đơn hàng'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && <SkeletonRows cols={10} rows={4} />}
+              {!loading && lines.length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 20 }}>Chứng từ này chưa có dòng vật tư.</td></tr>}
+              {!loading && lines.map((l, idx) => (
+                <tr key={idx} className="clickable" onClick={() => setChecked(p => ({ ...p, [idx]: !p[idx] }))}>
+                  <td className="center" onClick={e => e.stopPropagation()}>
+                    <input type="checkbox" checked={Boolean(checked[idx])} onChange={() => setChecked(p => ({ ...p, [idx]: !p[idx] }))} />
+                  </td>
+                  <td className="center">{idx + 1}</td>
+                  <td className="mono"><b>{l.productCode}</b></td>
+                  <td>{l.productName}</td>
+                  <td>{l.unitCode}</td>
+                  <td className="right tnum">{fmtNum(l.qtyRequest)}</td>
+                  <td className="right tnum muted">{fmtNum(l.qtyOut)}</td>
+                  <td className="right tnum"><b>{fmtNum(l.qtyRemain)}</b></td>
+                  <td className="right tnum" style={{ color: l.qtyInv >= l.qtyRemain ? 'var(--ok)' : 'var(--err)' }}><b>{fmtNum(l.qtyInv)}</b></td>
+                  <td className="mono">{l.orderNo}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
 function InvOutCreateModal({ onClose, onSaved }) {
   const [form, setForm] = useState({
     ifInvOutNo: '',
@@ -149,12 +368,15 @@ function InvOutCreateModal({ onClose, onSaved }) {
     customerCode: 'KH-XDV-HN',
     customerName: 'Xưởng DV Hà Nội',
     customerAddress: '',
+    refNo: '',
+    refType: '',
     useReceive: '',
     remark: ''
   })
   const [lines, setLines] = useState([emptyLine()])
   const [rowPickerIdx, setRowPickerIdx] = useState(null)
   const [multiPicker, setMultiPicker] = useState(false)
+  const [refPicker, setRefPicker] = useState(null) // { mode: 'SO' | 'RO', initialOrderNo?: string }
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
 
@@ -201,6 +423,31 @@ function InvOutCreateModal({ onClose, onSaved }) {
     })
   }
 
+  const applyOrderLines = (picked, ord) => {
+    const mapped = picked.map(l => ({
+      productId: l.productId,
+      productCode: l.productCode,
+      productName: l.productName,
+      unitCode: l.unitCode || 'cái',
+      qtyInv: Number(l.qtyInv ?? 0),
+      qty: Math.max(1, Number(l.qtyRemain > 0 ? l.qtyRemain : l.qtyRequest) || 1),
+      upOut: Number(l.upSell ?? 0),
+      vat: Number(l.vatRate ?? 10),
+      invCodeOutActual: '',
+      lotNo: '',
+      remark: l.remark || ''
+    }))
+    setLines(prev => [...prev.filter(l => l.productId), ...mapped])
+    const first = picked[0]
+    setForm(f => ({
+      ...f,
+      refNo: ord?.orderNo || first?.orderNo || f.refNo,
+      refType: first?.orderType || f.refType,
+      customerCode: ord?.customerCode || first?.customerCode || f.customerCode,
+      customerName: ord?.customerName || first?.customerName || f.customerName
+    }))
+  }
+
   const totalQty = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0)
   const totalAmt = lines.reduce((s, l) => {
     const base = (Number(l.qty) || 0) * (Number(l.upOut) || 0)
@@ -224,6 +471,8 @@ function InvOutCreateModal({ onClose, onSaved }) {
         customerCode: form.customerCode.trim(),
         customerName: form.customerName.trim() || form.customerCode.trim(),
         customerAddress: form.customerAddress,
+        refNo: form.refNo || undefined,
+        refType: form.refType || undefined,
         useReceive: form.useReceive,
         remark: form.remark,
         lines: validLines.map(l => ({
@@ -303,10 +552,21 @@ function InvOutCreateModal({ onClose, onSaved }) {
             <input value={form.customerName} onChange={e => setForm({ ...form, customerName: e.target.value })} />
           </div>
           <div>
+            <label>Số Đơn hàng / RO tham chiếu</label>
+            <div className="picker-box">
+              <input value={form.refNo} onChange={e => setForm({ ...form, refNo: e.target.value })} placeholder="SO... / RO-..." />
+              {form.refNo && (
+                <button type="button" className="btn ghost xs" onClick={() => setRefPicker({ mode: form.refType === 'RO' ? 'RO' : 'SO', initialOrderNo: form.refNo })}>
+                  Vật tư đơn
+                </button>
+              )}
+            </div>
+          </div>
+          <div>
             <label>Người nhận hàng</label>
             <input value={form.useReceive} onChange={e => setForm({ ...form, useReceive: e.target.value })} />
           </div>
-          <div style={{ gridColumn: 'span 2' }}>
+          <div>
             <label>Ghi chú xuất kho</label>
             <input value={form.remark} onChange={e => setForm({ ...form, remark: e.target.value })} />
           </div>
@@ -315,6 +575,8 @@ function InvOutCreateModal({ onClose, onSaved }) {
         <div className="section-h">
           <span>Chi tiết Hàng hóa xuất kho ({lines.length} dòng)</span>
           <div className="row">
+            <button type="button" className="btn ghost sm" onClick={() => setRefPicker({ mode: 'SO' })}>+ Lấy từ Đơn hàng (SO)</button>
+            <button type="button" className="btn ghost sm" onClick={() => setRefPicker({ mode: 'RO' })}>+ Lấy từ Lệnh RO</button>
             <button type="button" className="btn ghost sm" onClick={() => setMultiPicker(true)}>+ Chọn nhiều Hàng (Kiểm tồn)</button>
             <button type="button" className="btn sm" onClick={() => setLines([...lines, emptyLine()])}>+ Thêm dòng</button>
           </div>
@@ -391,6 +653,15 @@ function InvOutCreateModal({ onClose, onSaved }) {
           onSelect={pickMultiProducts}
         />
       )}
+      {refPicker && (
+        <RefOrderPickerModal
+          mode={refPicker.mode}
+          warehouseId={form.warehouseId ? Number(form.warehouseId) : null}
+          initialOrderNo={refPicker.initialOrderNo || ''}
+          onClose={() => setRefPicker(null)}
+          onPickLines={applyOrderLines}
+        />
+      )}
     </Modal>
   )
 }
@@ -425,6 +696,9 @@ function InvOutDetailModal({ id, onClose, onChanged }) {
       footer={
         doc && (
           <>
+            <button type="button" className="btn ghost" onClick={() => window.print()}>
+              <Icon name="printer" size={14} /> In phiếu
+            </button>
             {doc.ifInvOutStatus === 'PENDING' && (
               <>
                 <button className="btn success" disabled={busy} onClick={() => act(api.invOutApprove, 'Duyệt & Ghi sổ')}>
@@ -444,14 +718,19 @@ function InvOutDetailModal({ id, onClose, onChanged }) {
       {!doc && <p className="muted">Đang tải chi tiết phiếu...</p>}
       {doc && (
         <>
+          <WorkflowStepper
+            steps={['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
+            currentIdx={doc.ifInvOutStatus === 'APPROVE' || doc.ifInvOutStatus === 'POSTED' ? 3 : doc.ifInvOutStatus === 'CANCEL' ? 0 : 1}
+          />
           <div className="dl">
             <div className="dl-item"><span className="k">Số phiếu xuất</span><span className="v mono">{doc.ifInvOutNo}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={doc.ifInvOutStatus} /></span></div>
             <div className="dl-item"><span className="k">Kho xuất</span><span className="v">{doc.invCodeOut} · {doc.invNameOut}</span></div>
             <div className="dl-item"><span className="k">Loại xuất</span><span className="v">{doc.invOutType}</span></div>
             <div className="dl-item"><span className="k">Khách hàng</span><span className="v">{doc.customerCode} · {doc.customerName}</span></div>
+            <div className="dl-item"><span className="k">Tham chiếu SO/RO</span><span className="v mono">{doc.refNo || '—'}</span></div>
             <div className="dl-item"><span className="k">Ngày tạo</span><span className="v">{fmtDateTime(doc.createdAt)}</span></div>
-            <div className="dl-item"><span className="k">Tổng tiền sau VAT</span><span className="v" style={{ color: 'var(--primary)' }}>{fmtMoney(doc.totalValOutAfterVat)}</span></div>
+            <div className="dl-item"><span className="k">Tổng tiền sau VAT</span><span className="v" style={{ color: 'var(--brand)' }}>{fmtMoney(doc.totalValOutAfterVat)}</span></div>
           </div>
 
           <div className="section-h">Danh sách hàng hóa xuất ({doc.lines?.length || 0} dòng)</div>

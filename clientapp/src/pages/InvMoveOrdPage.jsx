@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
 const emptyLine = () => ({
   productId: '',
@@ -13,6 +14,10 @@ const emptyLine = () => ({
   remark: ''
 })
 
+/**
+ * Trang quản lý Lệnh Điều chuyển kho (InvF_MoveOrd).
+ * @returns {JSX.Element}
+ */
 export default function InvMoveOrdPage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
@@ -346,6 +351,9 @@ function MoveOrdDetailModal({ id, onClose, onChanged }) {
       footer={
         doc && (
           <>
+            <button type="button" className="btn ghost" onClick={() => window.print()}>
+              <Icon name="printer" size={14} /> In lệnh
+            </button>
             {doc.status === 'PENDING' && (
               <>
                 <button className="btn success" disabled={busy} onClick={() => act(api.moveOrdApprove, 'Duyệt điều chuyển')}>
@@ -365,6 +373,10 @@ function MoveOrdDetailModal({ id, onClose, onChanged }) {
       {!doc && <p className="muted">Đang tải...</p>}
       {doc && (
         <>
+          <WorkflowStepper
+            steps={['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
+            currentIdx={doc.status === 'APPROVE' || doc.status === 'POSTED' ? 3 : doc.status === 'CANCEL' ? 0 : 1}
+          />
           <div className="dl">
             <div className="dl-item"><span className="k">Số lệnh</span><span className="v mono">{doc.ifMoNo}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={doc.status} /></span></div>

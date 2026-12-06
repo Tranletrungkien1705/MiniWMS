@@ -128,8 +128,12 @@ export const api = {
   resetPassword: (b) => apiFetch('/account/reset', { method: 'POST', body: b }),
 
   // Dashboard & Stock
+  /** Lấy số liệu KPI tổng quan WMS. */
   dashboard: () => apiFetch('/dashboard'),
+  /** Lấy danh sách tồn kho hiện hành theo kho. */
   balances: (warehouseId) => apiFetch('/balances' + qs({ warehouseId })).then(extractList),
+  /** Lấy danh sách chứng từ kho (nhập/xuất/chuyển) cho thống kê biểu đồ. */
+  docs: (f) => apiFetch('/docs' + qs(f)).then(extractList),
   wgInvBalance: (f) => apiFetch('/dashboard-rpt/inventory-balance' + qs(f)).then(extractList),
   wgSummaryInPivot: (f) => apiFetch('/dashboard-rpt/summary-in-pivot' + qs(f)).then(extractList),
   wgSummaryOutPivot: (f) => apiFetch('/dashboard-rpt/summary-out-pivot' + qs(f)).then(extractList),
@@ -164,6 +168,33 @@ export const api = {
   invOutCancel: (id) => apiFetch(`/inv-out/${id}/cancel`, { method: 'POST' }),
   invOutDelete: (id) => apiFetch(`/inv-out/${id}`, { method: 'DELETE' }),
   invOutProducts: (f) => apiFetch('/inv-out/products' + qs(f)).then(extractList),
+  /** Tra cứu Đơn hàng bán (Ord_OrderSO) cho Modal xuất kho. */
+  invOutOrdersSo: (f) => apiFetch('/inv-out/orders-so' + qs(f)).then(extractList),
+  /** Lấy dòng vật tư thuộc Đơn hàng bán SO (Modal.cshtml). */
+  invOutOrderSoLines: (orderNo, warehouseId) => apiFetch(`/inv-out/orders-so/${encodeURIComponent(orderNo)}/lines` + qs({ warehouseId })).then(extractList),
+  /** Tra cứu Lệnh sửa chữa (Ser_RO) cho Modal xuất kho. */
+  invOutSerRo: (f) => apiFetch('/inv-out/ser-ro' + qs(f)).then(extractList),
+  /** Lấy dòng vật tư thuộc Lệnh sửa chữa RO (Modal.cshtml). */
+  invOutSerRoLines: (roNo, warehouseId) => apiFetch(`/inv-out/ser-ro/${encodeURIComponent(roNo)}/lines` + qs({ warehouseId })).then(extractList),
+  /** Lấy hàng hóa theo số đơn hàng/RO (ShowProductByOrder). */
+  invOutProductsByOrder: (orderNo, warehouseId) => apiFetch('/inv-out/products-by-order' + qs({ orderNo, warehouseId })).then(extractList),
+
+  // Thư viện Tệp & Chứng từ Kho (CKFinder 1:1)
+  /** Tìm kiếm tệp trong Thư viện Tài liệu kho. */
+  mediaList: (f) => apiFetch('/media' + qs(f)).then(extractList),
+  /** Lấy danh sách thư mục và số lượng tệp. */
+  mediaFolders: () => apiFetch('/media/folders').then(extractList),
+  /** Đăng ký tệp mới qua JSON metadata. */
+  mediaCreate: (b) => apiFetch('/media', { method: 'POST', body: b }),
+  /** Tải tệp vật lý lên server bằng FormData. */
+  mediaUpload: async (formData) => {
+    const res = await fetch('/api/v1/media/upload', { method: 'POST', credentials: 'same-origin', body: formData })
+    const data = await res.json().catch(() => null)
+    if (!res.ok) throw new Error(data?.error || `Lỗi tải tệp HTTP ${res.status}`)
+    return data
+  },
+  /** Xóa tệp khỏi Thư viện Tài liệu. */
+  mediaDelete: (id) => apiFetch(`/media/${id}`, { method: 'DELETE' }),
 
   // 3. InvF_MoveOrd (Lệnh điều chuyển kho)
   moveOrds: (f) => apiFetch('/inv-move-ord' + qs(f)).then(extractList),

@@ -1,43 +1,80 @@
-import React, { useEffect, useState } from 'react'
+/**
+ * DashboardPage.jsx — Bảng điều hành tổng quan SkyCIC WMS Pro.
+ * Hiển thị KPI điều hành, Biểu đồ cột tồn kho theo kho, Biểu đồ tròn trạng thái chứng từ,
+ * Cảnh báo tồn dưới định mức và tác vụ nhanh.
+ */
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmtMoney, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash } from '../components/UiKit'
+import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 
+/**
+ * Trang Tổng quan Điều hành Kho vận (Dashboard).
+ * @returns {JSX.Element}
+ */
 export default function DashboardPage() {
   const nav = useNavigate()
   const [dash, setDash] = useState(null)
   const [balances, setBalances] = useState([])
+  const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
 
   const load = async () => {
     setLoading(true); setErr('')
     try {
-      const [d, b] = await Promise.all([
+      const [d, b, dc] = await Promise.all([
         api.dashboard(),
-        api.balances(null)
+        api.balances(null),
+        api.docs()
       ])
       setDash(d)
       setBalances(b.items || [])
+      setDocs(dc.items || [])
     } catch (e) { setErr(e.message) }
     finally { setLoading(false) }
   }
 
   useEffect(() => { load() }, [])
 
-  const lowStockRows = balances.filter(b => b.low || (b.minStock > 0 && b.qty <= b.minStock))
+  const lowStockRows = useMemo(
+    () => balances.filter(b => b.low || (b.minStock > 0 && b.qty <= b.minStock)),
+    [balances]
+  )
+
+  const whChartData = useMemo(() => {
+    const map = new Map()
+    for (const b of balances) {
+      const key = b.warehouse || 'Kho khác'
+      const shortLabel = key.replace(/^Kho\s+Phụ\s+tùng\s+/i, '').replace(/^Kho\s+/i, '')
+      map.set(shortLabel, (map.get(shortLabel) || 0) + (Number(b.qty) || 0))
+    }
+    return Array.from(map.entries()).map(([label, value]) => ({ label, value }))
+  }, [balances])
+
+  const docSlices = useMemo(() => {
+    const posted = docs.filter(d => d.status === 1 || d.skycicStatus === 'APPROVE').length
+    const draft = docs.filter(d => d.status === 0 || d.skycicStatus === 'PENDING').length
+    const cancelled = docs.filter(d => d.status === 2 || d.skycicStatus === 'CANCEL').length
+    return [
+      { label: 'Đã ghi sổ', value: posted || dash?.postedDocs || 0, color: '#047857' },
+      { label: 'Chờ duyệt / Nháp', value: draft || dash?.draftDocs || 0, color: '#d97706' },
+      { label: 'Đã hủy', value: cancelled, color: '#94a3b8' },
+    ]
+  }, [docs, dash])
 
   const cards = [
-    { label: 'Kho hàng hoạt động', val: dash?.warehouses, to: '/catalog/warehouses', hint: 'Warehouses · Mst_Inventory' },
-    { label: 'Mặt hàng / Phụ tùng', val: dash?.products, to: '/catalog/mst-products', hint: 'Mst_Product · Đồng bộ PIM' },
-    { label: 'Tổng số lượng tồn kho', val: dash?.totalOnHand, to: '/stock', hint: 'Xem chi tiết tồn & thẻ kho' },
-    { label: 'Tổng giá trị tồn kho', val: dash ? fmtMoney(dash.inventoryValue) : null, raw: true, to: '/stock', hint: 'Tính theo giá vốn bình quân', color: 'var(--success)' },
-    { label: 'Phiếu kho đã ghi sổ', val: dash?.postedDocs, to: '/inv-in', hint: `Nháp đang chờ: ${dash?.draftDocs ?? 0}` },
-    { label: 'Cảnh báo dưới định mức', val: dash?.lowStock, to: '/stock', hint: 'Cần nhập bổ sung kho', color: dash?.lowStock > 0 ? 'var(--danger)' : 'var(--success)' },
-    { label: 'Phân hệ Danh mục & Cài đặt', val: CATALOG_REGISTRY.length + 5, to: '/catalog/mst-inventories', hint: 'Kho · SP · Đối tác · Phân quyền' },
-    { label: 'Báo cáo Quản trị (Rpt*)', val: REPORTS_CATALOG.length, to: '/reports', hint: 'Tồn · Nhập/Xuất · Thẻ kho · CSV' },
+    { label: 'Kho hàng hoạt động', val: dash?.warehouses, icon: 'warehouse', to: '/catalog/warehouses', hint: 'Mạng lưới kho toàn quốc' },
+    { label: 'Danh mục Hàng hóa / SKU', val: dash?.products, icon: 'layers', to: '/catalog/mst-products', hint: 'Phụ tùng & Vật tư chuẩn' },
+    { label: 'Tổng số lượng tồn kho', val: dash?.totalOnHand, icon: 'truck', to: '/stock', hint: 'Theo dõi tồn & Thẻ kho' },
+    { label: 'Tổng giá trị tồn kho', val: dash ? fmtMoney(dash.inventoryValue) : null, raw: true, icon: 'finance', to: '/stock', hint: 'Định giá vốn bình quân', delta: '+100% đồng bộ', up: true },
+    { label: 'Phiếu kho đã ghi sổ', val: dash?.postedDocs, icon: 'order', to: '/inv-in', hint: `Đang chờ duyệt: ${dash?.draftDocs ?? 0}` },
+    { label: 'Cảnh báo dưới định mức', val: dash?.lowStock, icon: 'shield', to: '/stock', hint: 'Mặt hàng cần bổ sung', delta: dash?.lowStock > 0 ? 'Cần nhập' : 'An toàn', up: !(dash?.lowStock > 0) },
+    { label: 'Phân hệ Vận hành', val: CATALOG_REGISTRY.length + 7, icon: 'settings', to: '/catalog/mst-inventories', hint: 'Kho · Đối tác · Phân quyền' },
+    { label: 'Báo cáo Quản trị', val: REPORTS_CATALOG.length, icon: 'chart', to: '/reports', hint: 'Tồn · Nhập/Xuất · Thẻ kho' },
   ]
 
   return (
@@ -45,15 +82,15 @@ export default function DashboardPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Tổng quan Hệ thống Quản lý Kho — MiniWMS (React SPA)</h2>
+            <h1 className="card-title">Trung tâm Điều hành Kho vận — SkyCIC WMS Pro</h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Điều hành Nhập – Xuất – Chuyển kho – Kiểm kê đa dòng với Popup chọn mã trực tiếp &amp; đối soát tồn kho tức thời.
+              Điều phối Nhập – Xuất – Chuyển kho – Kiểm kê đa điểm toàn quốc với đối soát tồn kho tức thời.
             </div>
           </div>
           <div className="row">
             <button className="btn sm" onClick={() => nav('/inv-in')}>+ Tạo Phiếu Nhập kho</button>
             <button className="btn ghost sm" onClick={() => nav('/inv-out')}>+ Tạo Phiếu Xuất kho</button>
-            <button className="btn ghost sm" onClick={() => nav('/move-ord')}>Chuyển kho</button>
+            <button className="btn ghost sm" onClick={() => nav('/move-ord')}>Điều chuyển kho</button>
             <button className="btn gray sm" onClick={load}>{loading ? 'Đang tải...' : 'Làm mới'}</button>
           </div>
         </div>
@@ -63,40 +100,78 @@ export default function DashboardPage() {
       <div className="kpi-grid">
         {cards.map((c, i) => (
           <div className="kpi" key={i} onClick={() => nav(c.to)}>
-            <div className="l">{c.label}</div>
-            <div className="v" style={c.color ? { color: c.color } : undefined}>
-              {dash ? (c.raw ? c.val : fmtNum(c.val)) : '…'}
+            <div className="kpi-top">
+              <span className="kpi-label">{c.label}</span>
+              <span className="kpi-icon"><Icon name={c.icon} size={16} /></span>
             </div>
-            <div className="s">{c.hint} →</div>
+            <div className="kpi-val">{dash ? (c.raw ? c.val : fmtNum(c.val)) : '…'}</div>
+            <div className="kpi-sub">
+              <span>{c.hint}</span>
+              {c.delta && <span className={c.up ? 'delta-up' : 'delta-down'}>{c.delta}</span>}
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="card">
+      <div className="charts-grid">
+        <div className="card" style={{ marginBottom: 0 }}>
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Phân bổ Tồn kho theo Chi nhánh Kho</h2>
+              <div className="muted">Tổng số lượng hàng hóa thực tế đang lưu trữ tại từng kho</div>
+            </div>
+            <button className="btn ghost xs" onClick={() => nav('/stock')}>Chi tiết →</button>
+          </div>
+          {whChartData.length > 0 ? (
+            <EnterpriseBarChart data={whChartData} valueFmt={v => `${fmtNum(v)} đv`} />
+          ) : (
+            <div className="muted center" style={{ padding: 36 }}>Đang tổng hợp số liệu tồn kho theo chi nhánh...</div>
+          )}
+        </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Trạng thái Chứng từ Kho</h2>
+              <div className="muted">Tỷ trọng phiếu Nhập / Xuất / Điều chuyển</div>
+            </div>
+            <button className="btn ghost xs" onClick={() => nav('/inv-in')}>Xem phiếu →</button>
+          </div>
+          <EnterpriseDonutChart slices={docSlices} centerLabel="Chứng từ" />
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 18 }}>
         <div className="card-header">
-          <h3 className="card-title">Quy trình Kho Đầu–Cuối (End-to-End WMS Flow)</h3>
+          <h3 className="card-title">Chuỗi Quy trình Nghiệp vụ Kho Chuẩn</h3>
         </div>
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button className="btn ghost sm" onClick={() => nav('/catalog/warehouses')}>1. Kho &amp; Hàng hóa (Mst_Product)</button>
+          <button className="btn ghost sm" onClick={() => nav('/catalog/warehouses')}>1. Danh mục Kho &amp; Hàng hóa</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/inv-in')}>2. Nhập kho (InvF_InventoryIn)</button>
+          <button className="btn ghost sm" onClick={() => nav('/inv-in')}>2. Nhập kho hàng hóa</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/stock')}>3. Tồn kho &amp; Thẻ kho</button>
+          <button className="btn ghost sm" onClick={() => nav('/stock')}>3. Tra cứu Tồn &amp; Thẻ kho</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/inv-out')}>4. Xuất kho (InvF_InventoryOut)</button>
+          <button className="btn ghost sm" onClick={() => nav('/inv-out')}>4. Xuất kho theo SO / RO</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/move-ord')}>5. Chuyển kho (InvF_MoveOrd)</button>
+          <button className="btn ghost sm" onClick={() => nav('/move-ord')}>5. Điều chuyển liên kho</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/inv-audit')}>6. Kiểm kê (InvF_InvAudit)</button>
+          <button className="btn ghost sm" onClick={() => nav('/inv-audit')}>6. Kiểm kê định kỳ</button>
           <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/reports')}>7. 25 Báo cáo Quản trị (Rpt*)</button>
+          <button className="btn ghost sm" onClick={() => nav('/reports')}>7. {REPORTS_CATALOG.length} Báo cáo Quản trị</button>
         </div>
       </div>
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Cảnh báo Tồn kho thấp hơn định mức ({lowStockRows.length} mặt hàng)</h3>
-          <button className="btn ghost sm" onClick={() => nav('/stock')}>Mở bảng Tồn kho →</button>
+          <div>
+            <h3 className="card-title">Cảnh báo Tồn kho Dưới Định mức An toàn ({lowStockRows.length} mục)</h3>
+            <div className="muted">Các mặt hàng chạm ngưỡng tối thiểu cần lập phiếu nhập bổ sung</div>
+          </div>
+          <div className="row">
+            <button className="btn sm" onClick={() => nav('/inv-in')}>+ Lập Phiếu Nhập bổ sung</button>
+            <button className="btn ghost sm" onClick={() => nav('/stock')}>Mở bảng Tồn kho →</button>
+          </div>
         </div>
         <div className="table-wrap">
           <table>
@@ -121,9 +196,9 @@ export default function DashboardPage() {
                   <td className="mono"><b>{b.productCode}</b></td>
                   <td>{b.productName} <span className="badge danger">Dưới định mức</span></td>
                   <td>{b.uom}</td>
-                  <td className="right"><b>{fmtNum(b.qty)}</b></td>
-                  <td className="right muted">{fmtNum(b.minStock)}</td>
-                  <td className="right">{fmtMoney(b.value)}</td>
+                  <td className="right tnum"><b>{fmtNum(b.qty)}</b></td>
+                  <td className="right tnum muted">{fmtNum(b.minStock)}</td>
+                  <td className="right tnum">{fmtMoney(b.value)}</td>
                 </tr>
               ))}
             </tbody>

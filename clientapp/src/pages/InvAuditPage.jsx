@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime, fmtNum } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
+/**
+ * Trang quản lý Phiếu Kiểm kê kho (InvF_InvAudit).
+ * @returns {JSX.Element}
+ */
 export default function InvAuditPage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
@@ -292,6 +297,9 @@ function AuditDetailModal({ id, onClose, onChanged }) {
       footer={
         doc && (
           <>
+            <button type="button" className="btn ghost" onClick={() => window.print()}>
+              <Icon name="printer" size={14} /> In biên bản
+            </button>
             {doc.ifInvAuditStatus === 'PENDING' && (
               <>
                 <button className="btn" disabled={busy} onClick={saveCounts}>Lưu SL thực tế</button>
@@ -300,7 +308,7 @@ function AuditDetailModal({ id, onClose, onChanged }) {
               </>
             )}
             {doc.ifInvAuditStatus === 'APPROVE' && (
-              <button className="btn primary" disabled={busy} onClick={() => act(api.auditFinish, 'Hoàn tất & Điều chỉnh tồn')}>
+              <button className="btn" disabled={busy} onClick={() => act(api.auditFinish, 'Hoàn tất & Điều chỉnh tồn')}>
                 Hoàn tất &amp; Điều chỉnh tồn kho
               </button>
             )}
@@ -313,6 +321,10 @@ function AuditDetailModal({ id, onClose, onChanged }) {
       {!doc && <p className="muted">Đang tải...</p>}
       {doc && (
         <>
+          <WorkflowStepper
+            steps={['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
+            currentIdx={doc.ifInvAuditStatus === 'FINISH' ? 3 : doc.ifInvAuditStatus === 'APPROVE' ? 2 : doc.ifInvAuditStatus === 'CANCEL' ? 0 : 1}
+          />
           <div className="dl">
             <div className="dl-item"><span className="k">Số phiếu kiểm kê</span><span className="v mono">{doc.ifInvAudNo}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={doc.ifInvAuditStatus} /></span></div>
