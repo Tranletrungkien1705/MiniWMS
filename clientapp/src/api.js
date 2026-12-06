@@ -1,37 +1,195 @@
-// Lớp gọi API JSON tới backend ASP.NET (cùng origin, kèm cookie org_key multi-tenant).
-const base = '/api/v1'
+const BASE = '/api/v1'
 
-async function req(path, opts = {}) {
-  const res = await fetch(base + path, {
-    headers: { 'Content-Type': 'application/json' },
+export function qs(params = {}) {
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      sp.set(k, String(v).trim())
+    }
+  }
+  const s = sp.toString()
+  return s ? `?${s}` : ''
+}
+
+export async function apiFetch(path, opts = {}) {
+  const url = path.startsWith('/api/') ? path : BASE + path
+  const res = await fetch(url, {
     credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
     ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
   })
   const text = await res.text()
-  const data = text ? JSON.parse(text) : null
-  if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`)
-  return { data, cache: res.headers.get('X-Cache') }
+  let data = null
+  try { data = text ? JSON.parse(text) : null } catch { data = text }
+  if (!res.ok) {
+    const code = data?.errCode || data?.errorCode ? `[${data.errCode || data.errorCode}] ` : ''
+    const msg = data?.error || data?.msg || data?.title || (typeof data === 'string' && data) || `Lỗi HTTP ${res.status}`
+    throw new Error(code + msg)
+  }
+  return data
+}
+
+export function extractList(data) {
+  if (!data) return { items: [], total: 0, page: 1, pageSize: 20 }
+  if (Array.isArray(data)) return { items: data, total: data.length, page: 1, pageSize: data.length || 20 }
+  const items = data.items || data.Items || data.data || data.Data || data.rows || data.Rows || data.results || []
+  const total = data.totalCount ?? data.TotalCount ?? data.total ?? data.Total ?? data.count ?? items.length
+  const page = data.page ?? data.Page ?? 1
+  const pageSize = data.pageSize ?? data.PageSize ?? 20
+  return { items: Array.isArray(items) ? items : [], total, page, pageSize, raw: data }
+}
+
+export function exportRowsToCsv(filename, rows, columns = null) {
+  if (!rows || rows.length === 0) return
+  const cols = columns || Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
+  const esc = (v) => {
+    const s = v === null || v === undefined ? '' : String(v)
+    return `"${s.replace(/"/g, '""')}"`
+  }
+  const lines = [cols.map(esc).join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))]
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(a.href)
+}
+
+export function fmtMoney(n) {
+  if (n === null || n === undefined || n === '') return '—'
+  const v = Number(n)
+  return Number.isNaN(v) ? String(n) : v.toLocaleString('vi-VN') + ' đ'
+}
+
+export function fmtNum(n) {
+  if (n === null || n === undefined || n === '') return '—'
+  const v = Number(n)
+  return Number.isNaN(v) ? String(n) : v.toLocaleString('vi-VN')
+}
+
+export function fmtDate(s) {
+  if (!s) return '—'
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleDateString('vi-VN')
+}
+
+export function fmtDateTime(s) {
+  if (!s) return '—'
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleString('vi-VN')
+}
+
+export function todayIso() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+// Lookups used by Popup Pickers across all WMS workflows
+export const lookups = {
+  warehouses: (q = '') => apiFetch('/warehouses').then(list => {
+    const arr = Array.isArray(list) ? list : extractList(list).items
+    const kw = q.trim().toLowerCase()
+    const filtered = kw ? arr.filter(w =>
+      (w.code || '').toLowerCase().includes(kw) ||
+      (w.name || '').toLowerCase().includes(kw) ||
+      (w.keeper || '').toLowerCase().includes(kw)
+    ) : arr
+    return { items: filtered, total: filtered.length }
+  }),
+  mstInventories: (q = '') => apiFetch('/mst-inventories' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  products: (q = '') => apiFetch('/products/search' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  outProducts: (q = '', warehouseId = null) => apiFetch('/inv-out/products' + qs({ Q: q, WarehouseId: warehouseId, Page: 1, PageSize: 100 })).then(extractList),
+  customers: (q = '') => apiFetch('/customers' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  invInTypes: (q = '') => apiFetch('/inv-in-types' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  invOutTypes: (q = '') => apiFetch('/inv-out-types' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  invTypes: (q = '') => apiFetch('/inv-types' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  invLevelTypes: (q = '') => apiFetch('/inv-level-types' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  units: (q = '') => apiFetch('/mst-units' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  brands: (q = '') => apiFetch('/mst-brands' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  productGroups: (q = '') => apiFetch('/mst-product-groups' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  customerGroups: (q = '') => apiFetch('/mst-customer-groups' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  customerSources: (q = '') => apiFetch('/mst-customer-sources' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
+  provinces: (q = '') => apiFetch('/load-data/provinces' + qs({ keyword: q })).then(extractList),
+  districts: (q = '') => apiFetch('/load-data/districts' + qs({ keyword: q })).then(extractList),
+  sysUsers: (q = '') => apiFetch('/sys-users').then(r => {
+    const ext = extractList(r)
+    const kw = q.trim().toLowerCase()
+    const items = kw ? ext.items.filter(u => (u.userCode || '').toLowerCase().includes(kw) || (u.userName || '').toLowerCase().includes(kw)) : ext.items
+    return { items, total: items.length }
+  }),
+  sysGroups: (q = '') => apiFetch('/sys-groups' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
 }
 
 export const api = {
-  dashboard: () => req('/dashboard'),
-  warehouses: () => req('/warehouses'),
-  createWarehouse: (b) => req('/warehouses', { method: 'POST', body: b }),
-  products: () => req('/products'),
-  createProduct: (b) => req('/products', { method: 'POST', body: b }),
-  importPim: () => req('/products/import-pim', { method: 'POST' }),
-  docs: (type, status) => req(`/docs?${type != null ? `type=${type}&` : ''}${status != null ? `status=${status}` : ''}`),
-  doc: (id) => req(`/docs/${id}`),
-  createDoc: (b) => req('/docs', { method: 'POST', body: b }),
-  postDoc: (id) => req(`/docs/${id}/post`, { method: 'POST' }),
-  cancelDoc: (id) => req(`/docs/${id}/cancel`, { method: 'POST' }),
-  balances: (warehouseId) => req(`/balances${warehouseId ? `?warehouseId=${warehouseId}` : ''}`)
+  // Auth
+  login: (b) => apiFetch('/account/login', { method: 'POST', body: b }),
+  resetPassword: (b) => apiFetch('/account/reset', { method: 'POST', body: b }),
+
+  // Dashboard & Stock
+  dashboard: () => apiFetch('/dashboard'),
+  balances: (warehouseId) => apiFetch('/balances' + qs({ warehouseId })).then(extractList),
+  wgInvBalance: (f) => apiFetch('/dashboard-rpt/inventory-balance' + qs(f)).then(extractList),
+  wgSummaryInPivot: (f) => apiFetch('/dashboard-rpt/summary-in-pivot' + qs(f)).then(extractList),
+  wgSummaryOutPivot: (f) => apiFetch('/dashboard-rpt/summary-out-pivot' + qs(f)).then(extractList),
+
+  // Warehouses (for StockDocs) & Products & Customers
+  warehouses: () => apiFetch('/warehouses').then(extractList),
+  createWarehouse: (b) => apiFetch('/warehouses', { method: 'POST', body: b }),
+  products: (f) => apiFetch('/products/search' + qs(f)).then(extractList),
+  productGet: (id) => apiFetch(`/products/${id}`),
+  productSave: (b) => apiFetch('/products/save', { method: 'POST', body: b }),
+  productUpdate: (id, b) => apiFetch(`/products/${id}`, { method: 'PUT', body: b }),
+  productDelete: (id) => apiFetch(`/products/${id}`, { method: 'DELETE' }),
+  importPim: () => apiFetch('/products/import-pim', { method: 'POST' }),
+
+  // 1. InvF_InventoryIn (Phiếu nhập kho)
+  invInSearch: (f) => apiFetch('/inv-in/search' + qs(f)).then(extractList),
+  invInList: (f) => apiFetch('/inv-in' + qs(f)).then(extractList),
+  invInGet: (id) => apiFetch(`/inv-in/${id}`),
+  invInCreate: (b) => apiFetch('/inv-in', { method: 'POST', body: b }),
+  invInUpdate: (id, b) => apiFetch(`/inv-in/${id}`, { method: 'PUT', body: b }),
+  invInApprove: (id) => apiFetch(`/inv-in/${id}/approve`, { method: 'POST' }),
+  invInCancel: (id) => apiFetch(`/inv-in/${id}/cancel`, { method: 'POST' }),
+  invInDelete: (id) => apiFetch(`/inv-in/${id}`, { method: 'DELETE' }),
+
+  // 2. InvF_InventoryOut (Phiếu xuất kho)
+  invOutSearch: (f) => apiFetch('/inv-out/search' + qs(f)).then(extractList),
+  invOutList: (f) => apiFetch('/inv-out' + qs(f)).then(extractList),
+  invOutGet: (id) => apiFetch(`/inv-out/${id}`),
+  invOutCreate: (b) => apiFetch('/inv-out', { method: 'POST', body: b }),
+  invOutUpdate: (id, b) => apiFetch(`/inv-out/${id}`, { method: 'PUT', body: b }),
+  invOutApprove: (id) => apiFetch(`/inv-out/${id}/approve`, { method: 'POST' }),
+  invOutCancel: (id) => apiFetch(`/inv-out/${id}/cancel`, { method: 'POST' }),
+  invOutDelete: (id) => apiFetch(`/inv-out/${id}`, { method: 'DELETE' }),
+  invOutProducts: (f) => apiFetch('/inv-out/products' + qs(f)).then(extractList),
+
+  // 3. InvF_MoveOrd (Lệnh điều chuyển kho)
+  moveOrds: (f) => apiFetch('/inv-move-ord' + qs(f)).then(extractList),
+  moveOrdGet: (id) => apiFetch(`/inv-move-ord/${id}`),
+  moveOrdCreate: (b) => apiFetch('/inv-move-ord', { method: 'POST', body: b }),
+  moveOrdUpdate: (id, b) => apiFetch(`/inv-move-ord/${id}`, { method: 'PUT', body: b }),
+  moveOrdApprove: (id) => apiFetch(`/inv-move-ord/${id}/approve`, { method: 'POST' }),
+  moveOrdCancel: (id) => apiFetch(`/inv-move-ord/${id}/cancel`, { method: 'POST' }),
+  moveOrdDelete: (id) => apiFetch(`/inv-move-ord/${id}`, { method: 'DELETE' }),
+
+  // 4. InvF_InvAudit (Kiểm kê kho)
+  audits: (f) => apiFetch('/inv-audit/search' + qs(f)).then(extractList),
+  auditGet: (id) => apiFetch(`/inv-audit/${id}`),
+  auditCreate: (b) => apiFetch('/inv-audit', { method: 'POST', body: b }),
+  auditAction: (id, b) => apiFetch(`/inv-audit/${id}/action`, { method: 'POST', body: b }),
+  auditAddLine: (id, b) => apiFetch(`/inv-audit/${id}/lines`, { method: 'POST', body: b }),
+  auditApprove: (id) => apiFetch(`/inv-audit/${id}/approve`, { method: 'POST' }),
+  auditFinish: (id) => apiFetch(`/inv-audit/${id}/finish`, { method: 'POST' }),
+  auditCancel: (id) => apiFetch(`/inv-audit/${id}/cancel`, { method: 'POST' }),
+
+  // Generic & Reports
+  list: (path, f) => apiFetch(path + qs(f)).then(extractList),
+  get: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`),
+  create: (path, b) => apiFetch(path, { method: 'POST', body: b }),
+  update: (path, key, b) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'PUT', body: b }),
+  remove: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+  action: (path, key, act, b) => apiFetch(`${path}/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: b }),
+  report: (path, f) => apiFetch(path + qs(f)),
 }
-
-export const fmtMoney = (n) => (n ?? 0).toLocaleString('vi-VN') + ' ₫'
-export const fmtNum = (n) => (n ?? 0).toLocaleString('vi-VN')
-export const fmtDate = (s) => s ? new Date(s).toLocaleDateString('vi-VN') : '—'
-
-export const DOCTYPES = ['Nhập kho', 'Xuất kho', 'Chuyển kho']
-export const DOCSTATUS = ['Nháp', 'Đã ghi sổ', 'Đã hủy']
