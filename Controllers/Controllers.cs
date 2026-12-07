@@ -8,8 +8,9 @@ namespace MiniWMS.Controllers;
 
 public class HomeController : Controller
 {
-    // SPA React mặc định ở "/" (client-side); Razor cũ giữ ở /Legacy để đối chiếu.
-    public IActionResult Index() => Redirect("/index.html");
+    // SPA React mặc định ở "/" (client-side, phục vụ trực tiếp không redirect /index.html); Razor cũ giữ ở /Legacy để đối chiếu.
+    public IActionResult Index([FromServices] IWebHostEnvironment env)
+        => PhysicalFile(Path.Combine(env.WebRootPath, "index.html"), "text/html; charset=utf-8");
 
     /// <summary>Màn 3 Wave 7: Trang thông tin liên hệ &amp; danh bạ đơn vị (port 1:1 Contact.cshtml — Mst_NNT).</summary>
     [HttpGet]
