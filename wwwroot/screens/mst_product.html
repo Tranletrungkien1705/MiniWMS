@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hàng hóa, Nhóm hàng, Đơn vị tính & Định mức BOM (Mst_Product) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Hàng hóa, Nhóm hàng, Đơn vị tính & Định mức BOM (Mst_Product)",
+  "subtitle": "Quản lý danh mục vật tư, phụ tùng, đơn giá, định mức tồn, nhóm hàng và ĐVT",
+  "spaRoute": "/catalog/mst-products",
+  "filePrefix": "mst_product",
+  "provenance": [
+    "port 1:1 BindDataMst_Product.cshtml",
+    "port 1:1 GetBOM.cshtml",
+    "port 1:1 LoadData.cshtml",
+    "port 1:1 ProductInformation_Update.cshtml",
+    "port 1:1 ProductIngredient.cshtml",
+    "port 1:1 ProductOtherInformation.cshtml",
+    "port 1:1 BindDataMst_ProductGroup.cshtml",
+    "port 1:1 Mst_Unit_Info.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Hàng hóa (BindDataMst_Product.cshtml)",
+      "apiUrl": "/api/v1/products/search",
+      "crudUrl": "/api/v1/products",
+      "createUrl": "/api/v1/products/save",
+      "keyParam": "id",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "productCode",
+          "label": "Mã hàng hóa",
+          "required": true
+        },
+        {
+          "name": "productName",
+          "label": "Tên hàng hóa",
+          "required": true
+        },
+        {
+          "name": "unitCode",
+          "label": "ĐVT",
+          "defaultVal": "cái",
+          "required": true
+        },
+        {
+          "name": "productGrpCode",
+          "label": "Nhóm hàng"
+        },
+        {
+          "name": "brandCode",
+          "label": "Nhãn hiệu"
+        },
+        {
+          "name": "upBuy",
+          "label": "Giá nhập",
+          "type": "number",
+          "defaultVal": 0
+        },
+        {
+          "name": "upSell",
+          "label": "Giá bán",
+          "type": "number",
+          "defaultVal": 0
+        },
+        {
+          "name": "flagActive",
+          "label": "Đang kinh doanh",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Nhóm hàng (BindDataMst_ProductGroup.cshtml)",
+      "apiUrl": "/api/v1/mst-product-groups",
+      "keyParam": "productGrpCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "productGrpCode",
+          "label": "Mã nhóm hàng",
+          "required": true
+        },
+        {
+          "name": "productGrpName",
+          "label": "Tên nhóm hàng",
+          "required": true
+        },
+        {
+          "name": "productGrpDesc",
+          "label": "Mô tả"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Đơn vị tính (Mst_Unit_Info.cshtml)",
+      "apiUrl": "/api/v1/mst-units",
+      "keyParam": "unitCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "unitCode",
+          "label": "Mã ĐVT",
+          "required": true
+        },
+        {
+          "name": "unitCodeUser",
+          "label": "Mã hiển thị",
+          "required": true
+        },
+        {
+          "name": "unitName",
+          "label": "Tên ĐVT",
+          "required": true
+        },
+        {
+          "name": "remark",
+          "label": "Ghi chú"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Định mức BOM & Thành phần (GetBOM.cshtml / ProductIngredient.cshtml)",
+      "apiUrl": "/api/v1/w5/products/bom?productCodeParent=PT-LOC-DAU"
+    }
+  ]
+});
+  </script>
+</body>
+</html>

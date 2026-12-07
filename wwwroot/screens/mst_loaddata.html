@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Danh mục Địa lý, Thuế & Dữ liệu Dùng chung (LoadData / AdminBase) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Danh mục Địa lý, Thuế & Dữ liệu Dùng chung (LoadData / AdminBase)",
+  "subtitle": "Khu vực, Tỉnh/TP, Quận/Huyện, Phường/Xã, Loại giấy tờ, Cơ quan Thuế, NNT, Phụ tùng",
+  "spaRoute": "/catalog/mst-provinces",
+  "filePrefix": "mst_loaddata",
+  "provenance": [
+    "port 1:1 LoadMst_Area.cshtml",
+    "port 1:1 LoadMst_CustomerGroup.cshtml",
+    "port 1:1 LoadMst_CustomerSource.cshtml",
+    "port 1:1 LoadMst_District.cshtml",
+    "port 1:1 LoadMst_GovIDType.cshtml",
+    "port 1:1 LoadMst_GovTaxID.cshtml",
+    "port 1:1 LoadMst_NNT.cshtml",
+    "port 1:1 LoadMst_PhuTung_SerPack.cshtml",
+    "port 1:1 LoadMst_Province.cshtml",
+    "port 1:1 LoadMst_Ward.cshtml",
+    "port 1:1 LoadMst_DistrictInSolution.cshtml",
+    "port 1:1 LoadMst_GovTaxIDInSolution.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Khu vực (LoadMst_Area.cshtml)",
+      "apiUrl": "/api/v1/master/areas",
+      "keyParam": "areaCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "areaCode",
+          "label": "Mã khu vực",
+          "required": true
+        },
+        {
+          "name": "areaName",
+          "label": "Tên khu vực",
+          "required": true
+        },
+        {
+          "name": "areaCodeParent",
+          "label": "Khu vực cha",
+          "defaultVal": "ALL"
+        },
+        {
+          "name": "areaDesc",
+          "label": "Mô tả"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Tỉnh / Thành phố (LoadMst_Province.cshtml)",
+      "apiUrl": "/api/v1/master/provinces",
+      "keyParam": "provinceCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "provinceCode",
+          "label": "Mã tỉnh",
+          "required": true
+        },
+        {
+          "name": "provinceName",
+          "label": "Tên tỉnh/TP",
+          "required": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Quận / Huyện (LoadMst_District.cshtml)",
+      "apiUrl": "/api/v1/master/districts",
+      "keyParam": "districtCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "districtCode",
+          "label": "Mã quận/huyện",
+          "required": true
+        },
+        {
+          "name": "provinceCode",
+          "label": "Mã tỉnh",
+          "required": true
+        },
+        {
+          "name": "districtName",
+          "label": "Tên quận/huyện",
+          "required": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Phường / Xã (LoadMst_Ward.cshtml)",
+      "apiUrl": "/api/v1/master/wards",
+      "keyParam": "wardCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "wardCode",
+          "label": "Mã phường/xã",
+          "required": true
+        },
+        {
+          "name": "provinceCode",
+          "label": "Mã tỉnh",
+          "required": true
+        },
+        {
+          "name": "districtCode",
+          "label": "Mã quận/huyện",
+          "required": true
+        },
+        {
+          "name": "wardName",
+          "label": "Tên phường/xã",
+          "required": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Loại giấy tờ (LoadMst_GovIDType.cshtml)",
+      "apiUrl": "/api/v1/master/gov-id-types",
+      "keyParam": "govIdType",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "govIdType",
+          "label": "Mã loại giấy tờ",
+          "required": true
+        },
+        {
+          "name": "govIdTypeName",
+          "label": "Tên loại giấy tờ",
+          "required": true
+        },
+        {
+          "name": "remark",
+          "label": "Ghi chú"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Cơ quan Thuế (LoadMst_GovTaxID.cshtml)",
+      "apiUrl": "/api/v1/master/gov-tax-ids",
+      "keyParam": "govTaxId",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "govTaxId",
+          "label": "Mã CQT",
+          "required": true
+        },
+        {
+          "name": "govTaxName",
+          "label": "Tên cơ quan thuế",
+          "required": true
+        },
+        {
+          "name": "provinceCode",
+          "label": "Mã tỉnh"
+        },
+        {
+          "name": "address",
+          "label": "Địa chỉ"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Đơn vị NNT (LoadMst_NNT.cshtml)",
+      "apiUrl": "/api/v1/master/nnts",
+      "keyParam": "mst",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "mst",
+          "label": "MST",
+          "required": true
+        },
+        {
+          "name": "nntFullName",
+          "label": "Tên đơn vị",
+          "required": true
+        },
+        {
+          "name": "nntAddress",
+          "label": "Địa chỉ"
+        },
+        {
+          "name": "contactEmail",
+          "label": "Email"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Phụ tùng SerPack (LoadMst_PhuTung_SerPack.cshtml)",
+      "apiUrl": "/api/v1/load-data/phu-tung-ser-pack"
+    }
+  ]
+});
+  </script>
+</body>
+</html>

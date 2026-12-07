@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Khách hàng, Nhóm KH & Nguồn KH (Mst_Customer) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Khách hàng, Nhóm KH & Nguồn KH (Mst_Customer)",
+  "subtitle": "Quản lý đối tác, khách hàng, nhà cung cấp, nhóm và nguồn khách hàng",
+  "spaRoute": "/catalog/mst-customers",
+  "filePrefix": "mst_customer",
+  "provenance": [
+    "port 1:1 AdditionalInformation.cshtml",
+    "port 1:1 BindDataMst_Customer.cshtml",
+    "port 1:1 MainInformation.cshtml",
+    "port 1:1 Mst_CustomerGroup_Info.cshtml",
+    "port 1:1 Mst_CustomerSource_Info.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Khách hàng & NCC (BindDataMst_Customer.cshtml)",
+      "apiUrl": "/api/v1/customers",
+      "keyParam": "id",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "customerCode",
+          "label": "Mã đối tác",
+          "required": true
+        },
+        {
+          "name": "customerName",
+          "label": "Tên đối tác",
+          "required": true
+        },
+        {
+          "name": "customerGrpCode",
+          "label": "Nhóm KH"
+        },
+        {
+          "name": "customerSourceCode",
+          "label": "Nguồn KH"
+        },
+        {
+          "name": "customerPhoneNo",
+          "label": "Số điện thoại"
+        },
+        {
+          "name": "customerEmail",
+          "label": "Email"
+        },
+        {
+          "name": "customerAddress",
+          "label": "Địa chỉ"
+        },
+        {
+          "name": "taxCode",
+          "label": "Mã số thuế"
+        },
+        {
+          "name": "flagSupplier",
+          "label": "Là Nhà cung cấp",
+          "type": "checkbox",
+          "defaultVal": false
+        },
+        {
+          "name": "flagDealer",
+          "label": "Là Đại lý",
+          "type": "checkbox",
+          "defaultVal": false
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Nhóm khách hàng (Mst_CustomerGroup_Info.cshtml)",
+      "apiUrl": "/api/v1/mst-customer-groups",
+      "keyParam": "customerGrpCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "customerGrpCode",
+          "label": "Mã nhóm KH",
+          "required": true
+        },
+        {
+          "name": "customerGrpName",
+          "label": "Tên nhóm KH",
+          "required": true
+        },
+        {
+          "name": "customerGrpDesc",
+          "label": "Mô tả"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Nguồn khách hàng (Mst_CustomerSource_Info.cshtml)",
+      "apiUrl": "/api/v1/mst-customer-sources",
+      "keyParam": "customerSourceCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "customerSourceCode",
+          "label": "Mã nguồn KH",
+          "required": true
+        },
+        {
+          "name": "customerSourceName",
+          "label": "Tên nguồn KH",
+          "required": true
+        },
+        {
+          "name": "customerSourceDesc",
+          "label": "Mô tả"
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    }
+  ]
+});
+  </script>
+</body>
+</html>

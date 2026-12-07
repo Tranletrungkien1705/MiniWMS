@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nghiệp vụ Xuất kho, Xuất chéo & Xuất Thành phẩm (InvF_InventoryOut / OutFG) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Nghiệp vụ Xuất kho, Xuất chéo & Xuất Thành phẩm (InvF_InventoryOut / OutFG)",
+  "subtitle": "Phiếu xuất kho, xuất theo SO/RO, xuất chéo kho, tab xác thực QR và xuất thành phẩm",
+  "spaRoute": "/inv-out",
+  "filePrefix": "invf_inventoryout",
+  "provenance": [
+    "port 1:1 BindData_Ord_OrderSO.cshtml",
+    "port 1:1 BindData_Ser_RO.cshtml",
+    "port 1:1 BindDataInFInventoryOut.cshtml",
+    "port 1:1 ComboAppr.cshtml",
+    "port 1:1 ExportCross.cshtml",
+    "port 1:1 GetProductSearchOrder.cshtml",
+    "port 1:1 Load_Table_InvF_InventoryOutDtl.cshtml",
+    "port 1:1 Load_Table_InvF_InventoryOutDtlExportCross.cshtml",
+    "port 1:1 Lst_Product.cshtml",
+    "port 1:1 lstInvF_InventoryOutDtl.cshtml",
+    "port 1:1 lstInvF_InventoryOutDtlExportCross.cshtml",
+    "port 1:1 Modal.cshtml",
+    "port 1:1 ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml",
+    "port 1:1 ShowPopupProFile.cshtml",
+    "port 1:1 TabXacThuc.cshtml",
+    "port 1:1 Template_ScriptsExportCross.cshtml",
+    "port 1:1 TemplateExportCross.cshtml",
+    "port 1:1 Approve.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Danh sách Phiếu xuất kho (BindDataInFInventoryOut.cshtml)",
+      "apiUrl": "/api/v1/inv-out/search"
+    },
+    {
+      "label": "Phiếu xuất chéo kho (ExportCross.cshtml)",
+      "apiUrl": "/api/v1/inv-out/export-cross"
+    },
+    {
+      "label": "Đơn hàng bán SO (BindData_Ord_OrderSO.cshtml)",
+      "apiUrl": "/api/v1/inv-out/orders-so"
+    },
+    {
+      "label": "Lệnh sửa chữa RO (BindData_Ser_RO.cshtml)",
+      "apiUrl": "/api/v1/inv-out/ser-ro"
+    },
+    {
+      "label": "Xuất kho Thành phẩm (InvF_InventoryOutFG/Approve.cshtml)",
+      "apiUrl": "/api/v1/inv-out-fg/search"
+    }
+  ]
+});
+  </script>
+</body>
+</html>

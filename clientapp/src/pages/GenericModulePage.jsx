@@ -34,6 +34,8 @@ function detectPickerType(fieldName = '') {
   if (n === 'productcode') return 'product'
   if (n === 'usercode') return 'sysUser'
   if (n === 'groupcode') return 'sysGroup'
+  if (n === 'objectcode') return 'sysObject'
+  if (n === 'areacodeparent' || n === 'areacode') return 'area'
   return null
 }
 
@@ -235,13 +237,16 @@ export default function GenericModulePage() {
                 columns: genericExportCols,
                 rows: genericExportRows
               }))}>Xuất Excel (.xlsx)</button>
+              <button type="button" className="btn ghost sm" onClick={() => window.print()}>
+                <Icon name="printer" size={14} /> In bảng
+              </button>
               <button type="button" className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
                 title: mod.title,
                 subtitle: mod.subtitle || mod.group || '',
                 fileName: `${mod.id}.pdf`,
                 columns: genericExportCols,
                 rows: genericExportRows
-              }))}>Tải PDF</button>
+              }))}>In / Tải PDF</button>
             </>
           )}
           {mod.id === 'mst-products' && (

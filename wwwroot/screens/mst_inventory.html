@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cây Kho, Loại Kho, Cấp Kho, Loại Nhập/Xuất & Phân quyền Kho — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Cây Kho, Loại Kho, Cấp Kho, Loại Nhập/Xuất & Phân quyền Kho",
+  "subtitle": "Toàn bộ danh mục cấu trúc kho và phân quyền thủ kho theo chuẩn 1:1",
+  "spaRoute": "/catalog/mst-inventories",
+  "filePrefix": "mst_inventory",
+  "provenance": [
+    "port 1:1 BindDataMst_Inventory.cshtml",
+    "port 1:1 BindDataMst_InventoryLevelType.cshtml",
+    "port 1:1 BindDataMst_InventoryType.cshtml",
+    "port 1:1 BindDataMst_InvInType.cshtml",
+    "port 1:1 BindDataMst_InvOutType.cshtml",
+    "port 1:1 GetUserMapInventory.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Cây Kho (BindDataMst_Inventory.cshtml)",
+      "apiUrl": "/api/v1/mst-inventories",
+      "keyParam": "invCode",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "invCode",
+          "label": "Mã kho",
+          "required": true
+        },
+        {
+          "name": "invName",
+          "label": "Tên kho",
+          "required": true
+        },
+        {
+          "name": "invCodeParent",
+          "label": "Kho cha"
+        },
+        {
+          "name": "invLevelType",
+          "label": "Cấp kho",
+          "defaultVal": "LEAF"
+        },
+        {
+          "name": "invType",
+          "label": "Loại kho",
+          "defaultVal": "KHOCHINH"
+        },
+        {
+          "name": "invAddress",
+          "label": "Địa chỉ"
+        },
+        {
+          "name": "flagInOut",
+          "label": "Kho nhập/xuất",
+          "type": "checkbox",
+          "defaultVal": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Loại nhập kho (Mst_InvInType)",
+      "apiUrl": "/api/v1/inv-in-types",
+      "keyParam": "invInType",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "invInType",
+          "label": "Mã loại nhập",
+          "required": true
+        },
+        {
+          "name": "invInTypeName",
+          "label": "Tên loại nhập",
+          "required": true
+        },
+        {
+          "name": "flagStatistic",
+          "label": "Thống kê",
+          "type": "checkbox",
+          "defaultVal": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Loại xuất kho (Mst_InvOutType)",
+      "apiUrl": "/api/v1/inv-out-types",
+      "keyParam": "invOutType",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "invOutType",
+          "label": "Mã loại xuất",
+          "required": true
+        },
+        {
+          "name": "invOutTypeName",
+          "label": "Tên loại xuất",
+          "required": true
+        },
+        {
+          "name": "flagStatistic",
+          "label": "Thống kê",
+          "type": "checkbox",
+          "defaultVal": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Loại kho (Mst_InventoryType)",
+      "apiUrl": "/api/v1/inv-types",
+      "keyParam": "invType",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "invType",
+          "label": "Mã loại kho",
+          "required": true
+        },
+        {
+          "name": "invTypeName",
+          "label": "Tên loại kho",
+          "required": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Cấp kho (Mst_InventoryLevelType)",
+      "apiUrl": "/api/v1/inv-level-types",
+      "keyParam": "invLevelType",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "invLevelType",
+          "label": "Mã cấp kho",
+          "required": true
+        },
+        {
+          "name": "invLevelTypeName",
+          "label": "Tên cấp kho",
+          "required": true
+        },
+        {
+          "name": "flagActive",
+          "label": "Hoạt động",
+          "type": "checkbox",
+          "defaultVal": true
+        }
+      ]
+    },
+    {
+      "label": "Phân quyền Kho-User (GetUserMapInventory.cshtml)",
+      "apiUrl": "/api/v1/master/user-map-inventories",
+      "keyParam": "id",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "fields": [
+        {
+          "name": "invCode",
+          "label": "Mã kho",
+          "required": true
+        },
+        {
+          "name": "userCode",
+          "label": "Mã người dùng",
+          "required": true
+        },
+        {
+          "name": "remark",
+          "label": "Ghi chú"
+        }
+      ]
+    }
+  ]
+});
+  </script>
+</body>
+</html>

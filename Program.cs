@@ -229,6 +229,7 @@ app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbCon
 });
 
 app.MapExportEndpoints();
+app.MapMasterCatalogEndpoints();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapFallbackToFile("index.html");
 app.Run();

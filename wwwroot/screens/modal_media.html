@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Modal Dùng chung & Quản lý Tệp Media (ModalCommon / Media ASPX) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Modal Dùng chung & Quản lý Tệp Media (ModalCommon / Media ASPX)",
+  "subtitle": "Popup tra cứu hàng hóa, đối tác, đơn vị tính, tồn kho phân bổ và thư viện tệp đính kèm",
+  "spaRoute": "/media",
+  "filePrefix": "modal_media",
+  "provenance": [
+    "port 1:1 Customer.cshtml",
+    "port 1:1 GetCustomerSearch.cshtml",
+    "port 1:1 GetInvOutSearch.cshtml",
+    "port 1:1 GetInvOutTypeSearch.cshtml",
+    "port 1:1 GetLstUnitCodeByProduct.cshtml",
+    "port 1:1 GetProductSearch.cshtml",
+    "port 1:1 ProductGetSolution.cshtml",
+    "port 1:1 ShowTonKhoPhanBo.cshtml",
+    "port 1:1 connector.aspx",
+    "port 1:1 popup.aspx",
+    "port 1:1 popups.aspx",
+    "port 1:1 standalone.aspx"
+  ],
+  "tabs": [
+    {
+      "label": "Thư viện Media (connector.aspx / popup.aspx / popups.aspx / standalone.aspx)",
+      "apiUrl": "/api/v1/media"
+    },
+    {
+      "label": "Tra cứu Hàng hóa (GetProductSearch.cshtml)",
+      "apiUrl": "/api/v1/w5/modal/products"
+    },
+    {
+      "label": "Tra cứu Khách hàng (Customer.cshtml / GetCustomerSearch.cshtml)",
+      "apiUrl": "/api/v1/w5/modal/customers"
+    },
+    {
+      "label": "Tra cứu Kho xuất (GetInvOutSearch.cshtml)",
+      "apiUrl": "/api/v1/w5/modal/inv-out-warehouses"
+    },
+    {
+      "label": "Tra cứu Loại xuất (GetInvOutTypeSearch.cshtml)",
+      "apiUrl": "/api/v1/w5/modal/inv-out-types"
+    },
+    {
+      "label": "Tồn kho phân bổ (ShowTonKhoPhanBo.cshtml)",
+      "apiUrl": "/api/v1/w7/modal/ton-kho-phan-bo"
+    }
+  ]
+});
+  </script>
+</body>
+</html>

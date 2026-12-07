@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nghiệp vụ Nhập kho & Nhập kho Thành phẩm (InvF_InventoryIn / InFG) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Nghiệp vụ Nhập kho & Nhập kho Thành phẩm (InvF_InventoryIn / InFG)",
+  "subtitle": "Quản lý phiếu nhập kho, chi tiết hàng, xác thực QR, cập nhật nhóm nghiệp vụ & nhập thành phẩm",
+  "spaRoute": "/inv-in",
+  "filePrefix": "invf_inventoryin",
+  "provenance": [
+    "port 1:1 AuthenticationInformation.cshtml",
+    "port 1:1 BindDataInvF_InventoryIn.cshtml",
+    "port 1:1 Info_InvF_InventoryIn.cshtml",
+    "port 1:1 Load_Table_InvF_InventoryInDtl.cshtml",
+    "port 1:1 Load_Table_InvF_InventoryInQR.cshtml",
+    "port 1:1 LoadQRCode.cshtml",
+    "port 1:1 lstHangHoaXacThuc.cshtml",
+    "port 1:1 Scripts.cshtml",
+    "port 1:1 showInvCodeInActual_Old.cshtml",
+    "port 1:1 ShowPopupInvF_InventoryIn_UpdBusinessGroupCode.cshtml",
+    "port 1:1 ImportExcel.cshtml",
+    "port 1:1 ShowPopupSerial.cshtml",
+    "port 1:1 Update.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Danh sách Phiếu nhập kho (BindDataInvF_InventoryIn.cshtml)",
+      "apiUrl": "/api/v1/inv-in/search"
+    },
+    {
+      "label": "Phiếu nhập Thành phẩm (InvF_InventoryInFG)",
+      "apiUrl": "/api/v1/inv-in-fg/search"
+    },
+    {
+      "label": "Nhóm nghiệp vụ (UpdBusinessGroupCode)",
+      "apiUrl": "/api/v1/business-groups"
+    }
+  ]
+});
+  </script>
+</body>
+</html>

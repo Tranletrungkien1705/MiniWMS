@@ -185,14 +185,17 @@ export const lookups = {
   productGroups: (q = '') => apiFetch('/mst-product-groups' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
   customerGroups: (q = '') => apiFetch('/mst-customer-groups' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
   customerSources: (q = '') => apiFetch('/mst-customer-sources' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
-  provinces: (q = '') => apiFetch('/load-data/provinces' + qs({ keyword: q })).then(extractList),
-  districts: (q = '') => apiFetch('/load-data/districts' + qs({ keyword: q })).then(extractList),
-  sysUsers: (q = '') => apiFetch('/sys-users').then(r => {
+  provinces: (q = '') => apiFetch('/master/provinces' + qs({ q, pageSize: 100 })).then(extractList),
+  districts: (q = '') => apiFetch('/master/districts' + qs({ q, pageSize: 100 })).then(extractList),
+  areas: (q = '') => apiFetch('/master/areas' + qs({ q, pageSize: 100 })).then(extractList),
+  govIdTypes: (q = '') => apiFetch('/master/gov-id-types' + qs({ q, pageSize: 100 })).then(extractList),
+  sysObjects: (q = '') => apiFetch('/master/sys-access/objects').then(r => {
     const ext = extractList(r)
     const kw = q.trim().toLowerCase()
-    const items = kw ? ext.items.filter(u => (u.userCode || '').toLowerCase().includes(kw) || (u.userName || '').toLowerCase().includes(kw)) : ext.items
+    const items = kw ? ext.items.filter(o => (o.objectCode || '').toLowerCase().includes(kw) || (o.objectName || '').toLowerCase().includes(kw)) : ext.items
     return { items, total: items.length }
   }),
+  sysUsers: (q = '') => apiFetch('/master/sys-users' + qs({ q, pageSize: 100 })).then(extractList),
   sysGroups: (q = '') => apiFetch('/sys-groups' + qs({ Q: q, Page: 1, PageSize: 100 })).then(extractList),
 }
 

@@ -19,6 +19,7 @@ import InventoryStockPage from './pages/InventoryStockPage'
 import ReportsHubPage from './pages/ReportsHubPage'
 import MediaLibraryPage from './pages/MediaLibraryPage'
 import GenericModulePage from './pages/GenericModulePage'
+import AllScreensPage from './pages/AllScreensPage'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
@@ -131,6 +132,7 @@ function Shell() {
         items: [
           { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Điều hành' },
           { to: '/stock', label: 'Tồn kho thực tế & Thẻ kho', icon: 'warehouse', section: 'Điều hành' },
+          { to: '/all-screens', label: 'Tất cả Màn hình 1:1', icon: 'layers', count: 185, section: 'Điều hành' },
         ]
       },
       {
@@ -157,11 +159,12 @@ function Shell() {
       },
       {
         key: 'catalog',
-        label: 'Danh mục & Media',
+        label: 'Danh mục Master',
         icon: 'layers',
-        defaultTo: '/catalog/warehouses',
+        defaultTo: '/catalog/mst-products',
         items: [
-          { to: '/media', label: 'Thư viện Media & Chứng từ', icon: 'folder', section: 'Media & Lưu trữ' },
+          { to: '/all-screens', label: 'Tất cả Màn hình 1:1', icon: 'layers', count: 185, section: 'Tổng hợp 1:1 & Media' },
+          { to: '/media', label: 'Thư viện Media & Chứng từ', icon: 'folder', section: 'Tổng hợp 1:1 & Media' },
           ...masterCatalog,
         ]
       },
@@ -410,6 +413,7 @@ export default function App() {
         <Route path="/stock" element={<InventoryStockPage />} />
         <Route path="/media" element={<MediaLibraryPage />} />
         <Route path="/reports" element={<ReportsHubPage />} />
+        <Route path="/all-screens" element={<AllScreensPage />} />
         <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
         <Route path="*" element={<DashboardPage />} />
       </Route>

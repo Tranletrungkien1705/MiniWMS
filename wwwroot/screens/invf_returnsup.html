@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Xuất trả Nhà cung cấp (InvFInventoryReturnSup) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Xuất trả Nhà cung cấp (InvFInventoryReturnSup)",
+  "subtitle": "Lập phiếu xuất trả nhà cung cấp từ phiếu nhập gốc, xử lý combo và duyệt trừ tồn",
+  "spaRoute": "/catalog/inv-return-sup",
+  "filePrefix": "invf_returnsup",
+  "provenance": [
+    "port 1:1 BindDataInvFInventoryReturnSup.cshtml",
+    "port 1:1 Combo.cshtml",
+    "port 1:1 Load_Table_InvF_InventoryReturnSup.cshtml",
+    "port 1:1 SearchProductInInvIn.cshtml",
+    "port 1:1 showOptionProductInInvIn.cshtml",
+    "port 1:1 Template_Scripts.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Danh sách Xuất trả NCC (BindDataInvFInventoryReturnSup.cshtml)",
+      "apiUrl": "/api/v1/inv-return-sup/search"
+    },
+    {
+      "label": "Hàng trong phiếu nhập (SearchProductInInvIn.cshtml)",
+      "apiUrl": "/api/v1/w7/return-sup/products-in-inv-in"
+    },
+    {
+      "label": "Cấu hình Script trả NCC (Template_Scripts.cshtml)",
+      "apiUrl": "/api/v1/w8/return-sup/template-scripts"
+    }
+  ]
+});
+  </script>
+</body>
+</html>

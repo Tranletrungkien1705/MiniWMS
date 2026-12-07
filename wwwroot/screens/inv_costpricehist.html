@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lịch sử Giá vốn & Tính giá vốn Bình quân (Inv_CostPriceHist) — SkyCIC WMS Pro</title>
+  <link rel="stylesheet" href="/screens/_screen-kit.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/screens/_screen-kit.js"></script>
+  <script>
+    window.MiniWmsScreen.mount({
+  "title": "Lịch sử Giá vốn & Tính giá vốn Bình quân (Inv_CostPriceHist)",
+  "subtitle": "Quản lý bảng giá vốn theo kho, chạy tính giá vốn bình quân gia quyền và mẫu import",
+  "spaRoute": "/catalog/cost-price-hist",
+  "filePrefix": "inv_costpricehist",
+  "provenance": [
+    "port 1:1 Templates.cshtml",
+    "port 1:1 BindDataInv_CostPriceHist.cshtml",
+    "port 1:1 BindDataInv_CostPriceHist_Calc.cshtml",
+    "port 1:1 Inv_CostPriceHist_Calc.cshtml",
+    "port 1:1 Modals.cshtml"
+  ],
+  "tabs": [
+    {
+      "label": "Bảng Giá vốn hiện hành (BindDataInv_CostPriceHist.cshtml)",
+      "apiUrl": "/api/v1/cost-price-hist"
+    },
+    {
+      "label": "Tính Giá vốn Bình quân kỳ (Inv_CostPriceHist_Calc.cshtml)",
+      "apiUrl": "/api/v1/cost-price-hist/calc"
+    },
+    {
+      "label": "Mẫu & Phụ tùng (Templates.cshtml / Modals.cshtml)",
+      "apiUrl": "/api/v1/cost-price-hist/modals/parts"
+    }
+  ]
+});
+  </script>
+</body>
+</html>

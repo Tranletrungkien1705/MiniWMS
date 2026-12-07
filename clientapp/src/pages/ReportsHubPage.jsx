@@ -56,6 +56,7 @@ export default function ReportsHubPage() {
     if (!result) return []
     const ext = extractList(result)
     if (ext.items.length > 0) return ext.items
+    if (Array.isArray(result?.paged?.items)) return result.paged.items
     if (typeof result === 'object') {
       for (const k of Object.keys(result)) {
         if (Array.isArray(result[k])) return result[k]
@@ -171,7 +172,7 @@ export default function ReportsHubPage() {
               <table>
                 <thead>
                   <tr>
-                    {cols.length > 0 ? cols.map(c => <th key={c}>{c}</th>) : <th>Kết quả</th>}
+                    {cols.length > 0 ? cols.map(c => <th key={c}>{formatFieldLabel(c)}</th>) : <th>Kết quả</th>}
                   </tr>
                 </thead>
                 <tbody>
