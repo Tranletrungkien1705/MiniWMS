@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { api, exportRowsToCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
+import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
@@ -40,6 +40,20 @@ export default function InvMoveOrdPage() {
 
   useEffect(() => { load(filter) }, [filter.Page])
 
+  const moveExportRows = rows.map(r => ({
+    'Số lệnh chuyển': r.ifMoNo || '',
+    'Loại': r.moveOrdType || '',
+    'Từ kho': `${r.fromWarehouseCode || ''} · ${r.fromWarehouseName || ''}`,
+    'Đến kho': `${r.toWarehouseCode || ''} · ${r.toWarehouseName || ''}`,
+    'Tổng SL': r.totalQty ?? 0,
+    'Giá trị': r.totalValMove ?? 0,
+    'Trạng thái': r.status || ''
+  }))
+
+  const runExport = async (fn) => {
+    try { await fn() } catch (e) { flash(false, e.message) }
+  }
+
   return (
     <div>
       <div className="card">
@@ -50,6 +64,18 @@ export default function InvMoveOrdPage() {
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('chuyen-kho.csv', rows)}>Xuất CSV</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
+              title: 'Danh sách Lệnh Điều chuyển kho',
+              subtitle: `Tổng số lệnh: ${rows.length}`,
+              fileName: 'dieu-chuyen-kho.xlsx',
+              rows: moveExportRows
+            }))}>Xuất Excel (.xlsx)</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
+              title: 'Danh sách Lệnh Điều chuyển kho',
+              subtitle: `Tổng số lệnh: ${rows.length}`,
+              fileName: 'dieu-chuyen-kho.pdf',
+              rows: moveExportRows
+            }))}>Tải PDF</button>
             <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Lệnh Chuyển kho</button>
           </div>
         </div>

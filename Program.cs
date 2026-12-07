@@ -4,9 +4,13 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MiniWMS.Data;
+using MiniWMS.Endpoints;
 using MiniWMS.Models;
 using MiniWMS.Services;
+using QuestPDF.Infrastructure;
 using Serilog;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc (role/name/tenant) từ MiniSSO
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -47,6 +51,7 @@ builder.Services.AddScoped<ITurboBWave7Service, TurboBWave7Service>();
 builder.Services.AddScoped<ITurboBWave8Service, TurboBWave8Service>();
 builder.Services.AddScoped<IMediaLibraryService, MediaLibraryService>();
 builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
+builder.Services.AddScoped<WmsExportService>();
 builder.Services.AddHttpClient();   // gọi MiniTrace khi ghi sổ phiếu
 // SSO chung: tin token do MiniSSO cấp (OIDC RS256). Authority tự nạp discovery + JWKS.
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
@@ -223,6 +228,7 @@ app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbCon
     return Results.Ok(new { added, skipped, total = added + skipped });
 });
 
+app.MapExportEndpoints();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapFallbackToFile("index.html");
 app.Run();

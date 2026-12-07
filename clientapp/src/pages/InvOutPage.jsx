@@ -2,7 +2,7 @@
  * InvOutPage.jsx — Quản lý Phiếu Xuất kho đa dòng & Bộ chọn từ Đơn hàng bán / Lệnh sửa chữa.
  */
 import React, { useEffect, useState } from 'react'
-import { api, exportRowsToCsv, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../api'
+import { api, downloadExportFile, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
 
@@ -48,6 +48,21 @@ export default function InvOutPage() {
   useEffect(() => { api.warehouses().then(r => setWarehouses(r.items)) }, [])
   useEffect(() => { load(filter) }, [filter.Page])
 
+  const invOutExportRows = rows.map(r => ({
+    'Số phiếu xuất': r.ifInvOutNo || '',
+    'Loại xuất': r.invOutType || '',
+    'Kho xuất': `${r.invCodeOut || ''} · ${r.invNameOut || ''}`,
+    'Khách hàng': `${r.customerCode || ''} ${r.customerName ? `· ${r.customerName}` : ''}`.trim(),
+    'Tham chiếu SO/RO': r.refNo || '',
+    'Tổng SL': r.totalQty ?? 0,
+    'Tổng tiền sau VAT': r.totalValOutAfterVat ?? 0,
+    'Trạng thái': r.ifInvOutStatus || ''
+  }))
+
+  const runExport = async (fn) => {
+    try { await fn() } catch (e) { flash(false, e.message) }
+  }
+
   return (
     <div>
       <div className="card">
@@ -58,6 +73,18 @@ export default function InvOutPage() {
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('phieu-xuat-kho.csv', rows)}>Xuất CSV</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
+              title: 'Danh sách Phiếu Xuất kho',
+              subtitle: `Tổng số phiếu: ${rows.length}`,
+              fileName: 'phieu-xuat-kho.xlsx',
+              rows: invOutExportRows
+            }))}>Xuất Excel Xuất kho (.xlsx)</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
+              title: 'Danh sách Phiếu Xuất kho',
+              subtitle: `Tổng số phiếu: ${rows.length}`,
+              fileName: 'phieu-xuat-kho.pdf',
+              rows: invOutExportRows
+            }))}>Tải PDF</button>
             <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Phiếu Xuất kho</button>
           </div>
         </div>
@@ -118,7 +145,13 @@ export default function InvOutPage() {
                   <td className="right tnum"><b>{fmtMoney(r.totalValOutAfterVat)}</b></td>
                   <td><StatusBadge value={r.ifInvOutStatus} /></td>
                   <td>
-                    <button className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenId(r.id) }}>Chi tiết / Duyệt</button>
+                    <div className="row">
+                      <button className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenId(r.id) }}>Chi tiết / Duyệt</button>
+                      <button className="btn ghost xs" onClick={e => {
+                        e.stopPropagation()
+                        runExport(() => downloadExportFile(`/api/v1/export/invout/${r.id}/slip.pdf`, `PhieuXuatKho-${r.ifInvOutNo || r.id}.pdf`))
+                      }}>In Phiếu Xuất (.pdf)</button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -765,8 +798,11 @@ function InvOutDetailModal({ id, onClose, onChanged }) {
       footer={
         doc && (
           <>
-            <button type="button" className="btn ghost" onClick={() => window.print()}>
-              <Icon name="printer" size={14} /> In phiếu
+            <button type="button" className="btn ghost" onClick={() => {
+              downloadExportFile(`/api/v1/export/invout/${id}/slip.pdf`, `PhieuXuatKho-${doc?.ifInvOutNo || id}.pdf`)
+                .catch(e => setMsg({ ok: false, text: e.message }))
+            }}>
+              <Icon name="printer" size={14} /> In Phiếu Xuất (.pdf)
             </button>
             {isPending && !editing && (
               <>

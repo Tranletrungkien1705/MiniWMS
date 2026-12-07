@@ -2,7 +2,7 @@
  * ReportsHubPage.jsx — Trung tâm 25 Báo cáo Quản trị Kho.
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { api, exportRowsToCsv, extractList, fmtNum } from '../api'
+import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, extractList, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { DetailDrawer, Flash, PickerField, formatFieldLabel } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
@@ -69,6 +69,11 @@ export default function ReportsHubPage() {
     return Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object').slice(0, 12)
   }, [rows])
 
+  const runExport = async (fn) => {
+    setErr('')
+    try { await fn() } catch (e) { setErr(e.message) }
+  }
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '305px 1fr', gap: 16, alignItems: 'start' }}>
       <div className="card" style={{ padding: 12, position: 'sticky', top: 72, maxHeight: 'calc(100vh - 94px)', display: 'flex', flexDirection: 'column' }}>
@@ -113,7 +118,23 @@ export default function ReportsHubPage() {
                 <button className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
                 <button className="btn ghost sm" onClick={() => window.print()}><Icon name="printer" size={14} /> In báo cáo</button>
                 {rows.length > 0 && (
-                  <button className="btn ghost sm" onClick={() => exportRowsToCsv(`${active.id}.csv`, rows, cols)}>Xuất CSV</button>
+                  <>
+                    <button className="btn ghost sm" onClick={() => exportRowsToCsv(`${active.id}.csv`, rows, cols)}>Xuất CSV</button>
+                    <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
+                      title: active.title,
+                      subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
+                      fileName: `${active.id}.xlsx`,
+                      columns: cols,
+                      rows
+                    }))}>Xuất Excel (.xlsx)</button>
+                    <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
+                      title: active.title,
+                      subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
+                      fileName: `${active.id}.pdf`,
+                      columns: cols,
+                      rows
+                    }))}>Tải PDF</button>
+                  </>
                 )}
               </div>
             </div>

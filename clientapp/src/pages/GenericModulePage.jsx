@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, exportRowsToCsv, fmtDate, fmtDateTime, fmtMoney, fmtNum, todayIso } from '../api'
+import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDate, fmtDateTime, fmtMoney, fmtNum, todayIso } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import {
   DetailDrawer,
@@ -206,6 +206,17 @@ export default function GenericModulePage() {
       )
     : []
 
+  const runExport = async (fn) => {
+    try { await fn() } catch (e) { flash(false, e.message) }
+  }
+
+  const genericExportCols = cols.map(c => formatFieldLabel(c))
+  const genericExportRows = rows.map(row => {
+    const obj = {}
+    cols.forEach((c, idx) => { obj[genericExportCols[idx]] = row[c] })
+    return obj
+  })
+
   return (
     <div className="card">
       <div className="card-header">
@@ -215,7 +226,23 @@ export default function GenericModulePage() {
         </div>
         <div className="row">
           {rows.length > 0 && (
-            <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows, cols)}>Xuất CSV</button>
+            <>
+              <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows, cols)}>Xuất CSV</button>
+              <button type="button" className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
+                title: mod.title,
+                subtitle: mod.subtitle || mod.group || '',
+                fileName: `${mod.id}.xlsx`,
+                columns: genericExportCols,
+                rows: genericExportRows
+              }))}>Xuất Excel (.xlsx)</button>
+              <button type="button" className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
+                title: mod.title,
+                subtitle: mod.subtitle || mod.group || '',
+                fileName: `${mod.id}.pdf`,
+                columns: genericExportCols,
+                rows: genericExportRows
+              }))}>Tải PDF</button>
+            </>
           )}
           {mod.id === 'mst-products' && (
             <button type="button" className="btn gray sm" onClick={async () => {

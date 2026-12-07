@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { api, exportRowsToCsv, fmtDateTime, fmtNum } from '../api'
+import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
@@ -29,6 +29,19 @@ export default function InvAuditPage() {
 
   useEffect(() => { load(filter) }, [filter.Page])
 
+  const auditExportRows = rows.map(r => ({
+    'Số phiếu kiểm kê': r.ifInvAudNo || '',
+    'Kho kiểm kê': `${r.invCodeAudit || ''} · ${r.invNameAudit || ''}`,
+    'Số dòng hàng': r.lineCount ?? 0,
+    'Ghi chú': r.remark || '',
+    'Ngày tạo': fmtDateTime(r.createdAt),
+    'Trạng thái': r.ifInvAuditStatus || ''
+  }))
+
+  const runExport = async (fn) => {
+    try { await fn() } catch (e) { flash(false, e.message) }
+  }
+
   return (
     <div>
       <div className="card">
@@ -39,6 +52,18 @@ export default function InvAuditPage() {
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('kiem-ke-kho.csv', rows)}>Xuất CSV</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
+              title: 'Danh sách Phiếu Kiểm kê kho',
+              subtitle: `Tổng số phiếu: ${rows.length}`,
+              fileName: 'kiem-ke-kho.xlsx',
+              rows: auditExportRows
+            }))}>Xuất Excel (.xlsx)</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
+              title: 'Danh sách Phiếu Kiểm kê kho',
+              subtitle: `Tổng số phiếu: ${rows.length}`,
+              fileName: 'kiem-ke-kho.pdf',
+              rows: auditExportRows
+            }))}>Tải PDF</button>
             <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Phiếu Kiểm kê</button>
           </div>
         </div>

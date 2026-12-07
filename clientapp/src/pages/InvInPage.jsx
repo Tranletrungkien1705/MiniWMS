@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { api, exportRowsToCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
+import { api, downloadExportFile, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 
@@ -44,6 +44,21 @@ export default function InvInPage() {
   useEffect(() => { api.warehouses().then(r => setWarehouses(r.items)) }, [])
   useEffect(() => { load(filter) }, [filter.Page])
 
+  const invInExportRows = rows.map(r => ({
+    'Số phiếu nhập': r.ifInvInNo || '',
+    'Loại nhập': r.invInType || '',
+    'Kho nhập': `${r.invCodeIn || ''} · ${r.invNameIn || ''}`,
+    'Nhà cung cấp': `${r.customerCode || ''} ${r.customerName ? `· ${r.customerName}` : ''}`.trim(),
+    'Số HĐ': r.invoiceNo || '',
+    'Tổng SL': r.totalQty ?? 0,
+    'Tổng tiền sau VAT': r.totalValInAfterDesc ?? 0,
+    'Trạng thái': r.ifInvInStatus || ''
+  }))
+
+  const runExport = async (fn) => {
+    try { await fn() } catch (e) { flash(false, e.message) }
+  }
+
   return (
     <div>
       <div className="card">
@@ -54,6 +69,18 @@ export default function InvInPage() {
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('phieu-nhap-kho.csv', rows)}>Xuất CSV</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
+              title: 'Danh sách Phiếu Nhập kho',
+              subtitle: `Tổng số phiếu: ${rows.length}`,
+              fileName: 'phieu-nhap-kho.xlsx',
+              rows: invInExportRows
+            }))}>Xuất Excel Nhập kho (.xlsx)</button>
+            <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
+              title: 'Danh sách Phiếu Nhập kho',
+              subtitle: `Tổng số phiếu: ${rows.length}`,
+              fileName: 'phieu-nhap-kho.pdf',
+              rows: invInExportRows
+            }))}>Tải PDF</button>
             <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Phiếu Nhập kho</button>
           </div>
         </div>
@@ -114,7 +141,13 @@ export default function InvInPage() {
                   <td className="right"><b>{fmtMoney(r.totalValInAfterDesc)}</b></td>
                   <td><StatusBadge value={r.ifInvInStatus} /></td>
                   <td>
-                    <button className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenId(r.id) }}>Chi tiết / Duyệt</button>
+                    <div className="row">
+                      <button className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenId(r.id) }}>Chi tiết / Duyệt</button>
+                      <button className="btn ghost xs" onClick={e => {
+                        e.stopPropagation()
+                        runExport(() => downloadExportFile(`/api/v1/export/invin/${r.id}/slip.pdf`, `PhieuNhapKho-${r.ifInvInNo || r.id}.pdf`))
+                      }}>In Phiếu Nhập (.pdf)</button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -496,8 +529,11 @@ function InvInDetailModal({ id, onClose, onChanged }) {
       footer={
         doc && (
           <>
-            <button type="button" className="btn ghost" onClick={() => window.print()}>
-              <Icon name="printer" size={14} /> In phiếu
+            <button type="button" className="btn ghost" onClick={() => {
+              downloadExportFile(`/api/v1/export/invin/${id}/slip.pdf`, `PhieuNhapKho-${doc?.ifInvInNo || id}.pdf`)
+                .catch(e => setMsg({ ok: false, text: e.message }))
+            }}>
+              <Icon name="printer" size={14} /> In Phiếu Nhập (.pdf)
             </button>
             {isPending && !editing && (
               <>
