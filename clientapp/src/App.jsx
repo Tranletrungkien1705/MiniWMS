@@ -21,6 +21,7 @@ import MediaLibraryPage from './pages/MediaLibraryPage'
 import GenericModulePage from './pages/GenericModulePage'
 import AllScreensPage from './pages/AllScreensPage'
 import WmsExecutionPage from './pages/WmsExecutionPage'
+import InvFTempPrintPage from './pages/InvFTempPrintPage'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
@@ -145,6 +146,7 @@ function Shell() {
         items: [
           { to: '/inv-in', label: 'Phiếu Nhập kho', icon: 'in', section: 'Chứng từ chính' },
           { to: '/inv-out', label: 'Phiếu Xuất kho', icon: 'out', section: 'Chứng từ chính' },
+          { to: '/inv-temp-print', label: 'Mẫu in Kho (InvF_TempPrint)', icon: 'printer', section: 'Mẫu in & Máy chủ' },
           ...inoutCatalog.map(it => ({ ...it, section: 'Trả hàng & Thành phẩm' })),
         ]
       },
@@ -157,6 +159,7 @@ function Shell() {
           { to: '/execution', label: 'FEFO, Putaway, Cycle & Wave', icon: 'truck', section: 'Thực thi Kho Enterprise' },
           { to: '/move-ord', label: 'Chuyển kho nội bộ', icon: 'truck', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Luân chuyển & Kiểm kê' },
+          { to: '/inv-temp-print', label: 'Mẫu in & Máy chủ Server', icon: 'printer', section: 'In ấn & Đồng bộ' },
           ...transferCatalog.map(it => ({ ...it, section: 'Nghiệp vụ liên quan' })),
         ]
       },
@@ -431,6 +434,7 @@ export default function App() {
         <Route path="/stock" element={<InventoryStockPage />} />
         <Route path="/execution" element={<WmsExecutionPage />} />
         <Route path="/media" element={<MediaLibraryPage />} />
+        <Route path="/inv-temp-print" element={<InvFTempPrintPage />} />
         <Route path="/reports" element={<ReportsHubPage />} />
         <Route path="/all-screens" element={<AllScreensPage />} />
         <Route path="/catalog/:moduleId" element={<GenericModulePage />} />

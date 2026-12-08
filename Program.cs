@@ -8,10 +8,7 @@ using MiniWMS.Data;
 using MiniWMS.Endpoints;
 using MiniWMS.Models;
 using MiniWMS.Services;
-using QuestPDF.Infrastructure;
 using Serilog;
-
-QuestPDF.Settings.License = LicenseType.Community;
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc (role/name/tenant) từ MiniSSO
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -53,6 +50,7 @@ builder.Services.AddScoped<ITurboBWave8Service, TurboBWave8Service>();
 builder.Services.AddScoped<IMediaLibraryService, MediaLibraryService>();
 builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
 builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
+builder.Services.AddScoped<IWmsClosingService, WmsClosingService>();
 builder.Services.AddScoped<WmsExportService>();
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
 {

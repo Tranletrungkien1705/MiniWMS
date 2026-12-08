@@ -13,7 +13,7 @@ using Xunit;
 namespace MiniWMS.Tests;
 
 /// <summary>
-/// Kiểm thử xuất Excel (.xlsx via ClosedXML) và PDF (.pdf via QuestPDF) thật cho MiniWMS.
+/// Kiểm thử xuất Excel (.xlsx via ClosedXML) và PDF (.pdf via PdfSharpCore thuần managed) thật cho MiniWMS.
 /// </summary>
 public class WmsExportTests
 {

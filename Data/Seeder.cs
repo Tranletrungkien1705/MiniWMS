@@ -1373,6 +1373,7 @@ public static class Seeder
         await TurboBWave6Seeder.SeedAsync(db);
         await TurboBWave7Seeder.SeedAsync(db);
         await TurboBWave8Seeder.SeedAsync(db);
+        await WmsClosingSeeder.SeedAsync(db);
         await SeedEnterpriseRichDataAsync(db);
     }
 

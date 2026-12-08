@@ -5,9 +5,7 @@ using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using MiniWMS.Data;
 using MiniWMS.Models;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
+using PdfSharpCore;
 
 namespace MiniWMS.Services;
 
@@ -19,24 +17,14 @@ public sealed record TableExportRequest(
     List<Dictionary<string, object?>>? Rows);
 
 /// <summary>
-/// Dịch vụ xuất Excel (.xlsx qua ClosedXML) và PDF (.pdf qua QuestPDF) cho toàn hệ thống MiniWMS.
+/// Dịch vụ xuất Excel (.xlsx qua ClosedXML) và PDF (.pdf qua PdfSharpCore thuần managed) cho toàn hệ thống MiniWMS.
 /// </summary>
 public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnterpriseService? enterprise = null)
 {
-    private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
     private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
     private static readonly XLColor TealHeaderBg = XLColor.FromHtml("#0F766E");
     private static readonly XLColor ZebraBg = XLColor.FromHtml("#F8FAFC");
     private static readonly XLColor BorderColor = XLColor.FromHtml("#CBD5E1");
-    private const string PdfTeal = "#0F766E";
-    private const string PdfTealSoft = "#F0FDFA";
-    private const string PdfSlate = "#475569";
-    private const string PdfBorder = "#CBD5E1";
-
-    static WmsExportService()
-    {
-        QuestPDF.Settings.License = LicenseType.Community;
-    }
 
     /// <summary>Xuất bất kỳ bảng dữ liệu nào ra tệp Excel .xlsx chuẩn định dạng.</summary>
     public byte[] ExportTableExcel(TableExportRequest req)
@@ -73,103 +61,22 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnter
         var cols = ResolveColumns(req.Columns, rows);
         var title = string.IsNullOrWhiteSpace(req.Title) ? "Báo cáo dữ liệu MiniWMS" : req.Title.Trim();
         var subtitle = string.IsNullOrWhiteSpace(req.Subtitle) ? $"Tổng số dòng: {rows.Count}" : req.Subtitle.Trim();
-        var pageSize = cols.Count > 6 ? PageSizes.A4.Landscape() : PageSizes.A4;
+        var landscape = cols.Count > 6;
 
-        var doc = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(pageSize);
-                page.Margin(24);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor("#0F172A"));
+        using var pdf = new ManagedPdfWriter(
+            topLabel: "HỆ THỐNG QUẢN LÝ KHO MINIWMS",
+            title: title,
+            subtitle: subtitle,
+            metaRight: $"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}\nSố cột: {cols.Count} · Số dòng: {rows.Count}",
+            footerLeft: "MiniWMS · Báo cáo xuất hệ thống (PdfSharpCore)",
+            landscape: landscape);
 
-                page.Header().Column(col =>
-                {
-                    col.Item().Row(r =>
-                    {
-                        r.RelativeItem().Column(left =>
-                        {
-                            left.Item().Text("HỆ THỐNG QUẢN LÝ KHO MINIWMS")
-                                .FontSize(8).Bold().FontColor(PdfTeal);
-                            left.Item().PaddingTop(2).Text(title)
-                                .FontSize(14).Bold().FontColor("#0F172A");
-                            left.Item().PaddingTop(2).Text(subtitle)
-                                .FontSize(8.5f).FontColor(PdfSlate);
-                        });
-                        r.ConstantItem(150).AlignRight().Column(right =>
-                        {
-                            right.Item().AlignRight().Text($"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}")
-                                .FontSize(8).FontColor(PdfSlate);
-                            right.Item().AlignRight().Text($"Số cột: {cols.Count} · Số dòng: {rows.Count}")
-                                .FontSize(8).FontColor(PdfSlate);
-                        });
-                    });
-                    col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(PdfTeal);
-                    col.Item().PaddingBottom(8);
-                });
+        var weights = Enumerable.Repeat(1.0, cols.Count).ToArray();
+        var rightCols = cols.Select(c => rows.Any(r => IsNumericValue(TryGetRowValue(r, c)))).ToArray();
+        var tableRows = rows.Select(r => (IReadOnlyList<string>)cols.Select(c => FormatCellText(TryGetRowValue(r, c))).ToList()).ToList();
 
-                page.Content().Element(content =>
-                {
-                    if (rows.Count == 0)
-                    {
-                        content.PaddingTop(20).AlignCenter().Text("Không có dữ liệu để hiển thị.")
-                            .FontSize(10).Italic().FontColor(PdfSlate);
-                        return;
-                    }
-
-                    content.Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            for (var i = 0; i < cols.Count; i++)
-                                c.RelativeColumn();
-                        });
-
-                        table.Header(h =>
-                        {
-                            foreach (var colName in cols)
-                            {
-                                h.Cell().Background(PdfTeal).Border(0.5f).BorderColor(PdfTeal)
-                                    .PaddingVertical(5).PaddingHorizontal(4)
-                                    .Text(colName).Bold().FontSize(8).FontColor("#FFFFFF");
-                            }
-                        });
-
-                        for (var rIdx = 0; rIdx < rows.Count; rIdx++)
-                        {
-                            var row = rows[rIdx];
-                            var bg = rIdx % 2 == 1 ? "#F8FAFC" : "#FFFFFF";
-                            for (var cIdx = 0; cIdx < cols.Count; cIdx++)
-                            {
-                                var raw = TryGetRowValue(row, cols[cIdx]);
-                                var formatted = FormatCellText(raw);
-                                var cell = table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder)
-                                    .PaddingVertical(4).PaddingHorizontal(4);
-
-                                if (IsNumericValue(raw))
-                                    cell.AlignRight().Text(formatted).FontSize(8);
-                                else
-                                    cell.Text(formatted).FontSize(8);
-                            }
-                        }
-                    });
-                });
-
-                page.Footer().PaddingTop(6).Row(r =>
-                {
-                    r.RelativeItem().Text("MiniWMS · Báo cáo xuất hệ thống").FontSize(7.5f).FontColor(PdfSlate);
-                    r.RelativeItem().AlignRight().Text(x =>
-                    {
-                        x.Span("Trang ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.CurrentPageNumber().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                        x.Span(" / ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.TotalPages().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                    });
-                });
-            });
-        });
-
-        return doc.GeneratePdf();
+        pdf.AddTable(cols, weights, tableRows, rightCols);
+        return pdf.Finish();
     }
 
     /// <summary>Xuất Workbook tổng hợp đa sheet (Tồn kho, Nhập kho, Xuất kho, Điều chuyển, Kiểm kê).</summary>
@@ -318,95 +225,28 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnter
         var bi = await ent.GetAgingTurnoverBiAsync(warehouseId, q);
         var rows = bi.Items.Take(250).ToList();
 
-        var doc = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4.Landscape());
-                page.Margin(20);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8f).FontColor("#0F172A"));
+        using var pdf = new ManagedPdfWriter(
+            topLabel: "HỆ THỐNG QUẢN LÝ KHO MINIWMS · PHÂN TÍCH BI",
+            title: "BÁO CÁO TUỔI TỒN KHO, HẠN DÙNG FEFO & VÒNG QUAY HÀNG HÓA",
+            subtitle: $"Tổng giá trị tồn: {FormatMoneyNumber(bi.TotalStockValue)} đ · Vòng quay TB: {bi.AvgTurnover:0.##}x · DIO: {bi.AvgDioDays:0.#} ngày · Sắp hết hạn: {bi.ExpiringSoonCount} · Tồn chậm: {bi.DeadStockCount}",
+            metaRight: $"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}\nSố SKU phân tích: {rows.Count}",
+            footerLeft: "MiniWMS Enterprise · Báo cáo Tuổi tồn & Vòng quay Hàng hóa (PdfSharpCore)",
+            landscape: true);
 
-                page.Header().Column(col =>
-                {
-                    col.Item().Row(r =>
-                    {
-                        r.RelativeItem().Column(left =>
-                        {
-                            left.Item().Text("HỆ THỐNG QUẢN LÝ KHO MINIWMS · PHÂN TÍCH BI").FontSize(8).Bold().FontColor(PdfTeal);
-                            left.Item().PaddingTop(2).Text("BÁO CÁO TUỔI TỒN KHO, HẠN DÙNG FEFO & VÒNG QUAY HÀNG HÓA").FontSize(13).Bold();
-                            left.Item().PaddingTop(2).Text($"Tổng giá trị tồn: {FormatMoneyNumber(bi.TotalStockValue)} đ · Vòng quay TB: {bi.AvgTurnover:0.##}x · DIO: {bi.AvgDioDays:0.#} ngày · Sắp hết hạn: {bi.ExpiringSoonCount} · Tồn chậm: {bi.DeadStockCount}")
-                                .FontSize(8f).FontColor(PdfSlate);
-                        });
-                        r.ConstantItem(150).AlignRight().Text($"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}").FontSize(8).FontColor(PdfSlate);
-                    });
-                    col.Item().PaddingTop(5).LineHorizontal(1.5f).LineColor(PdfTeal);
-                    col.Item().PaddingBottom(6);
-                });
+        pdf.AddTable(
+            ["Kho", "Mã hàng", "Tên hàng", "ABC", "Tồn", "Giá trị tồn", "Tuổi tồn", "Hạn FEFO", "Xuất 90N", "Vòng quay"],
+            [1.4, 1.0, 2.0, 0.5, 0.7, 1.1, 0.9, 0.9, 0.8, 0.8],
+            rows.Select(r => (IReadOnlyList<string>)
+            [
+                r.Warehouse, r.ProductCode, r.ProductName, r.AbcClass,
+                r.OnHandQty.ToString("#,##0", ViCulture), FormatMoneyNumber(r.StockValue),
+                r.AgingBucket, r.ExpiryBucket, r.OutboundQty90d.ToString("#,##0", ViCulture), $"{r.AnnualTurnover:0.##}x"
+            ]).ToList(),
+            [false, false, false, false, true, true, false, false, true, true],
+            rows.Select(r => r.ExpiryBucket is "Đã hết hạn" or "<=30 ngày").ToList(),
+            emptyText: "Chưa có dữ liệu tồn kho.");
 
-                page.Content().Element(content =>
-                {
-                    if (rows.Count == 0)
-                    {
-                        content.PaddingTop(20).AlignCenter().Text("Chưa có dữ liệu tồn kho.").FontSize(10).Italic().FontColor(PdfSlate);
-                        return;
-                    }
-                    content.Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.RelativeColumn(1.4f); // Kho
-                            c.RelativeColumn(1.0f); // Mã
-                            c.RelativeColumn(2.0f); // Tên
-                            c.RelativeColumn(0.5f); // ABC
-                            c.RelativeColumn(0.7f); // SL
-                            c.RelativeColumn(1.1f); // Giá trị
-                            c.RelativeColumn(0.9f); // Nhóm tuổi
-                            c.RelativeColumn(0.9f); // HSD
-                            c.RelativeColumn(0.8f); // Xuất 90d
-                            c.RelativeColumn(0.8f); // Vòng quay
-                        });
-                        var headers = new[] { "Kho", "Mã hàng", "Tên hàng", "ABC", "Tồn", "Giá trị tồn", "Tuổi tồn", "Hạn FEFO", "Xuất 90N", "Vòng quay" };
-                        table.Header(h =>
-                        {
-                            foreach (var colName in headers)
-                                h.Cell().Background(PdfTeal).Border(0.5f).BorderColor(PdfTeal).Padding(4).Text(colName).Bold().FontSize(7.5f).FontColor("#FFFFFF");
-                        });
-
-                        for (var i = 0; i < rows.Count; i++)
-                        {
-                            var r = rows[i];
-                            var warn = r.ExpiryBucket is "Đã hết hạn" or "<=30 ngày";
-                            var bg = warn ? "#FEF2F2" : (i % 2 == 1 ? "#F8FAFC" : "#FFFFFF");
-                            IContainer Cell(IContainer x) => x.Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(3.5f).PaddingHorizontal(4);
-
-                            Cell(table.Cell()).Text(r.Warehouse).FontSize(7.5f);
-                            Cell(table.Cell()).Text(r.ProductCode).Bold().FontSize(7.5f);
-                            Cell(table.Cell()).Text(r.ProductName).FontSize(7.5f);
-                            Cell(table.Cell()).AlignCenter().Text(r.AbcClass).Bold().FontSize(7.5f);
-                            Cell(table.Cell()).AlignRight().Text(r.OnHandQty.ToString("#,##0", ViCulture)).FontSize(7.5f);
-                            Cell(table.Cell()).AlignRight().Text(FormatMoneyNumber(r.StockValue)).FontSize(7.5f);
-                            Cell(table.Cell()).AlignCenter().Text(r.AgingBucket).FontSize(7.5f);
-                            Cell(table.Cell()).AlignCenter().Text(r.ExpiryBucket).FontSize(7.5f).FontColor(warn ? "#B91C1C" : "#334155");
-                            Cell(table.Cell()).AlignRight().Text(r.OutboundQty90d.ToString("#,##0", ViCulture)).FontSize(7.5f);
-                            Cell(table.Cell()).AlignRight().Text($"{r.AnnualTurnover:0.##}x").Bold().FontSize(7.5f);
-                        }
-                    });
-                });
-
-                page.Footer().PaddingTop(6).Row(r =>
-                {
-                    r.RelativeItem().Text("MiniWMS Enterprise · Báo cáo Tuổi tồn & Vòng quay Hàng hóa").FontSize(7.5f).FontColor(PdfSlate);
-                    r.RelativeItem().AlignRight().Text(x =>
-                    {
-                        x.Span("Trang ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.CurrentPageNumber().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                        x.Span(" / ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.TotalPages().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                    });
-                });
-            });
-        });
-        return doc.GeneratePdf();
+        return pdf.Finish();
     }
 
     /// <summary>Xuất báo cáo tổng hợp tồn kho toàn hệ thống dạng PDF A4 ngang.</summary>
@@ -423,110 +263,29 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnter
         var lowCount = balances.Count(b => b.MinStock > 0 && b.Qty <= b.MinStock);
         var warehouseCount = balances.Select(b => b.Warehouse).Where(w => !string.IsNullOrWhiteSpace(w)).Distinct().Count();
 
-        var doc = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4.Landscape());
-                page.Margin(24);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor("#0F172A"));
+        using var pdf = new ManagedPdfWriter(
+            topLabel: "HỆ THỐNG QUẢN LÝ KHO MINIWMS",
+            title: "BÁO CÁO TỔNG HỢP TỒN KHO & VẬN HÀNH",
+            subtitle: $"Kho hoạt động: {warehouseCount} · Mặt hàng tồn: {balances.Count} · Cảnh báo dưới định mức: {lowCount}",
+            metaRight: $"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}\nTổng SL: {totalQty.ToString("#,##0", ViCulture)} · Giá trị: {FormatMoneyNumber(totalValue)} đ\nNhập: {invInCount} · Xuất: {invOutCount} · Chuyển: {moveOrdCount} · Kiểm kê: {auditCount}",
+            footerLeft: "MiniWMS · Báo cáo Tổng hợp Tồn kho (PdfSharpCore)",
+            landscape: true);
 
-                page.Header().Column(col =>
-                {
-                    col.Item().Row(r =>
-                    {
-                        r.RelativeItem().Column(left =>
-                        {
-                            left.Item().Text("HỆ THỐNG QUẢN LÝ KHO MINIWMS")
-                                .FontSize(8).Bold().FontColor(PdfTeal);
-                            left.Item().PaddingTop(2).Text("BÁO CÁO TỔNG HỢP TỒN KHO & VẬN HÀNH")
-                                .FontSize(14).Bold().FontColor("#0F172A");
-                            left.Item().PaddingTop(2).Text($"Kho hoạt động: {warehouseCount} · Mặt hàng tồn: {balances.Count} · Cảnh báo dưới định mức: {lowCount}")
-                                .FontSize(8.5f).FontColor(PdfSlate);
-                        });
-                        r.ConstantItem(220).AlignRight().Column(right =>
-                        {
-                            right.Item().AlignRight().Text($"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}")
-                                .FontSize(8).FontColor(PdfSlate);
-                            right.Item().AlignRight().Text($"Tổng SL: {totalQty.ToString("#,##0", ViCulture)} · Giá trị: {FormatMoneyNumber(totalValue)} đ")
-                                .FontSize(8).Bold().FontColor(PdfTeal);
-                            right.Item().AlignRight().Text($"Nhập: {invInCount} · Xuất: {invOutCount} · Chuyển: {moveOrdCount} · Kiểm kê: {auditCount}")
-                                .FontSize(7.5f).FontColor(PdfSlate);
-                        });
-                    });
-                    col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(PdfTeal);
-                    col.Item().PaddingBottom(8);
-                });
+        pdf.AddTable(
+            ["Kho", "Mã hàng", "Tên hàng hóa", "ĐVT", "Tồn kho", "ĐM Min", "Giá vốn", "Giá trị tồn", "Trạng thái"],
+            [1.6, 1.2, 2.2, 0.7, 0.9, 0.9, 1.1, 1.2, 1.0],
+            balances.Select(b => (IReadOnlyList<string>)
+            [
+                b.Warehouse ?? "—", b.ProductCode ?? "—", b.ProductName ?? "—", b.Uom ?? "—",
+                b.Qty.ToString("#,##0", ViCulture), b.MinStock.ToString("#,##0", ViCulture),
+                FormatMoneyNumber(b.CostPrice), FormatMoneyNumber(b.Value),
+                (b.MinStock > 0 && b.Qty <= b.MinStock) ? "Dưới định mức" : "Đạt"
+            ]).ToList(),
+            [false, false, false, false, true, true, true, true, false],
+            balances.Select(b => b.MinStock > 0 && b.Qty <= b.MinStock).ToList(),
+            emptyText: "Không có dữ liệu tồn kho.");
 
-                page.Content().Element(content =>
-                {
-                    if (balances.Count == 0)
-                    {
-                        content.PaddingTop(20).AlignCenter().Text("Không có dữ liệu tồn kho.")
-                            .FontSize(10).Italic().FontColor(PdfSlate);
-                        return;
-                    }
-
-                    content.Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.RelativeColumn(1.6f);
-                            c.RelativeColumn(1.2f);
-                            c.RelativeColumn(2.2f);
-                            c.RelativeColumn(0.7f);
-                            c.RelativeColumn(0.9f);
-                            c.RelativeColumn(0.9f);
-                            c.RelativeColumn(1.1f);
-                            c.RelativeColumn(1.2f);
-                            c.RelativeColumn(1.0f);
-                        });
-
-                        var headers = new[] { "Kho", "Mã hàng", "Tên hàng hóa", "ĐVT", "Tồn kho", "ĐM Min", "Giá vốn", "Giá trị tồn", "Trạng thái" };
-                        table.Header(h =>
-                        {
-                            foreach (var colName in headers)
-                            {
-                                h.Cell().Background(PdfTeal).Border(0.5f).BorderColor(PdfTeal)
-                                    .PaddingVertical(5).PaddingHorizontal(4)
-                                    .Text(colName).Bold().FontSize(8).FontColor("#FFFFFF");
-                            }
-                        });
-
-                        for (var i = 0; i < balances.Count; i++)
-                        {
-                            var b = balances[i];
-                            var isLow = b.MinStock > 0 && b.Qty <= b.MinStock;
-                            var bg = isLow ? "#FEF2F2" : (i % 2 == 1 ? "#F8FAFC" : "#FFFFFF");
-
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).Text(b.Warehouse ?? "—").FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).Text(b.ProductCode ?? "—").Bold().FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).Text(b.ProductName ?? "—").FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).AlignCenter().Text(b.Uom ?? "—").FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).AlignRight().Text(b.Qty.ToString("#,##0", ViCulture)).Bold().FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).AlignRight().Text(b.MinStock.ToString("#,##0", ViCulture)).FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).AlignRight().Text(FormatMoneyNumber(b.CostPrice)).FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).AlignRight().Text(FormatMoneyNumber(b.Value)).FontSize(8);
-                            table.Cell().Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(4).AlignCenter().Text(isLow ? "Dưới định mức" : "Đạt").FontSize(8).FontColor(isLow ? "#B91C1C" : "#047857");
-                        }
-                    });
-                });
-
-                page.Footer().PaddingTop(6).Row(r =>
-                {
-                    r.RelativeItem().Text("MiniWMS · Báo cáo Tổng hợp Tồn kho").FontSize(7.5f).FontColor(PdfSlate);
-                    r.RelativeItem().AlignRight().Text(x =>
-                    {
-                        x.Span("Trang ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.CurrentPageNumber().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                        x.Span(" / ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.TotalPages().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                    });
-                });
-            });
-        });
-
-        return doc.GeneratePdf();
+        return pdf.Finish();
     }
 
     /// <summary>Xuất Phiếu Nhập Kho (Mẫu 01-VT theo TT133/200) dạng PDF A4 chuẩn.</summary>
@@ -645,181 +404,49 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnter
             _ => "Chờ duyệt"
         };
 
-        var pdfDoc = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4);
-                page.Margin(28);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(9.5f).FontColor("#0F172A"));
+        using var pdf = new ManagedPdfWriter(
+            topLabel: "ĐƠN VỊ: HỆ THỐNG QUẢN LÝ KHO MINIWMS",
+            title: formTitle,
+            subtitle: $"Số phiếu: {docNo} · Trạng thái: {statusVi}",
+            metaRight: formCode,
+            footerLeft: $"MiniWMS · In lúc {DateTime.Now:dd/MM/yyyy HH:mm}",
+            landscape: false,
+            margin: 28,
+            drawStandardHeader: false);
 
-                page.Content().Column(col =>
-                {
-                    // Header: Thông tư 133/200
-                    col.Item().Row(r =>
-                    {
-                        r.RelativeItem(3).Column(left =>
-                        {
-                            left.Item().Text("ĐƠN VỊ: HỆ THỐNG QUẢN LÝ KHO MINIWMS")
-                                .Bold().FontSize(9.5f).FontColor(PdfTeal);
-                            left.Item().Text($"Kho {(isImport ? "nhập" : "xuất")}: {warehouseText}")
-                                .FontSize(8.5f).FontColor("#334155");
-                            if (!string.IsNullOrWhiteSpace(warehouseAddress))
-                                left.Item().Text($"Địa chỉ: {warehouseAddress}").FontSize(8).FontColor(PdfSlate);
-                        });
-                        r.RelativeItem(2).AlignRight().Column(right =>
-                        {
-                            right.Item().AlignCenter().Text(formCode).Bold().FontSize(9.5f);
-                            right.Item().AlignCenter().Text("(Ban hành theo Thông tư 133/2016/TT-BTC").FontSize(7.5f).Italic().FontColor(PdfSlate);
-                            right.Item().AlignCenter().Text("và Thông tư 200/2014/TT-BTC)").FontSize(7.5f).Italic().FontColor(PdfSlate);
-                        });
-                    });
+        pdf.DrawVoucherBanner(
+            companyHeader: "ĐƠN VỊ: HỆ THỐNG QUẢN LÝ KHO MINIWMS",
+            warehouseLine: $"Kho {(isImport ? "nhập" : "xuất")}: {warehouseText}",
+            addressLine: string.IsNullOrWhiteSpace(warehouseAddress) ? null : $"Địa chỉ: {warehouseAddress}",
+            formCode: formCode,
+            formTitle: formTitle,
+            dateText: $"Ngày {docDate:dd} tháng {docDate:MM} năm {docDate:yyyy}",
+            docLine: $"Số phiếu: {docNo}   ·   Trạng thái: {statusVi}");
 
-                    col.Item().PaddingTop(10).AlignCenter().Text(formTitle).Bold().FontSize(16).FontColor(PdfTeal);
-                    col.Item().AlignCenter().Text($"Ngày {docDate:dd} tháng {docDate:MM} năm {docDate:yyyy}").Italic().FontSize(9.5f);
-                    col.Item().PaddingTop(2).AlignCenter().Text($"Số phiếu: {docNo}   ·   Trạng thái: {statusVi}").Bold().FontSize(9.5f);
+        pdf.AddInfoBox(
+        [
+            $"{(isImport ? "Nhà cung cấp" : "Khách hàng / Đơn vị nhận")}: {FormatPartner(partnerCode, partnerName)}   |   {(isImport ? "Loại nhập" : "Loại xuất")}: {voucherType}",
+            $"{(isImport ? "Người giao hàng" : "Người nhận hàng")}: {(string.IsNullOrWhiteSpace(personName) ? "—" : personName)}   |   {(isImport ? "Số hóa đơn / Tham chiếu" : "Tham chiếu SO/RO")}: {(string.IsNullOrWhiteSpace(refInfo) ? "—" : refInfo)}",
+            $"Diễn giải / Ghi chú: {(string.IsNullOrWhiteSpace(note) ? "—" : note)}"
+        ]);
 
-                    // Info block
-                    col.Item().PaddingTop(10).Background(PdfTealSoft).Border(0.75f).BorderColor("#99F6E4").Padding(8).Column(info =>
-                    {
-                        info.Spacing(3);
-                        info.Item().Row(r =>
-                        {
-                            r.RelativeItem().Text(t =>
-                            {
-                                t.Span(isImport ? "Nhà cung cấp: " : "Khách hàng / Đơn vị nhận: ").Bold();
-                                t.Span(FormatPartner(partnerCode, partnerName));
-                            });
-                            r.ConstantItem(190).Text(t =>
-                            {
-                                t.Span(isImport ? "Loại nhập: " : "Loại xuất: ").Bold();
-                                t.Span(voucherType);
-                            });
-                        });
-                        info.Item().Row(r =>
-                        {
-                            r.RelativeItem().Text(t =>
-                            {
-                                t.Span(isImport ? "Người giao hàng: " : "Người nhận hàng: ").Bold();
-                                t.Span(string.IsNullOrWhiteSpace(personName) ? "—" : personName);
-                            });
-                            r.ConstantItem(190).Text(t =>
-                            {
-                                t.Span(isImport ? "Số hóa đơn / Tham chiếu: " : "Tham chiếu SO/RO: ").Bold();
-                                t.Span(string.IsNullOrWhiteSpace(refInfo) ? "—" : refInfo);
-                            });
-                        });
-                        info.Item().Text(t =>
-                        {
-                            t.Span("Diễn giải / Ghi chú: ").Bold();
-                            t.Span(string.IsNullOrWhiteSpace(note) ? "—" : note);
-                        });
-                    });
+        pdf.AddTable(
+            ["STT", "Mã hàng", "Tên hàng hóa", "ĐVT", "SL", "Đơn giá", "VAT%", "Thành tiền"],
+            [0.45, 1.3, 2.7, 0.7, 0.8, 1.15, 0.65, 1.35],
+            lines.Select(l => (IReadOnlyList<string>)
+            [
+                l.Index.ToString(), l.Code, l.Name, l.Unit,
+                FormatMoneyNumber(l.Qty), FormatMoneyNumber(l.UnitPrice),
+                $"{l.VatRate:0.##}%", FormatMoneyNumber(l.LineTotal)
+            ]).ToList(),
+            [false, false, false, false, true, true, true, true],
+            totalRow: ["", "", "CỘNG", "", FormatMoneyNumber(totalQty), "", "Tổng cộng:", $"{FormatMoneyNumber(grandTotal)} đ"]);
 
-                    // Items table
-                    col.Item().PaddingTop(10).Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.ConstantColumn(28);   // STT
-                            c.ConstantColumn(82);   // Mã hàng
-                            c.RelativeColumn(3);    // Tên hàng
-                            c.ConstantColumn(44);   // ĐVT
-                            c.ConstantColumn(52);   // SL
-                            c.ConstantColumn(74);   // Đơn giá
-                            c.ConstantColumn(38);   // VAT
-                            c.ConstantColumn(86);   // Thành tiền
-                        });
+        pdf.AddCenteredSummaryLine($"Tiền hàng trước thuế: {FormatMoneyNumber(totalBeforeVat)} đ   ·   Thuế VAT: {FormatMoneyNumber(totalVat)} đ");
+        pdf.AddCenteredSummaryLine($"Tổng số tiền thanh toán: {FormatMoneyNumber(grandTotal)} đồng", bold: true, accent: true);
+        pdf.AddFourSignatures("Người lập phiếu", isImport ? "Người giao hàng" : "Người nhận hàng", "Thủ kho", "Kế toán trưởng");
 
-                        table.Header(h =>
-                        {
-                            static void HeaderCell(IContainer cell, string text, bool right = false)
-                            {
-                                var c = cell.Background(PdfTeal).Border(0.5f).BorderColor(PdfTeal).Padding(5);
-                                if (right) c.AlignRight().Text(text).Bold().FontSize(8.5f).FontColor("#FFFFFF");
-                                else c.Text(text).Bold().FontSize(8.5f).FontColor("#FFFFFF");
-                            }
-
-                            HeaderCell(h.Cell(), "STT");
-                            HeaderCell(h.Cell(), "Mã hàng");
-                            HeaderCell(h.Cell(), "Tên hàng hóa");
-                            HeaderCell(h.Cell(), "ĐVT");
-                            HeaderCell(h.Cell(), "Số lượng", right: true);
-                            HeaderCell(h.Cell(), "Đơn giá", right: true);
-                            HeaderCell(h.Cell(), "VAT%", right: true);
-                            HeaderCell(h.Cell(), "Thành tiền", right: true);
-                        });
-
-                        foreach (var l in lines)
-                        {
-                            var bg = l.Index % 2 == 0 ? "#F8FAFC" : "#FFFFFF";
-                            IContainer Cell(IContainer c) => c.Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(4).PaddingHorizontal(5);
-
-                            Cell(table.Cell()).AlignCenter().Text(l.Index.ToString()).FontSize(8.5f);
-                            Cell(table.Cell()).Text(l.Code).Bold().FontSize(8.5f);
-                            Cell(table.Cell()).Text(l.Name).FontSize(8.5f);
-                            Cell(table.Cell()).AlignCenter().Text(l.Unit).FontSize(8.5f);
-                            Cell(table.Cell()).AlignRight().Text(FormatMoneyNumber(l.Qty)).Bold().FontSize(8.5f);
-                            Cell(table.Cell()).AlignRight().Text(FormatMoneyNumber(l.UnitPrice)).FontSize(8.5f);
-                            Cell(table.Cell()).AlignRight().Text($"{l.VatRate:0.##}%").FontSize(8.5f);
-                            Cell(table.Cell()).AlignRight().Text(FormatMoneyNumber(l.LineTotal)).Bold().FontSize(8.5f);
-                        }
-
-                        // Totals footer row inside table
-                        table.Cell().ColumnSpan(4).Background("#F1F5F9").Border(0.5f).BorderColor(PdfBorder)
-                            .Padding(5).AlignRight().Text("CỘNG").Bold().FontSize(9);
-                        table.Cell().Background("#F1F5F9").Border(0.5f).BorderColor(PdfBorder)
-                            .Padding(5).AlignRight().Text(FormatMoneyNumber(totalQty)).Bold().FontSize(9);
-                        table.Cell().ColumnSpan(2).Background("#F1F5F9").Border(0.5f).BorderColor(PdfBorder)
-                            .Padding(5).AlignRight().Text("Tổng cộng:").Bold().FontSize(9);
-                        table.Cell().Background("#F1F5F9").Border(0.5f).BorderColor(PdfBorder)
-                            .Padding(5).AlignRight().Text($"{FormatMoneyNumber(grandTotal)} đ").Bold().FontSize(9).FontColor(PdfTeal);
-                    });
-
-                    // Summary breakdown
-                    col.Item().PaddingTop(8).AlignRight().Column(sum =>
-                    {
-                        sum.Item().Text($"Tiền hàng trước thuế: {FormatMoneyNumber(totalBeforeVat)} đ   ·   Thuế VAT: {FormatMoneyNumber(totalVat)} đ")
-                            .FontSize(8.5f).FontColor(PdfSlate);
-                        sum.Item().PaddingTop(2).Text($"Tổng số tiền thanh toán: {FormatMoneyNumber(grandTotal)} đồng")
-                            .Bold().FontSize(10).FontColor(PdfTeal);
-                    });
-
-                    // Signatures (4 columns)
-                    col.Item().PaddingTop(18).Row(sig =>
-                    {
-                        static void SigCol(IContainer container, string roleTitle)
-                        {
-                            container.Column(c =>
-                            {
-                                c.Item().AlignCenter().Text(roleTitle).Bold().FontSize(9);
-                                c.Item().AlignCenter().Text("(Ký, họ tên)").Italic().FontSize(8).FontColor(PdfSlate);
-                                c.Item().PaddingTop(44).AlignCenter().Text(".................................").FontSize(8).FontColor("#94A3B8");
-                            });
-                        }
-
-                        SigCol(sig.RelativeItem(), "Người lập phiếu");
-                        SigCol(sig.RelativeItem(), isImport ? "Người giao hàng" : "Người nhận hàng");
-                        SigCol(sig.RelativeItem(), "Thủ kho");
-                        SigCol(sig.RelativeItem(), "Kế toán trưởng");
-                    });
-                });
-
-                page.Footer().Row(r =>
-                {
-                    r.RelativeItem().Text($"MiniWMS · In lúc {DateTime.Now:dd/MM/yyyy HH:mm}").FontSize(7.5f).FontColor(PdfSlate);
-                    r.RelativeItem().AlignRight().Text(x =>
-                    {
-                        x.Span("Trang ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.CurrentPageNumber().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                        x.Span(" / ").FontSize(7.5f).FontColor(PdfSlate);
-                        x.TotalPages().FontSize(7.5f).Bold().FontColor(PdfSlate);
-                    });
-                });
-            });
-        });
-
-        return pdfDoc.GeneratePdf();
+        return pdf.Finish();
     }
 
     private static void WriteStyledTableSheet(

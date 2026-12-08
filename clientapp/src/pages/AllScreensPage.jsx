@@ -69,8 +69,9 @@ export default function AllScreensPage() {
       'STT': idx + 1,
       'Thư mục gốc': s.folder,
       'Tên file gốc': s.file,
-      'Loại': s.type,
+      'Mã nghiệp vụ': s.moduleCode || s.folder,
       'Phân hệ': s.category,
+      'Cột dữ liệu WMS': Array.isArray(s.columns) ? s.columns.join(', ') : '',
       'Tuyến React SPA': s.spaRoute,
       'API kết nối': s.apiEndpoint,
       'Nguồn đối chiếu': s.provenance,
@@ -194,6 +195,7 @@ export default function AllScreensPage() {
                   <th>Phân hệ</th>
                   <th>Màn hình gốc</th>
                   <th>Nhóm nghiệp vụ</th>
+                  <th>Cột nghiệp vụ WMS</th>
                   <th>Tuyến React SPA</th>
                   <th>API kết nối</th>
                   <th>Mở trực tiếp</th>
@@ -206,6 +208,7 @@ export default function AllScreensPage() {
                     <td className="mono"><b>{s.folder}</b></td>
                     <td className="mono">{s.provenance}</td>
                     <td><span className="pill">{s.category}</span></td>
+                    <td style={{ fontSize: 12 }}>{Array.isArray(s.columns) ? s.columns.join(' · ') : '—'}</td>
                     <td className="mono">{s.spaRoute}</td>
                     <td className="mono">{s.apiEndpoint}</td>
                     <td onClick={e => e.stopPropagation()}>

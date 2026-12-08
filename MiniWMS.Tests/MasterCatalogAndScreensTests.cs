@@ -13,7 +13,6 @@ using MiniWMS.Controllers;
 using MiniWMS.Data;
 using MiniWMS.Endpoints;
 using MiniWMS.Services;
-using QuestPDF.Infrastructure;
 using Xunit;
 
 namespace MiniWMS.Tests;
@@ -38,7 +37,6 @@ public class MasterCatalogAndScreensTests
 
     private static async Task<(WebApplication app, HttpClient client, SqliteConnection conn)> StartTestServerAsync()
     {
-        QuestPDF.Settings.License = LicenseType.Community;
         var conn = new SqliteConnection("DataSource=:memory:");
         await conn.OpenAsync();
 
@@ -69,6 +67,8 @@ public class MasterCatalogAndScreensTests
         builder.Services.AddScoped<ITurboBWave8Service, TurboBWave8Service>();
         builder.Services.AddScoped<IMediaLibraryService, MediaLibraryService>();
         builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
+        builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
+        builder.Services.AddScoped<IWmsClosingService, WmsClosingService>();
         builder.Services.AddScoped<WmsExportService>();
         builder.Services.AddControllers().AddApplicationPart(typeof(ApiTurboBController).Assembly);
 

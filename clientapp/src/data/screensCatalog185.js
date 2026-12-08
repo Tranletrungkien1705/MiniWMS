@@ -1,5 +1,93 @@
-// Danh sách 185 màn hình chuyển đổi 1:1 của SkyCIC WMS Pro
+// Danh sách 185 màn hình chuyển đổi 1:1 thuần React SPA của SkyCIC WMS Pro (đầy đủ cột nghiệp vụ & mẫu in kho)
 export const SCREENS_CATALOG_185 = [
+  {
+    "folder": "InvFTempPrint",
+    "file": "Index.cshtml",
+    "type": "cshtml",
+    "provenance": "port 1:1 InvFTempPrint/Index.cshtml",
+    "legacyPath": "Views/InvFTempPrint/Index.cshtml",
+    "spaRoute": "/inv-temp-print",
+    "category": "Mẫu in & Máy chủ WMS",
+    "apiEndpoint": "/api/v1/inv-temp-print",
+    "moduleCode": "InvFTempPrint",
+    "description": "Mẫu in & Máy chủ WMS — chuyển đổi 1:1 từ Views/InvFTempPrint/Index.cshtml",
+    "columns": [
+      "Mã mẫu in",
+      "Tên mẫu in",
+      "Loại chứng từ",
+      "Khổ giấy",
+      "Hướng in",
+      "Đơn vị phát hành",
+      "Mặc định",
+      "Trạng thái"
+    ]
+  },
+  {
+    "folder": "InvFTempPrint",
+    "file": "Create.cshtml",
+    "type": "cshtml",
+    "provenance": "port 1:1 InvFTempPrint/Create.cshtml",
+    "legacyPath": "Views/InvFTempPrint/Create.cshtml",
+    "spaRoute": "/inv-temp-print",
+    "category": "Mẫu in & Máy chủ WMS",
+    "apiEndpoint": "/api/v1/inv-temp-print",
+    "moduleCode": "InvFTempPrint",
+    "description": "Mẫu in & Máy chủ WMS — chuyển đổi 1:1 từ Views/InvFTempPrint/Create.cshtml",
+    "columns": [
+      "Mã mẫu in",
+      "Tên mẫu in",
+      "Loại chứng từ",
+      "Khổ giấy",
+      "Hướng in",
+      "Đơn vị phát hành",
+      "Mặc định",
+      "Trạng thái"
+    ]
+  },
+  {
+    "folder": "InvFTempPrint",
+    "file": "_ImportFile.cshtml",
+    "type": "cshtml",
+    "provenance": "port 1:1 InvFTempPrint/_ImportFile.cshtml",
+    "legacyPath": "Views/InvFTempPrint/_ImportFile.cshtml",
+    "spaRoute": "/inv-temp-print",
+    "category": "Mẫu in & Máy chủ WMS",
+    "apiEndpoint": "/api/v1/inv-temp-print/types",
+    "moduleCode": "InvFTempPrint",
+    "description": "Mẫu in & Máy chủ WMS — chuyển đổi 1:1 từ Views/InvFTempPrint/_ImportFile.cshtml",
+    "columns": [
+      "Mã mẫu in",
+      "Tên mẫu in",
+      "Loại chứng từ",
+      "Khổ giấy",
+      "Hướng in",
+      "Đơn vị phát hành",
+      "Mặc định",
+      "Trạng thái"
+    ]
+  },
+  {
+    "folder": "MstDealer",
+    "file": "BindDataMst_Dealer.cshtml",
+    "type": "cshtml",
+    "provenance": "port 1:1 BindDataMst_Dealer.cshtml",
+    "legacyPath": "Views/MstDealer/BindDataMst_Dealer.cshtml",
+    "spaRoute": "/catalog/mst-dealers",
+    "category": "Danh mục Master",
+    "apiEndpoint": "/api/v1/mst-dealers",
+    "moduleCode": "MstDealer",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/MstDealer/BindDataMst_Dealer.cshtml",
+    "columns": [
+      "Mã đại lý",
+      "Tên đại lý",
+      "Đại lý cha",
+      "Cấp ĐL",
+      "Tỉnh/TP",
+      "Người đại diện",
+      "SĐT",
+      "Trạng thái"
+    ]
+  },
   {
     "folder": "Inv_CostPriceHist",
     "file": "Templates.cshtml",
@@ -8,47 +96,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Inv_CostPriceHist/Templates.cshtml",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
-    "apiEndpoint": "/api/v1/cost-price-hist"
-  },
-  {
-    "folder": "aspx",
-    "file": "connector.aspx",
-    "type": "aspx",
-    "provenance": "port 1:1 connector.aspx",
-    "legacyPath": "plugin/media/connector.aspx",
-    "spaRoute": "/media",
-    "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/media"
-  },
-  {
-    "folder": "aspx",
-    "file": "popup.aspx",
-    "type": "aspx",
-    "provenance": "port 1:1 popup.aspx",
-    "legacyPath": "plugin/media/popup.aspx",
-    "spaRoute": "/media",
-    "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/media"
-  },
-  {
-    "folder": "aspx",
-    "file": "popups.aspx",
-    "type": "aspx",
-    "provenance": "port 1:1 popups.aspx",
-    "legacyPath": "plugin/media/popups.aspx",
-    "spaRoute": "/media",
-    "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/media"
-  },
-  {
-    "folder": "aspx",
-    "file": "standalone.aspx",
-    "type": "aspx",
-    "provenance": "port 1:1 standalone.aspx",
-    "legacyPath": "plugin/media/standalone.aspx",
-    "spaRoute": "/media",
-    "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/media"
+    "apiEndpoint": "/api/v1/cost-price-hist",
+    "moduleCode": "Inv_CostPriceHist",
+    "description": "Giá vốn & Điều hành — chuyển đổi 1:1 từ Views/Inv_CostPriceHist/Templates.cshtml",
+    "columns": [
+      "Kho áp dụng",
+      "Mã hàng hóa",
+      "Tên hàng",
+      "Ngày hiệu lực",
+      "Đơn giá vốn",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Home",
@@ -58,7 +116,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Home/About.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/w5/home/about"
+    "apiEndpoint": "/api/v1/w5/home/about",
+    "moduleCode": "Home",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Home/About.cshtml",
+    "columns": [
+      "Phân hệ",
+      "Mã mạng",
+      "Gói dịch vụ",
+      "Hạn dùng",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -68,7 +135,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/Action.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/Action.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Register",
@@ -78,7 +156,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Register/ActiveAccount.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/register/packages"
+    "apiEndpoint": "/api/v1/register/packages",
+    "moduleCode": "Register",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Register/ActiveAccount.cshtml",
+    "columns": [
+      "Mã gói giải pháp",
+      "Tên gói",
+      "Mã mạng",
+      "Số chứng từ",
+      "Trạng thái kích hoạt"
+    ]
   },
   {
     "folder": "Mst_Customer",
@@ -88,7 +175,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Customer/AdditionalInformation.cshtml",
     "spaRoute": "/catalog/mst-customers",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/customers"
+    "apiEndpoint": "/api/v1/customers",
+    "moduleCode": "Mst_Customer",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Customer/AdditionalInformation.cshtml",
+    "columns": [
+      "Mã đối tác",
+      "Tên khách hàng / NCC",
+      "Nhóm KH",
+      "Điện thoại",
+      "Mã số thuế",
+      "Địa chỉ",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOutFG",
@@ -98,7 +196,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOutFG/Approve.cshtml",
     "spaRoute": "/catalog/inv-out-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out-fg/search"
+    "apiEndpoint": "/api/v1/inv-out-fg/search",
+    "moduleCode": "InvF_InventoryOutFG",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOutFG/Approve.cshtml",
+    "columns": [
+      "Số phiếu xuất TP",
+      "Kho xuất",
+      "Đại lý",
+      "Biển số xe",
+      "Tài xế",
+      "SL xuất",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -108,7 +217,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/Audit.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/Audit.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -118,7 +238,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/AuthenticationInformation.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/AuthenticationInformation.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -128,7 +260,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/BindData_Ord_OrderSO.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/BindData_Ord_OrderSO.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Report",
@@ -138,7 +282,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindData_Rpt_InvF_InventoryOutDtl.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindData_Rpt_InvF_InventoryOutDtl.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -148,7 +304,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/BindData_Ser_RO.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/BindData_Ser_RO.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "DashboardRpt",
@@ -158,7 +326,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/DashboardRpt/BindData_WG_Rpt_Inv_InventoryBalance.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
+    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance",
+    "moduleCode": "DashboardRpt",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/DashboardRpt/BindData_WG_Rpt_Inv_InventoryBalance.cshtml",
+    "columns": [
+      "Chỉ tiêu kho",
+      "Kho hàng",
+      "Tổng SL tồn",
+      "Giá trị tồn",
+      "Tổng nhập",
+      "Tổng xuất"
+    ]
   },
   {
     "folder": "DashboardRpt",
@@ -168,7 +346,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/DashboardRpt/BindData_WG_Rpt_Summary_In_Pivot.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
+    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance",
+    "moduleCode": "DashboardRpt",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/DashboardRpt/BindData_WG_Rpt_Summary_In_Pivot.cshtml",
+    "columns": [
+      "Chỉ tiêu kho",
+      "Kho hàng",
+      "Tổng SL tồn",
+      "Giá trị tồn",
+      "Tổng nhập",
+      "Tổng xuất"
+    ]
   },
   {
     "folder": "DashboardRpt",
@@ -178,7 +366,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/DashboardRpt/BindData_WG_Rpt_Summary_Out_Pivot.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
+    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance",
+    "moduleCode": "DashboardRpt",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/DashboardRpt/BindData_WG_Rpt_Summary_Out_Pivot.cshtml",
+    "columns": [
+      "Chỉ tiêu kho",
+      "Kho hàng",
+      "Tổng SL tồn",
+      "Giá trị tồn",
+      "Tổng nhập",
+      "Tổng xuất"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -188,7 +386,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/BindDataInFInventoryOut.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/BindDataInFInventoryOut.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Inv_CostPriceHist",
@@ -198,7 +408,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Inv_CostPriceHist/BindDataInv_CostPriceHist.cshtml",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
-    "apiEndpoint": "/api/v1/cost-price-hist"
+    "apiEndpoint": "/api/v1/cost-price-hist",
+    "moduleCode": "Inv_CostPriceHist",
+    "description": "Giá vốn & Điều hành — chuyển đổi 1:1 từ Views/Inv_CostPriceHist/BindDataInv_CostPriceHist.cshtml",
+    "columns": [
+      "Kho áp dụng",
+      "Mã hàng hóa",
+      "Tên hàng",
+      "Ngày hiệu lực",
+      "Đơn giá vốn",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Inv_CostPriceHist",
@@ -208,7 +428,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Inv_CostPriceHist/BindDataInv_CostPriceHist_Calc.cshtml",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
-    "apiEndpoint": "/api/v1/cost-price-hist"
+    "apiEndpoint": "/api/v1/cost-price-hist",
+    "moduleCode": "Inv_CostPriceHist",
+    "description": "Giá vốn & Điều hành — chuyển đổi 1:1 từ Views/Inv_CostPriceHist/BindDataInv_CostPriceHist_Calc.cshtml",
+    "columns": [
+      "Kho áp dụng",
+      "Mã hàng hóa",
+      "Tên hàng",
+      "Ngày hiệu lực",
+      "Đơn giá vốn",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -218,7 +448,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/BindDataInvF_InvAudit.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/BindDataInvF_InvAudit.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -228,7 +469,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/BindDataInvF_InventoryCusReturn.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/BindDataInvF_InventoryCusReturn.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -238,7 +490,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/BindDataInvF_InventoryIn.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/BindDataInvF_InventoryIn.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_MoveOrd",
@@ -248,7 +512,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_MoveOrd/BindDataInvF_MoveOrd.cshtml",
     "spaRoute": "/move-ord",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-move-ord"
+    "apiEndpoint": "/api/v1/inv-move-ord",
+    "moduleCode": "InvF_MoveOrd",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvF_MoveOrd/BindDataInvF_MoveOrd.cshtml",
+    "columns": [
+      "Số lệnh chuyển",
+      "Loại chuyển",
+      "Từ kho",
+      "Đến kho",
+      "Tổng SL",
+      "Giá trị chuyển",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInventoryReturnSup",
@@ -258,7 +533,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInventoryReturnSup/BindDataInvFInventoryReturnSup.cshtml",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-return-sup/search"
+    "apiEndpoint": "/api/v1/inv-return-sup/search",
+    "moduleCode": "InvFInventoryReturnSup",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvFInventoryReturnSup/BindDataInvFInventoryReturnSup.cshtml",
+    "columns": [
+      "Số phiếu trả NCC",
+      "Kho xuất trả",
+      "Nhà cung cấp",
+      "Số phiếu nhập gốc",
+      "Tổng SL",
+      "Giá trị trả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Map_UserInNotifyType",
@@ -268,7 +554,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Map_UserInNotifyType/BindDataMap_UserInNotifyType.cshtml",
     "spaRoute": "/catalog/notify-map",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/notify-map"
+    "apiEndpoint": "/api/v1/master/notify-map",
+    "moduleCode": "Map_UserInNotifyType",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Map_UserInNotifyType/BindDataMap_UserInNotifyType.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_ColumnConfigGroup",
@@ -278,7 +574,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_ColumnConfigGroup/BindDataMst_ColumnConfigGroup.cshtml",
     "spaRoute": "/catalog/column-config-groups",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/column-config-groups"
+    "apiEndpoint": "/api/v1/column-config-groups",
+    "moduleCode": "Mst_ColumnConfigGroup",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_ColumnConfigGroup/BindDataMst_ColumnConfigGroup.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_Customer",
@@ -288,7 +594,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Customer/BindDataMst_Customer.cshtml",
     "spaRoute": "/catalog/mst-customers",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/customers"
+    "apiEndpoint": "/api/v1/customers",
+    "moduleCode": "Mst_Customer",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Customer/BindDataMst_Customer.cshtml",
+    "columns": [
+      "Mã đối tác",
+      "Tên khách hàng / NCC",
+      "Nhóm KH",
+      "Điện thoại",
+      "Mã số thuế",
+      "Địa chỉ",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_Inventory",
@@ -298,7 +615,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Inventory/BindDataMst_Inventory.cshtml",
     "spaRoute": "/catalog/mst-inventories",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-inventories"
+    "apiEndpoint": "/api/v1/mst-inventories",
+    "moduleCode": "Mst_Inventory",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Inventory/BindDataMst_Inventory.cshtml",
+    "columns": [
+      "Mã kho",
+      "Tên kho",
+      "Kho cha",
+      "Cấp kho",
+      "Loại kho",
+      "Địa chỉ",
+      "Thủ kho",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_InventoryLevelType",
@@ -308,7 +637,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_InventoryLevelType/BindDataMst_InventoryLevelType.cshtml",
     "spaRoute": "/catalog/inv-level-types",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/inv-level-types"
+    "apiEndpoint": "/api/v1/inv-level-types",
+    "moduleCode": "Mst_InventoryLevelType",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_InventoryLevelType/BindDataMst_InventoryLevelType.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_InventoryType",
@@ -318,7 +657,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_InventoryType/BindDataMst_InventoryType.cshtml",
     "spaRoute": "/catalog/inv-types",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/inv-types"
+    "apiEndpoint": "/api/v1/inv-types",
+    "moduleCode": "Mst_InventoryType",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_InventoryType/BindDataMst_InventoryType.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_InvInType",
@@ -328,7 +677,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_InvInType/BindDataMst_InvInType.cshtml",
     "spaRoute": "/catalog/inv-in-types",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/inv-in-types"
+    "apiEndpoint": "/api/v1/inv-in-types",
+    "moduleCode": "Mst_InvInType",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_InvInType/BindDataMst_InvInType.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_InvOutType",
@@ -338,7 +697,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_InvOutType/BindDataMst_InvOutType.cshtml",
     "spaRoute": "/catalog/inv-out-types",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/inv-out-types"
+    "apiEndpoint": "/api/v1/inv-out-types",
+    "moduleCode": "Mst_InvOutType",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_InvOutType/BindDataMst_InvOutType.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_Product",
@@ -348,7 +717,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Product/BindDataMst_Product.cshtml",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/products/search"
+    "apiEndpoint": "/api/v1/products/search",
+    "moduleCode": "Mst_Product",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Product/BindDataMst_Product.cshtml",
+    "columns": [
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Nhóm hàng",
+      "Giá nhập",
+      "Giá bán",
+      "Tồn tối thiểu",
+      "Quản lý Lô/Serial"
+    ]
   },
   {
     "folder": "Mst_ProductGroupSub",
@@ -358,7 +739,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_ProductGroupSub/BindDataMst_ProductGroup.cshtml",
     "spaRoute": "/catalog/mst-product-groups",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-product-groups"
+    "apiEndpoint": "/api/v1/mst-product-groups",
+    "moduleCode": "Mst_ProductGroupSub",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_ProductGroupSub/BindDataMst_ProductGroup.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "MstBrand",
@@ -368,7 +759,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/MstBrand/BindDataMstBrand.cshtml",
     "spaRoute": "/catalog/mst-brands",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-brands"
+    "apiEndpoint": "/api/v1/mst-brands",
+    "moduleCode": "MstBrand",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/MstBrand/BindDataMstBrand.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Report",
@@ -378,7 +779,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_Inv_InventoryBalance.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -388,7 +801,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance_Extend.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_Inv_InventoryBalance_Extend.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -398,7 +823,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance_Minimum.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_Inv_InventoryBalance_Minimum.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -408,7 +845,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance_StorageTime.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_Inv_InventoryBalance_StorageTime.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -418,7 +867,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_Inventory_In_Out_Inv.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_Inventory_In_Out_Inv.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -428,7 +889,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_InventoryInDtl.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_InventoryInDtl.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -438,7 +911,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_InvF_WarehouseCard.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_InvF_WarehouseCard.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -448,7 +933,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/BindDataRpt_MapDeliveryOrder_ByInvFIOut.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/BindDataRpt_MapDeliveryOrder_ByInvFIOut.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Register",
@@ -458,7 +955,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Register/BuyPackage.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/register/packages"
+    "apiEndpoint": "/api/v1/register/packages",
+    "moduleCode": "Register",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Register/BuyPackage.cshtml",
+    "columns": [
+      "Mã gói giải pháp",
+      "Tên gói",
+      "Mã mạng",
+      "Số chứng từ",
+      "Trạng thái kích hoạt"
+    ]
   },
   {
     "folder": "Sys_User",
@@ -468,7 +974,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_User/ChangePassword.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/sys-users"
+    "apiEndpoint": "/api/v1/master/sys-users",
+    "moduleCode": "Sys_User",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_User/ChangePassword.cshtml",
+    "columns": [
+      "Mã người dùng",
+      "Họ tên",
+      "Email",
+      "Bộ phận",
+      "Chức vụ",
+      "MST",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInventoryReturnSup",
@@ -478,7 +995,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInventoryReturnSup/Combo.cshtml",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-return-sup/search"
+    "apiEndpoint": "/api/v1/inv-return-sup/search",
+    "moduleCode": "InvFInventoryReturnSup",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvFInventoryReturnSup/Combo.cshtml",
+    "columns": [
+      "Số phiếu trả NCC",
+      "Kho xuất trả",
+      "Nhà cung cấp",
+      "Số phiếu nhập gốc",
+      "Tổng SL",
+      "Giá trị trả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -488,7 +1016,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/ComboAppr.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/ComboAppr.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Home",
@@ -498,7 +1038,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Home/Contact.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/w5/home/about"
+    "apiEndpoint": "/api/v1/w5/home/about",
+    "moduleCode": "Home",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Home/Contact.cshtml",
+    "columns": [
+      "Phân hệ",
+      "Mã mạng",
+      "Gói dịch vụ",
+      "Hạn dùng",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Register",
@@ -508,7 +1057,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Register/CreateNetwork.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/register/packages"
+    "apiEndpoint": "/api/v1/register/packages",
+    "moduleCode": "Register",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Register/CreateNetwork.cshtml",
+    "columns": [
+      "Mã gói giải pháp",
+      "Tên gói",
+      "Mã mạng",
+      "Số chứng từ",
+      "Trạng thái kích hoạt"
+    ]
   },
   {
     "folder": "Register",
@@ -518,7 +1076,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Register/CreateNetworkNoCreateOrg.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/register/packages"
+    "apiEndpoint": "/api/v1/register/packages",
+    "moduleCode": "Register",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Register/CreateNetworkNoCreateOrg.cshtml",
+    "columns": [
+      "Mã gói giải pháp",
+      "Tên gói",
+      "Mã mạng",
+      "Số chứng từ",
+      "Trạng thái kích hoạt"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -528,7 +1095,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/Customer.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/Customer.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -538,7 +1115,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/ExportCross.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/ExportCross.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Account",
@@ -548,7 +1137,15 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Account/Forget.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/account/login"
+    "apiEndpoint": "/api/v1/account/login",
+    "moduleCode": "Account",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Account/Forget.cshtml",
+    "columns": [
+      "Tài khoản",
+      "Họ tên",
+      "Email",
+      "Trạng thái xác thực"
+    ]
   },
   {
     "folder": "Mst_Product",
@@ -558,7 +1155,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Product/GetBOM.cshtml",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/products/search"
+    "apiEndpoint": "/api/v1/products/search",
+    "moduleCode": "Mst_Product",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Product/GetBOM.cshtml",
+    "columns": [
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Nhóm hàng",
+      "Giá nhập",
+      "Giá bán",
+      "Tồn tối thiểu",
+      "Quản lý Lô/Serial"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -568,7 +1177,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/GetCustomerSearch.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/GetCustomerSearch.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "Sys_Access",
@@ -578,7 +1197,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_Access/GetFunction.cshtml",
     "spaRoute": "/catalog/sys-access",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/sys-access"
+    "apiEndpoint": "/api/v1/master/sys-access",
+    "moduleCode": "Sys_Access",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_Access/GetFunction.cshtml",
+    "columns": [
+      "Mã nhóm quyền",
+      "Mã chức năng",
+      "Tên chức năng",
+      "Phạm vi menu",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -588,7 +1216,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/GetInvOutSearch.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/GetInvOutSearch.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -598,7 +1236,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/GetInvOutTypeSearch.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/GetInvOutTypeSearch.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -608,7 +1256,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/GetLstUnitCodeByProduct.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/GetLstUnitCodeByProduct.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -618,7 +1276,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/GetProductSearch.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/GetProductSearch.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -628,7 +1296,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/GetProductSearchOrder.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/GetProductSearchOrder.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Sys_Group",
@@ -638,7 +1318,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_Group/GetSysObject.cshtml",
     "spaRoute": "/catalog/sys-groups",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/sys-groups"
+    "apiEndpoint": "/api/v1/sys-groups",
+    "moduleCode": "Sys_Group",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_Group/GetSysObject.cshtml",
+    "columns": [
+      "Mã nhóm",
+      "Tên nhóm",
+      "MST",
+      "Số thành viên",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Sys_Group",
@@ -648,7 +1337,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_Group/GetSysUser.cshtml",
     "spaRoute": "/catalog/sys-groups",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/sys-groups"
+    "apiEndpoint": "/api/v1/sys-groups",
+    "moduleCode": "Sys_Group",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_Group/GetSysUser.cshtml",
+    "columns": [
+      "Mã nhóm",
+      "Tên nhóm",
+      "MST",
+      "Số thành viên",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -658,7 +1356,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/GetTonKhoNoKK.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/GetTonKhoNoKK.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_UserMapInventory",
@@ -668,7 +1377,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_UserMapInventory/GetUserMapInventory.cshtml",
     "spaRoute": "/catalog/mst-user-map-inventory",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/user-map-inventories"
+    "apiEndpoint": "/api/v1/master/user-map-inventories",
+    "moduleCode": "Mst_UserMapInventory",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_UserMapInventory/GetUserMapInventory.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryInFG",
@@ -678,7 +1397,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryInFG/ImportExcel.cshtml",
     "spaRoute": "/catalog/inv-in-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in-fg/search"
+    "apiEndpoint": "/api/v1/inv-in-fg/search",
+    "moduleCode": "InvF_InventoryInFG",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryInFG/ImportExcel.cshtml",
+    "columns": [
+      "Số phiếu nhập TP",
+      "Kho nhập",
+      "Hình thức nhập",
+      "Mã thành phẩm",
+      "SL nhập",
+      "Serial",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -688,7 +1418,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -698,7 +1439,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/Info_InvF_InventoryIn.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/Info_InvF_InventoryIn.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Inv_CostPriceHist",
@@ -708,7 +1461,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Inv_CostPriceHist/Inv_CostPriceHist_Calc.cshtml",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
-    "apiEndpoint": "/api/v1/cost-price-hist"
+    "apiEndpoint": "/api/v1/cost-price-hist",
+    "moduleCode": "Inv_CostPriceHist",
+    "description": "Giá vốn & Điều hành — chuyển đổi 1:1 từ Views/Inv_CostPriceHist/Inv_CostPriceHist_Calc.cshtml",
+    "columns": [
+      "Kho áp dụng",
+      "Mã hàng hóa",
+      "Tên hàng",
+      "Ngày hiệu lực",
+      "Đơn giá vốn",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Home",
@@ -718,7 +1481,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Home/License.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/w5/home/about"
+    "apiEndpoint": "/api/v1/w5/home/about",
+    "moduleCode": "Home",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Home/License.cshtml",
+    "columns": [
+      "Phân hệ",
+      "Mã mạng",
+      "Gói dịch vụ",
+      "Hạn dùng",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -728,7 +1500,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/Lo.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/Lo.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -738,7 +1521,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/Load_Table_InvF_InventoryCusReturnDtl.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/Load_Table_InvF_InventoryCusReturnDtl.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -748,7 +1542,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/Load_Table_InvF_InventoryInDtl.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/Load_Table_InvF_InventoryInDtl.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -758,7 +1564,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/Load_Table_InvF_InventoryInQR.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/Load_Table_InvF_InventoryInQR.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -768,7 +1586,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtl.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtl.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -778,7 +1608,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInventoryReturnSup",
@@ -788,7 +1630,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInventoryReturnSup/Load_Table_InvF_InventoryReturnSup.cshtml",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-return-sup/search"
+    "apiEndpoint": "/api/v1/inv-return-sup/search",
+    "moduleCode": "InvFInventoryReturnSup",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvFInventoryReturnSup/Load_Table_InvF_InventoryReturnSup.cshtml",
+    "columns": [
+      "Số phiếu trả NCC",
+      "Kho xuất trả",
+      "Nhà cung cấp",
+      "Số phiếu nhập gốc",
+      "Tổng SL",
+      "Giá trị trả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_Product",
@@ -798,7 +1651,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Product/LoadData.cshtml",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/products/search"
+    "apiEndpoint": "/api/v1/products/search",
+    "moduleCode": "Mst_Product",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Product/LoadData.cshtml",
+    "columns": [
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Nhóm hàng",
+      "Giá nhập",
+      "Giá bán",
+      "Tồn tối thiểu",
+      "Quản lý Lô/Serial"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -808,7 +1673,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/LoadLot.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/LoadLot.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -818,7 +1694,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_Area.cshtml",
     "spaRoute": "/catalog/mst-areas",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/areas"
+    "apiEndpoint": "/api/v1/master/areas",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_Area.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Sys_User",
@@ -828,7 +1714,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_User/LoadMst_Customer.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/sys-users"
+    "apiEndpoint": "/api/v1/master/sys-users",
+    "moduleCode": "Sys_User",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_User/LoadMst_Customer.cshtml",
+    "columns": [
+      "Mã người dùng",
+      "Họ tên",
+      "Email",
+      "Bộ phận",
+      "Chức vụ",
+      "MST",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -838,7 +1735,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_CustomerGroup.cshtml",
     "spaRoute": "/catalog/mst-customer-groups",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-customer-groups"
+    "apiEndpoint": "/api/v1/mst-customer-groups",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_CustomerGroup.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -848,7 +1755,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_CustomerSource.cshtml",
     "spaRoute": "/catalog/mst-customer-sources",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-customer-sources"
+    "apiEndpoint": "/api/v1/mst-customer-sources",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_CustomerSource.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -858,7 +1775,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_District.cshtml",
     "spaRoute": "/catalog/mst-districts",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/districts"
+    "apiEndpoint": "/api/v1/master/districts",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_District.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "AdminBase",
@@ -868,7 +1795,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/AdminBase/LoadMst_DistrictInSolution.cshtml",
     "spaRoute": "/catalog/mst-districts",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/districts"
+    "apiEndpoint": "/api/v1/master/districts",
+    "moduleCode": "AdminBase",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/AdminBase/LoadMst_DistrictInSolution.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -878,7 +1815,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_GovIDType.cshtml",
     "spaRoute": "/catalog/mst-gov-id-types",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/gov-id-types"
+    "apiEndpoint": "/api/v1/master/gov-id-types",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_GovIDType.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -888,7 +1835,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_GovTaxID.cshtml",
     "spaRoute": "/catalog/mst-gov-tax-id",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/gov-tax-ids"
+    "apiEndpoint": "/api/v1/master/gov-tax-ids",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_GovTaxID.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "AdminBase",
@@ -898,7 +1855,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/AdminBase/LoadMst_GovTaxIDInSolution.cshtml",
     "spaRoute": "/catalog/mst-gov-tax-id",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/gov-tax-ids"
+    "apiEndpoint": "/api/v1/master/gov-tax-ids",
+    "moduleCode": "AdminBase",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/AdminBase/LoadMst_GovTaxIDInSolution.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -908,7 +1875,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_NNT.cshtml",
     "spaRoute": "/catalog/mst-nnt",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/nnts"
+    "apiEndpoint": "/api/v1/master/nnts",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_NNT.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -918,7 +1895,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_PhuTung_SerPack.cshtml",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/load-data/phu-tung-ser-pack"
+    "apiEndpoint": "/api/v1/load-data/phu-tung-ser-pack",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_PhuTung_SerPack.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -928,7 +1915,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_Province.cshtml",
     "spaRoute": "/catalog/mst-provinces",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/provinces"
+    "apiEndpoint": "/api/v1/master/provinces",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_Province.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "LoadData",
@@ -938,7 +1935,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/LoadData/LoadMst_Ward.cshtml",
     "spaRoute": "/catalog/mst-wards",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/master/wards"
+    "apiEndpoint": "/api/v1/master/wards",
+    "moduleCode": "LoadData",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/LoadData/LoadMst_Ward.cshtml",
+    "columns": [
+      "Mã danh mục",
+      "Tên danh mục",
+      "Mã cha",
+      "Cấp bậc",
+      "Mô tả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -948,7 +1955,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/LoadProduct.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/LoadProduct.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -958,7 +1976,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/LoadQRCode.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/LoadQRCode.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -968,7 +1998,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/LoadSerial.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/LoadSerial.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Account",
@@ -978,7 +2019,15 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Account/Login.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/account/login"
+    "apiEndpoint": "/api/v1/account/login",
+    "moduleCode": "Account",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Account/Login.cshtml",
+    "columns": [
+      "Tài khoản",
+      "Họ tên",
+      "Email",
+      "Trạng thái xác thực"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -988,7 +2037,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/LoKiemKe.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/LoKiemKe.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -998,7 +2058,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/LoNoKK.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/LoNoKK.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1008,7 +2079,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/Lst_Product.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/Lst_Product.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -1018,7 +2101,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/lstHangHoaXacThuc.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/lstHangHoaXacThuc.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1028,7 +2123,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/lstInvF_InventoryOutDtl.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/lstInvF_InventoryOutDtl.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1038,7 +2145,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/lstInvF_InventoryOutDtlExportCross.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/lstInvF_InventoryOutDtlExportCross.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -1048,7 +2167,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/LstProduct.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/LstProduct.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -1058,7 +2188,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/LstProductDaKiem.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/LstProductDaKiem.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_Customer",
@@ -1068,7 +2209,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Customer/MainInformation.cshtml",
     "spaRoute": "/catalog/mst-customers",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/customers"
+    "apiEndpoint": "/api/v1/customers",
+    "moduleCode": "Mst_Customer",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Customer/MainInformation.cshtml",
+    "columns": [
+      "Mã đối tác",
+      "Tên khách hàng / NCC",
+      "Nhóm KH",
+      "Điện thoại",
+      "Mã số thuế",
+      "Địa chỉ",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1078,7 +2230,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/Modal.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/Modal.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "MstBrand",
@@ -1088,7 +2252,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/MstBrand/ModalCreate.cshtml",
     "spaRoute": "/catalog/mst-brands",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-brands"
+    "apiEndpoint": "/api/v1/mst-brands",
+    "moduleCode": "MstBrand",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/MstBrand/ModalCreate.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Inv_CostPriceHist",
@@ -1098,7 +2272,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Inv_CostPriceHist/Modals.cshtml",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
-    "apiEndpoint": "/api/v1/cost-price-hist"
+    "apiEndpoint": "/api/v1/cost-price-hist",
+    "moduleCode": "Inv_CostPriceHist",
+    "description": "Giá vốn & Điều hành — chuyển đổi 1:1 từ Views/Inv_CostPriceHist/Modals.cshtml",
+    "columns": [
+      "Kho áp dụng",
+      "Mã hàng hóa",
+      "Tên hàng",
+      "Ngày hiệu lực",
+      "Đơn giá vốn",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "MstBrand",
@@ -1108,7 +2292,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/MstBrand/ModalUpdate.cshtml",
     "spaRoute": "/catalog/mst-brands",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-brands"
+    "apiEndpoint": "/api/v1/mst-brands",
+    "moduleCode": "MstBrand",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/MstBrand/ModalUpdate.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1118,7 +2312,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/Model.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/Model.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_CustomerGroup",
@@ -1128,7 +2333,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_CustomerGroup/Mst_CustomerGroup_Info.cshtml",
     "spaRoute": "/catalog/mst-customer-groups",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-customer-groups"
+    "apiEndpoint": "/api/v1/mst-customer-groups",
+    "moduleCode": "Mst_CustomerGroup",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_CustomerGroup/Mst_CustomerGroup_Info.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_CustomerSource",
@@ -1138,7 +2353,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_CustomerSource/Mst_CustomerSource_Info.cshtml",
     "spaRoute": "/catalog/mst-customer-sources",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-customer-sources"
+    "apiEndpoint": "/api/v1/mst-customer-sources",
+    "moduleCode": "Mst_CustomerSource",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_CustomerSource/Mst_CustomerSource_Info.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_Unit",
@@ -1148,7 +2373,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Unit/Mst_Unit_Info.cshtml",
     "spaRoute": "/catalog/mst-units",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/mst-units"
+    "apiEndpoint": "/api/v1/mst-units",
+    "moduleCode": "Mst_Unit",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Unit/Mst_Unit_Info.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -1158,7 +2393,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/ProductGetSolution.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/ProductGetSolution.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1168,7 +2413,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/ProductInformation.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/ProductInformation.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Mst_Product",
@@ -1178,7 +2434,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Product/ProductInformation_Update.cshtml",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/products/search"
+    "apiEndpoint": "/api/v1/products/search",
+    "moduleCode": "Mst_Product",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Product/ProductInformation_Update.cshtml",
+    "columns": [
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Nhóm hàng",
+      "Giá nhập",
+      "Giá bán",
+      "Tồn tối thiểu",
+      "Quản lý Lô/Serial"
+    ]
   },
   {
     "folder": "Mst_Product",
@@ -1188,7 +2456,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Product/ProductIngredient.cshtml",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/products/search"
+    "apiEndpoint": "/api/v1/products/search",
+    "moduleCode": "Mst_Product",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Product/ProductIngredient.cshtml",
+    "columns": [
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Nhóm hàng",
+      "Giá nhập",
+      "Giá bán",
+      "Tồn tối thiểu",
+      "Quản lý Lô/Serial"
+    ]
   },
   {
     "folder": "Mst_Product",
@@ -1198,7 +2478,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Mst_Product/ProductOtherInformation.cshtml",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
-    "apiEndpoint": "/api/v1/products/search"
+    "apiEndpoint": "/api/v1/products/search",
+    "moduleCode": "Mst_Product",
+    "description": "Danh mục Master — chuyển đổi 1:1 từ Views/Mst_Product/ProductOtherInformation.cshtml",
+    "columns": [
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Nhóm hàng",
+      "Giá nhập",
+      "Giá bán",
+      "Tồn tối thiểu",
+      "Quản lý Lô/Serial"
+    ]
   },
   {
     "folder": "Inv_InventorySecret",
@@ -1208,7 +2500,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Inv_InventorySecret/RecordCount.cshtml",
     "spaRoute": "/catalog/inventory-secrets",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/inventory-secrets"
+    "apiEndpoint": "/api/v1/master/inventory-secrets",
+    "moduleCode": "Inv_InventorySecret",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Inv_InventorySecret/RecordCount.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Account",
@@ -1218,7 +2520,15 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Account/Reset.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/account/login"
+    "apiEndpoint": "/api/v1/account/login",
+    "moduleCode": "Account",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Account/Reset.cshtml",
+    "columns": [
+      "Tài khoản",
+      "Họ tên",
+      "Email",
+      "Trạng thái xác thực"
+    ]
   },
   {
     "folder": "Report",
@@ -1228,7 +2538,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Inv_InventoryBalance.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1238,7 +2560,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_ByInvCodeLeaf.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Inv_InventoryBalance_ByInvCodeLeaf.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1248,7 +2582,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_ByStorageMonth.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Inv_InventoryBalance_ByStorageMonth.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1258,7 +2604,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_Extend.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Inv_InventoryBalance_Extend.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1268,7 +2626,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_Minimum.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Inv_InventoryBalance_Minimum.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1278,7 +2648,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_StorageTime.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Inv_InventoryBalance_StorageTime.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1288,7 +2670,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_InvBalLot_MaxExpiredDateByInv.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_InvBalLot_MaxExpiredDateByInv.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1298,7 +2692,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Inventory_In_Out_Inv.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Inventory_In_Out_Inv.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1308,7 +2714,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_InventoryInDtl.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_InventoryInDtl.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1318,7 +2736,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_InvF_InventoryOutDtl.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_InvF_InventoryOutDtl.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1328,7 +2758,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_MapDeliveryOrder_ByInvFIOut.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_MapDeliveryOrder_ByInvFIOut.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1338,7 +2780,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Summary_In_Out.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Summary_In_Out.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1348,7 +2802,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Summary_In_Out_Sup_Pivot.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Summary_In_Out_Sup_Pivot.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1358,7 +2824,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Summary_In_Pivot.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Summary_In_Pivot.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1368,7 +2846,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Summary_InAndReturnSup.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Summary_InAndReturnSup.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1378,7 +2868,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Summary_Out_Pivot.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Summary_Out_Pivot.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Report",
@@ -1388,7 +2890,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/Rpt_Summary_QtyInvByPeriod.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/inv-balance"
+    "apiEndpoint": "/api/v1/reports/inv-balance",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/Rpt_Summary_QtyInvByPeriod.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "Reports",
@@ -1398,7 +2912,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Reports/RptInv_BalanceSerial.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/balance-serial"
+    "apiEndpoint": "/api/v1/reports/balance-serial",
+    "moduleCode": "Reports",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Reports/RptInv_BalanceSerial.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng",
+      "Tên hàng",
+      "Số lô",
+      "Hạn sử dụng",
+      "Tồn hiện tại",
+      "Giá trị tồn"
+    ]
   },
   {
     "folder": "Reports",
@@ -1408,7 +2933,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Reports/RptInv_InventoryBalanceMonth.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/balance-serial"
+    "apiEndpoint": "/api/v1/reports/balance-serial",
+    "moduleCode": "Reports",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Reports/RptInv_InventoryBalanceMonth.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng",
+      "Tên hàng",
+      "Số lô",
+      "Hạn sử dụng",
+      "Tồn hiện tại",
+      "Giá trị tồn"
+    ]
   },
   {
     "folder": "Reports",
@@ -1418,7 +2954,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Reports/RptInvF_InventoryInFGSum.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/balance-serial"
+    "apiEndpoint": "/api/v1/reports/balance-serial",
+    "moduleCode": "Reports",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Reports/RptInvF_InventoryInFGSum.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng",
+      "Tên hàng",
+      "Số lô",
+      "Hạn sử dụng",
+      "Tồn hiện tại",
+      "Giá trị tồn"
+    ]
   },
   {
     "folder": "Reports",
@@ -1428,7 +2975,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Reports/RptInvF_InventoryOutFGSum.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/balance-serial"
+    "apiEndpoint": "/api/v1/reports/balance-serial",
+    "moduleCode": "Reports",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Reports/RptInvF_InventoryOutFGSum.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng",
+      "Tên hàng",
+      "Số lô",
+      "Hạn sử dụng",
+      "Tồn hiện tại",
+      "Giá trị tồn"
+    ]
   },
   {
     "folder": "Report",
@@ -1438,7 +2996,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Report/RptSv_Rpt_InvoiceSummary_01.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/reports/invoice-summary-01"
+    "apiEndpoint": "/api/v1/reports/invoice-summary-01",
+    "moduleCode": "Report",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/Report/RptSv_Rpt_InvoiceSummary_01.cshtml",
+    "columns": [
+      "Mã kho",
+      "Mã hàng hóa",
+      "Tên hàng hóa",
+      "ĐVT",
+      "Tồn đầu",
+      "SL Nhập",
+      "SL Xuất",
+      "Tồn cuối"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -1448,7 +3018,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/Scripts.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/Scripts.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1458,7 +3040,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchCustomer.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/SearchCustomer.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1468,7 +3061,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchInventoryIn.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/SearchInventoryIn.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1478,7 +3082,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchInvInType.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/SearchInvInType.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -1488,7 +3103,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/SearchProduct.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/SearchProduct.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInventoryReturnSup",
@@ -1498,7 +3124,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInventoryReturnSup/SearchProductInInvIn.cshtml",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-return-sup/search"
+    "apiEndpoint": "/api/v1/inv-return-sup/search",
+    "moduleCode": "InvFInventoryReturnSup",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvFInventoryReturnSup/SearchProductInInvIn.cshtml",
+    "columns": [
+      "Số phiếu trả NCC",
+      "Kho xuất trả",
+      "Nhà cung cấp",
+      "Số phiếu nhập gốc",
+      "Tổng SL",
+      "Giá trị trả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1508,7 +3145,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchProductInOrder.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/SearchProductInOrder.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -1518,7 +3166,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/Serial.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/Serial.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -1528,7 +3187,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/SerialKiemKe.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/SerialKiemKe.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Notification",
@@ -1538,7 +3208,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Notification/Setting.cshtml",
     "spaRoute": "/catalog/notify-map",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/w7/notification/setting"
+    "apiEndpoint": "/api/v1/w7/notification/setting",
+    "moduleCode": "Notification",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Notification/Setting.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Sys_Access",
@@ -1548,7 +3228,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_Access/ShowDetailData.cshtml",
     "spaRoute": "/catalog/sys-access",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/sys-access"
+    "apiEndpoint": "/api/v1/master/sys-access",
+    "moduleCode": "Sys_Access",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_Access/ShowDetailData.cshtml",
+    "columns": [
+      "Mã nhóm quyền",
+      "Mã chức năng",
+      "Tên chức năng",
+      "Phạm vi menu",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1558,7 +3247,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/showInvCodeInActual.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/showInvCodeInActual.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -1568,7 +3268,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/showInvCodeInActual_Old.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/showInvCodeInActual_Old.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1578,7 +3290,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/showInvCodeInActualCombo.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/showInvCodeInActualCombo.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInventoryReturnSup",
@@ -1588,7 +3311,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInventoryReturnSup/showOptionProductInInvIn.cshtml",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-return-sup/search"
+    "apiEndpoint": "/api/v1/inv-return-sup/search",
+    "moduleCode": "InvFInventoryReturnSup",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvFInventoryReturnSup/showOptionProductInInvIn.cshtml",
+    "columns": [
+      "Số phiếu trả NCC",
+      "Kho xuất trả",
+      "Nhà cung cấp",
+      "Số phiếu nhập gốc",
+      "Tổng SL",
+      "Giá trị trả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1598,7 +3332,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/showOptionProductInOrder.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/showOptionProductInOrder.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Sys_User",
@@ -1608,7 +3353,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_User/ShowPopupChangePassword.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/sys-users"
+    "apiEndpoint": "/api/v1/master/sys-users",
+    "moduleCode": "Sys_User",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_User/ShowPopupChangePassword.cshtml",
+    "columns": [
+      "Mã người dùng",
+      "Họ tên",
+      "Email",
+      "Bộ phận",
+      "Chức vụ",
+      "MST",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Sys_User",
@@ -1618,7 +3374,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_User/ShowPopupChangePasswordCheckOld.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/sys-users"
+    "apiEndpoint": "/api/v1/master/sys-users",
+    "moduleCode": "Sys_User",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_User/ShowPopupChangePasswordCheckOld.cshtml",
+    "columns": [
+      "Mã người dùng",
+      "Họ tên",
+      "Email",
+      "Bộ phận",
+      "Chức vụ",
+      "MST",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryCusReturn",
@@ -1628,7 +3395,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryCusReturn/ShowPopupCustomer.cshtml",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-cus-return/search"
+    "apiEndpoint": "/api/v1/inv-cus-return/search",
+    "moduleCode": "InvF_InventoryCusReturn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryCusReturn/ShowPopupCustomer.cshtml",
+    "columns": [
+      "Số phiếu KH trả",
+      "Kho nhập lại",
+      "Loại nhập",
+      "Khách hàng",
+      "Số hóa đơn gốc",
+      "Tổng SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Register",
@@ -1638,7 +3416,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Register/ShowPopupGenNetwork.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/register/packages"
+    "apiEndpoint": "/api/v1/register/packages",
+    "moduleCode": "Register",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Register/ShowPopupGenNetwork.cshtml",
+    "columns": [
+      "Mã gói giải pháp",
+      "Tên gói",
+      "Mã mạng",
+      "Số chứng từ",
+      "Trạng thái kích hoạt"
+    ]
   },
   {
     "folder": "InvF_InventoryIn",
@@ -1648,7 +3435,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryIn/ShowPopupInvF_InventoryIn_UpdBusinessGroupCode.cshtml",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in/search"
+    "apiEndpoint": "/api/v1/inv-in/search",
+    "moduleCode": "InvF_InventoryIn",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryIn/ShowPopupInvF_InventoryIn_UpdBusinessGroupCode.cshtml",
+    "columns": [
+      "Số phiếu nhập",
+      "Loại nhập",
+      "Kho nhập",
+      "Nhà cung cấp",
+      "Số hóa đơn",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1658,7 +3457,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_MoveOrd",
@@ -1668,7 +3479,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_MoveOrd/ShowPopupInvInOut.cshtml",
     "spaRoute": "/move-ord",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-move-ord"
+    "apiEndpoint": "/api/v1/inv-move-ord",
+    "moduleCode": "InvF_MoveOrd",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvF_MoveOrd/ShowPopupInvInOut.cshtml",
+    "columns": [
+      "Số lệnh chuyển",
+      "Loại chuyển",
+      "Từ kho",
+      "Đến kho",
+      "Tổng SL",
+      "Giá trị chuyển",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "License",
@@ -1678,7 +3500,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/License/ShowPopupLicense.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/license/org-licenses"
+    "apiEndpoint": "/api/v1/license/org-licenses",
+    "moduleCode": "License",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/License/ShowPopupLicense.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_MoveOrd",
@@ -1688,7 +3520,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_MoveOrd/ShowPopupLo.cshtml",
     "spaRoute": "/move-ord",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-move-ord"
+    "apiEndpoint": "/api/v1/inv-move-ord",
+    "moduleCode": "InvF_MoveOrd",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvF_MoveOrd/ShowPopupLo.cshtml",
+    "columns": [
+      "Số lệnh chuyển",
+      "Loại chuyển",
+      "Từ kho",
+      "Đến kho",
+      "Tổng SL",
+      "Giá trị chuyển",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1698,7 +3541,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/ShowPopupProFile.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/ShowPopupProFile.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryInFG",
@@ -1708,7 +3563,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryInFG/ShowPopupSerial.cshtml",
     "spaRoute": "/catalog/inv-in-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in-fg/search"
+    "apiEndpoint": "/api/v1/inv-in-fg/search",
+    "moduleCode": "InvF_InventoryInFG",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryInFG/ShowPopupSerial.cshtml",
+    "columns": [
+      "Số phiếu nhập TP",
+      "Kho nhập",
+      "Hình thức nhập",
+      "Mã thành phẩm",
+      "SL nhập",
+      "Serial",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -1718,7 +3584,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/ShowTonKho.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/ShowTonKho.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "ModalCommon",
@@ -1728,7 +3605,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/ModalCommon/ShowTonKhoPhanBo.cshtml",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
-    "apiEndpoint": "/api/v1/w5/modal/products"
+    "apiEndpoint": "/api/v1/w5/modal/products",
+    "moduleCode": "ModalCommon",
+    "description": "Modal & Thư viện Media — chuyển đổi 1:1 từ Views/ModalCommon/ShowTonKhoPhanBo.cshtml",
+    "columns": [
+      "Mã đối tượng",
+      "Tên hiển thị",
+      "Kho / Đơn vị",
+      "Số lượng khả dụng",
+      "Đơn giá",
+      "Chọn"
+    ]
   },
   {
     "folder": "Sys_User",
@@ -1738,7 +3625,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Sys_User/StopService.cshtml",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
-    "apiEndpoint": "/api/v1/master/sys-users"
+    "apiEndpoint": "/api/v1/master/sys-users",
+    "moduleCode": "Sys_User",
+    "description": "Quản trị & Phân quyền — chuyển đổi 1:1 từ Views/Sys_User/StopService.cshtml",
+    "columns": [
+      "Mã người dùng",
+      "Họ tên",
+      "Email",
+      "Bộ phận",
+      "Chức vụ",
+      "MST",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1748,7 +3646,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/TabXacThuc.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/TabXacThuc.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInvAudit",
@@ -1758,7 +3668,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInvAudit/Template.cshtml",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
-    "apiEndpoint": "/api/v1/inv-audit/search"
+    "apiEndpoint": "/api/v1/inv-audit/search",
+    "moduleCode": "InvFInvAudit",
+    "description": "Kiểm kê & Điều chuyển — chuyển đổi 1:1 từ Views/InvFInvAudit/Template.cshtml",
+    "columns": [
+      "Số phiếu kiểm kê",
+      "Kho kiểm kê",
+      "Chu kỳ kiểm",
+      "Tồn sổ sách",
+      "Thực kiểm",
+      "Chênh lệch SL",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvFInventoryReturnSup",
@@ -1768,7 +3689,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvFInventoryReturnSup/Template_Scripts.cshtml",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-return-sup/search"
+    "apiEndpoint": "/api/v1/inv-return-sup/search",
+    "moduleCode": "InvFInventoryReturnSup",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvFInventoryReturnSup/Template_Scripts.cshtml",
+    "columns": [
+      "Số phiếu trả NCC",
+      "Kho xuất trả",
+      "Nhà cung cấp",
+      "Số phiếu nhập gốc",
+      "Tổng SL",
+      "Giá trị trả",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1778,7 +3710,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/Template_ScriptsExportCross.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/Template_ScriptsExportCross.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryOut",
@@ -1788,7 +3732,19 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryOut/TemplateExportCross.cshtml",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-out/search"
+    "apiEndpoint": "/api/v1/inv-out/search",
+    "moduleCode": "InvF_InventoryOut",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryOut/TemplateExportCross.cshtml",
+    "columns": [
+      "Số phiếu xuất",
+      "Loại xuất",
+      "Kho xuất",
+      "Khách hàng",
+      "Tham chiếu SO/RO",
+      "Tổng SL",
+      "Tổng tiền sau VAT",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "InvF_InventoryInFG",
@@ -1798,7 +3754,18 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/InvF_InventoryInFG/Update.cshtml",
     "spaRoute": "/catalog/inv-in-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
-    "apiEndpoint": "/api/v1/inv-in-fg/search"
+    "apiEndpoint": "/api/v1/inv-in-fg/search",
+    "moduleCode": "InvF_InventoryInFG",
+    "description": "Nghiệp vụ Nhập/Xuất — chuyển đổi 1:1 từ Views/InvF_InventoryInFG/Update.cshtml",
+    "columns": [
+      "Số phiếu nhập TP",
+      "Kho nhập",
+      "Hình thức nhập",
+      "Mã thành phẩm",
+      "SL nhập",
+      "Serial",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "Register",
@@ -1808,7 +3775,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/Register/VnPayReturn.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/register/packages"
+    "apiEndpoint": "/api/v1/register/packages",
+    "moduleCode": "Register",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/Register/VnPayReturn.cshtml",
+    "columns": [
+      "Mã gói giải pháp",
+      "Tên gói",
+      "Mã mạng",
+      "Số chứng từ",
+      "Trạng thái kích hoạt"
+    ]
   },
   {
     "folder": "License",
@@ -1818,7 +3794,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/License/VnPayReturnLiceseAdd.cshtml",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
-    "apiEndpoint": "/api/v1/license/org-licenses"
+    "apiEndpoint": "/api/v1/license/org-licenses",
+    "moduleCode": "License",
+    "description": "Đăng ký & Bản quyền — chuyển đổi 1:1 từ Views/License/VnPayReturnLiceseAdd.cshtml",
+    "columns": [
+      "Mã bản ghi",
+      "Tên / Diễn giải",
+      "Kho / Đơn vị",
+      "Phân loại",
+      "Người cập nhật",
+      "Trạng thái"
+    ]
   },
   {
     "folder": "DashboardRpt",
@@ -1828,7 +3814,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/DashboardRpt/WG_Rpt_Inv_InventoryBalance.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
+    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance",
+    "moduleCode": "DashboardRpt",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/DashboardRpt/WG_Rpt_Inv_InventoryBalance.cshtml",
+    "columns": [
+      "Chỉ tiêu kho",
+      "Kho hàng",
+      "Tổng SL tồn",
+      "Giá trị tồn",
+      "Tổng nhập",
+      "Tổng xuất"
+    ]
   },
   {
     "folder": "DashboardRpt",
@@ -1838,7 +3834,17 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/DashboardRpt/WG_Rpt_Summary_In_Pivot.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
+    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance",
+    "moduleCode": "DashboardRpt",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/DashboardRpt/WG_Rpt_Summary_In_Pivot.cshtml",
+    "columns": [
+      "Chỉ tiêu kho",
+      "Kho hàng",
+      "Tổng SL tồn",
+      "Giá trị tồn",
+      "Tổng nhập",
+      "Tổng xuất"
+    ]
   },
   {
     "folder": "DashboardRpt",
@@ -1848,6 +3854,16 @@ export const SCREENS_CATALOG_185 = [
     "legacyPath": "Views/DashboardRpt/WG_Rpt_Summary_Out_Pivot.cshtml",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
-    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
+    "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance",
+    "moduleCode": "DashboardRpt",
+    "description": "Báo cáo Quản trị — chuyển đổi 1:1 từ Views/DashboardRpt/WG_Rpt_Summary_Out_Pivot.cshtml",
+    "columns": [
+      "Chỉ tiêu kho",
+      "Kho hàng",
+      "Tổng SL tồn",
+      "Giá trị tồn",
+      "Tổng nhập",
+      "Tổng xuất"
+    ]
   }
-];
+]

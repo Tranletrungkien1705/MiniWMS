@@ -255,6 +255,15 @@ export default function GenericModulePage() {
               catch (e) { flash(false, e.message) }
             }}>Đồng bộ danh mục</button>
           )}
+          {mod.id === 'invoice-temp-groups' && (
+            <button type="button" className="btn gray sm" onClick={async () => {
+              try {
+                const r = await api.syncInvoiceTempGroups()
+                flash(true, `Đã đồng bộ ${r.syncedGroups} nhóm mẫu hóa đơn (${r.totalLinkedDocs} chứng từ kho)!`)
+                load(page, filters)
+              } catch (e) { flash(false, e.message) }
+            }}>Đồng bộ Xuất kho (Sync Inventory)</button>
+          )}
           {mod.canCalcCost && (
             <button type="button" className="btn ghost sm" onClick={() => setShowCostCalc(true)}>
               Tính giá vốn bình quân

@@ -64,6 +64,10 @@ public static class MasterCatalogEndpoints
                 ["sys-access"] = await db.SysAccesses.CountAsync(),
                 ["notify-map"] = await db.MapUserInNotifyTypes.CountAsync(),
                 ["inventory-secrets"] = await db.InvInventorySecrets.CountAsync(),
+                ["inv-temp-print"] = await db.InvFTempPrints.CountAsync(),
+                ["mst-dealers"] = await db.MstDealers.CountAsync(),
+                ["sys-modules"] = await db.SysModules.CountAsync(),
+                ["invoice-temp-groups"] = await db.InvoiceTempGroups.CountAsync(),
             };
             return Results.Ok(new { totalTables = counts.Count, counts });
         });

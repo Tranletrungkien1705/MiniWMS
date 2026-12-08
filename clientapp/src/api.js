@@ -324,6 +324,49 @@ export const api = {
     biAgingTurnover: (f) => apiFetch('/wms-pro/bi/aging-turnover' + qs(f)),
   },
 
+  // InvF_TempPrint & Closing Server APIs
+  tempPrint: {
+    types: () => apiFetch('/inv-temp-print/types'),
+    list: (f) => apiFetch('/inv-temp-print' + qs(f)).then(extractList),
+    get: (id) => apiFetch(`/inv-temp-print/${id}`),
+    create: (b) => apiFetch('/inv-temp-print', { method: 'POST', body: b }),
+    update: (id, b) => apiFetch(`/inv-temp-print/${id}`, { method: 'PUT', body: b }),
+    remove: (id) => apiFetch(`/inv-temp-print/${id}`, { method: 'DELETE' }),
+    preview: (id, b) => apiFetch(`/inv-temp-print/${id}/preview`, { method: 'POST', body: b || {} }),
+    downloadPdf: (id, docId) => downloadExportFile(`/api/v1/inv-temp-print/${id}/pdf${qs({ docId })}`, `MiniWMS-MauIn-${id}.pdf`),
+  },
+  masterServer: {
+    health: () => apiFetch('/master-server/health'),
+    nextSeq: (seqType, prefix) => apiFetch('/master-server/seq/next', { method: 'POST', body: { seqType, prefix } }),
+    networks: (q) => apiFetch('/master-server/networks' + qs({ q })),
+    nnt: (mst) => apiFetch(`/master-server/nnt/${encodeURIComponent(mst)}`),
+  },
+  reportServer: {
+    invAudit: (f) => apiFetch('/report-server/inv-audit' + qs(f)),
+    invOut: (f) => apiFetch('/report-server/inv-out' + qs(f)),
+    invoices: (f) => apiFetch('/report-server/invoices' + qs(f)),
+    nnt: (q) => apiFetch('/report-server/nnt' + qs({ q })),
+    downloadPdf: async (reportType, warehouseId) => {
+      const res = await fetch('/api/v1/report-server/render-pdf', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reportType, warehouseId: warehouseId || null })
+      })
+      if (!res.ok) throw new Error(`Lỗi tải PDF ReportServer HTTP ${res.status}`)
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `MiniWMS-ReportServer-${reportType}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+  },
+  syncInvoiceTempGroups: () => apiFetch('/invoice-temp-groups/sync-inventory', { method: 'POST' }),
+
   // Generic & Reports
   list: (path, f) => apiFetch(path + qs(f)).then(extractList),
   get: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`),
