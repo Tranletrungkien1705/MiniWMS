@@ -219,14 +219,30 @@ function Shell() {
     return [
       {
         key: 'overview',
-        label: 'Tổng quan',
+        label: 'Luồng Kho (4 Tầng)',
         icon: 'dashboard',
         defaultTo: '/',
         items: [
-          { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Điều hành' },
-          { to: '/stock', label: 'Tồn kho thực tế & Thẻ kho', icon: 'warehouse', section: 'Điều hành' },
-          { to: '/execution', label: 'Điều hành FEFO, Putaway & Wave', icon: 'truck', section: 'Điều hành' },
-          { to: '/all-screens', label: 'Tất cả Màn hình 1:1', icon: 'layers', count: 185, section: 'Điều hành' },
+          { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
+          { to: '/inv-in', label: 'B1. Kế hoạch PO & Phiếu Nhập', icon: 'in', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
+          { to: '/execution?tab=putaway', label: 'B2. KCS & Cất hàng Bin Putaway', icon: 'warehouse', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
+          { to: '/catalog/inv-return-sup', label: 'Trả hàng Nhà cung cấp', icon: 'out', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
+
+          { to: '/stock', label: 'B3. Tồn kho Thực tế & Thẻ kho', icon: 'warehouse', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
+          { to: '/execution?tab=fefo', label: 'B3. Phân bổ FEFO & Giữ chỗ', icon: 'layers', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
+          { to: '/move-ord', label: 'B3. Lệnh Chuyển kho Nội bộ', icon: 'truck', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
+          { to: '/execution?tab=wave', label: 'B4. Wave Soạn & Lấy hàng', icon: 'order', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
+
+          { to: '/inv-out', label: 'B5. Đóng gói Carton & Xuất kho', icon: 'out', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
+          { to: '/inv-audit', label: 'B6. Kiểm kê Kho Định kỳ', icon: 'clipboard', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
+          { to: '/execution?tab=cycle', label: 'B6. Duyệt Chênh lệch Cycle-Count', icon: 'shield', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
+          { to: '/catalog/cost-price-hist', label: 'B6. Định giá vốn Bình quân', icon: 'finance', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
+          { to: '/inv-temp-print', label: 'Mẫu in Kho (InvF_TempPrint)', icon: 'printer', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
+
+          { to: '/reports', label: `B7. ${REPORTS_CATALOG.length} Báo cáo NXT`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
+          { to: '/execution?tab=bi', label: 'B7. BI Tuổi tồn & ABC-XYZ', icon: 'finance', section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
+          { to: '/catalog/mst-products', label: 'Danh mục Master Hàng hóa', icon: 'layers', section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
+          { to: '/all-screens', label: 'Tất cả Màn hình 1:1', icon: 'layers', count: 185, section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
         ]
       },
       {
@@ -279,8 +295,18 @@ function Shell() {
     ]
   }, [])
 
+  const matchesItem = (it) => {
+    const [p, qStr] = it.to.split('?')
+    if (qStr) return loc.pathname === p && loc.search === `?${qStr}`
+    if (p === '/') return loc.pathname === '/'
+    return loc.pathname === p && !activeTabObj.items.some(x => x.to === `${loc.pathname}${loc.search}`)
+  }
+
   const findTabForPath = (pathname) => {
-    const hit = topTabs.find(t => t.items.some(it => it.to === pathname))
+    const full = `${pathname}${loc.search || ''}`
+    const hitExact = topTabs.find(t => t.items.some(it => it.to === full))
+    if (hitExact) return hitExact.key
+    const hit = topTabs.find(t => t.items.some(it => it.to.split('?')[0] === pathname))
     return hit ? hit.key : 'overview'
   }
 
@@ -289,11 +315,12 @@ function Shell() {
   useEffect(() => {
     setMobileNavOpen(false)
     const current = topTabs.find(t => t.key === activeTab)
-    const inCurrent = current?.items.some(it => it.to === loc.pathname)
+    const full = `${loc.pathname}${loc.search || ''}`
+    const inCurrent = current?.items.some(it => it.to === full || it.to.split('?')[0] === loc.pathname)
     if (!inCurrent) {
       setActiveTab(findTabForPath(loc.pathname))
     }
-  }, [loc.pathname, topTabs])
+  }, [loc.pathname, loc.search, topTabs])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -332,14 +359,15 @@ function Shell() {
   }, [topTabs])
 
   const breadcrumb = useMemo(() => {
-    const hit = activeTabObj.items.find(it => it.to === loc.pathname)
+    const full = `${loc.pathname}${loc.search || ''}`
+    const hit = activeTabObj.items.find(it => it.to === full) || activeTabObj.items.find(it => it.to.split('?')[0] === loc.pathname)
     if (hit) return { group: activeTabObj.label, label: hit.label }
     for (const t of topTabs) {
-      const anyHit = t.items.find(it => it.to === loc.pathname)
+      const anyHit = t.items.find(it => it.to === full) || t.items.find(it => it.to.split('?')[0] === loc.pathname)
       if (anyHit) return { group: t.label, label: anyHit.label }
     }
     return { group: 'SkyCIC WMS Pro', label: 'Tổng quan Điều hành' }
-  }, [loc.pathname, activeTabObj, topTabs])
+  }, [loc.pathname, loc.search, activeTabObj, topTabs])
 
   const visibleSubItems = useMemo(() => {
     const q = navQuery.trim().toLowerCase()
@@ -476,7 +504,7 @@ function Shell() {
               <div className="muted center" style={{ padding: '14px 8px' }}>Không tìm thấy mục phù hợp.</div>
             )}
             {visibleSubItems.map(it => {
-              const showSection = it.section && it.section !== lastSection && activeTabObj.items.length > 5
+              const showSection = it.section && it.section !== lastSection
               if (it.section) lastSection = it.section
               return (
                 <React.Fragment key={it.to}>
@@ -486,7 +514,7 @@ function Shell() {
                     end={it.end}
                     title={it.label}
                     onClick={() => setMobileNavOpen(false)}
-                    className={({ isActive }) => `wms-sublink ${isActive ? 'active' : ''}`}
+                    className={() => `wms-sublink ${matchesItem(it) ? 'active' : ''}`}
                   >
                     <Icon name={it.icon || 'order'} size={15} />
                     <span className="wms-sublink-label">{it.label}</span>
@@ -549,8 +577,9 @@ function Shell() {
       <VinaCopilotDrawer
         key={user?.userCode || 'guest'}
         botName="WmsCopilot"
+        providerLabel="Gemini 3.5 Flash"
         roleLabel={user ? (user.roles?.join(', ') || 'Thủ kho') : 'Guest (Đăng nhập để dùng đầy đủ)'}
-        welcomeMessage="Xin chào! Tôi là WmsCopilot — trợ lý Thủ kho & QL Kho vận SkyCIC WMS Pro. Bạn có thể hỏi tồn FEFO, cảnh báo min-stock, tìm mẫu in InvF_TempPrint hoặc tạo nháp phiếu nhập kho."
+        welcomeMessage="Xin chào! Tôi là WmsCopilot (Gemini 3.5 Flash AI v1.2.0) — trợ lý Thủ kho & QL Kho vận SkyCIC WMS Pro. Bạn có thể hỏi tồn FEFO, cảnh báo min-stock, tìm mẫu in InvF_TempPrint hoặc tạo nháp phiếu nhập kho."
         suggestedPrompts={[
           'Tìm mẫu in phiếu xuất InvF_TempPrint',
           'Kiểm tra tồn kho FEFO sắp hết hạn',

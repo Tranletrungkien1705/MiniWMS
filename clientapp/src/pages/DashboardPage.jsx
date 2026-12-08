@@ -10,6 +10,7 @@ import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { DetailDrawer, Flash, formatFieldLabel } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
+import { VinaWorkflowMap } from '../vinacore-ui/index.js'
 
 /**
  * Trang Tổng quan Điều hành Kho vận (Dashboard).
@@ -20,6 +21,11 @@ export default function DashboardPage() {
   const [dash, setDash] = useState(null)
   const [balances, setBalances] = useState([])
   const [docs, setDocs] = useState([])
+  const [putaways, setPutaways] = useState([])
+  const [waves, setWaves] = useState([])
+  const [cycles, setCycles] = useState([])
+  const [inDocs, setInDocs] = useState([])
+  const [outDocs, setOutDocs] = useState([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
   const [exporting, setExporting] = useState('')
@@ -40,14 +46,25 @@ export default function DashboardPage() {
   const load = async () => {
     setLoading(true); setErr('')
     try {
-      const [d, b, dc] = await Promise.all([
+      const [dRes, bRes, dcRes, pwRes, wvRes, cyRes, inRes, outRes] = await Promise.allSettled([
         api.dashboard(),
         api.balances(null),
-        api.docs()
+        api.docs(),
+        api.wmsPro.putawayTasks({}),
+        api.wmsPro.pickWaves({}),
+        api.wmsPro.cycleCounts({}),
+        api.invInSearch({ Page: 1, PageSize: 50 }),
+        api.invOutSearch({ Page: 1, PageSize: 50 }),
       ])
-      setDash(d)
-      setBalances(b.items || [])
-      setDocs(dc.items || [])
+      if (dRes.status === 'fulfilled') setDash(dRes.value)
+      if (bRes.status === 'fulfilled') setBalances(bRes.value.items || [])
+      if (dcRes.status === 'fulfilled') setDocs(dcRes.value.items || [])
+      if (pwRes.status === 'fulfilled') setPutaways(pwRes.value.items || [])
+      if (wvRes.status === 'fulfilled') setWaves(wvRes.value.items || [])
+      if (cyRes.status === 'fulfilled') setCycles(cyRes.value.items || [])
+      if (inRes.status === 'fulfilled') setInDocs(inRes.value.items || [])
+      if (outRes.status === 'fulfilled') setOutDocs(outRes.value.items || [])
+      if (dRes.status === 'rejected') setErr(dRes.reason?.message || 'Lỗi tải dữ liệu điều hành kho')
     } catch (e) { setErr(e.message) }
     finally { setLoading(false) }
   }
@@ -91,8 +108,111 @@ export default function DashboardPage() {
     { label: 'Báo cáo Quản trị', val: REPORTS_CATALOG.length, icon: 'chart', to: '/reports', hint: 'Tồn · Nhập/Xuất · Thẻ kho' },
   ]
 
+  const workflowSteps = useMemo(() => {
+    const inPending = inDocs.filter(x => x.status === 0 || x.skycicStatus === 'PENDING').length
+    const pwPending = putaways.filter(p => String(p.status || '').toUpperCase() !== 'DONE' && String(p.status || '').toUpperCase() !== 'CONFIRMED').length
+    const wavePending = waves.filter(w => !['SHIPPED', 'DELIVERED', 'DONE'].includes(String(w.waveStatus || w.status || '').toUpperCase())).length
+    const outPending = outDocs.filter(x => x.status === 0 || x.skycicStatus === 'PENDING').length
+    const cyclePending = cycles.filter(c => !['APPROVED', 'ADJUSTED', 'DONE'].includes(String(c.cycleStatus || '').toUpperCase())).length
+
+    return [
+      {
+        id: 'wms-b1',
+        stepNo: 1,
+        phase: 'input',
+        title: 'Kế hoạch PO / ASN Đầu vào',
+        subtitle: 'Tiếp nhận đơn mua, lập phiếu nhập dự kiến & kiểm tra hồ sơ lô đầu vào.',
+        role: 'Mua hàng',
+        count: inDocs.length || Number(dash?.draftDocs ?? 0),
+        countLabel: inPending > 0 ? `(${inPending} chờ)` : 'phiếu nhập',
+        status: inPending > 0 ? 'warn' : 'ok',
+        route: '/inv-in',
+      },
+      {
+        id: 'wms-b2',
+        stepNo: 2,
+        phase: 'input',
+        title: 'KCS Kiểm định & Nhập kho Bin/Lô',
+        subtitle: 'Kiểm định lô nhập kho & thực thi tác vụ cất hàng vào kệ Bin (Putaway).',
+        role: 'Thủ kho',
+        count: putaways.length,
+        countLabel: pwPending > 0 ? `(${pwPending} chờ Bin)` : 'lệnh Bin',
+        status: pwPending > 0 ? 'warn' : 'ok',
+        route: '/execution?tab=putaway',
+      },
+      {
+        id: 'wms-b3',
+        stepNo: 3,
+        phase: 'process',
+        title: 'Quản lý Tồn kho FEFO & Chuyển kho',
+        subtitle: 'Theo dõi tồn theo hạn dùng FEFO, giữ chỗ SO/RO & lệnh điều chuyển liên kho.',
+        role: 'Thủ kho',
+        count: lowStockRows.length || balances.length,
+        countLabel: lowStockRows.length > 0 ? 'cảnh báo min' : 'dòng tồn',
+        status: lowStockRows.length > 0 ? 'danger' : 'ok',
+        route: '/execution?tab=fefo',
+      },
+      {
+        id: 'wms-b4',
+        stepNo: 4,
+        phase: 'process',
+        title: 'Phân bổ & Lấy hàng Wave/Picking',
+        subtitle: 'Phát hành Wave soạn hàng, phân bổ tồn khả dụng & lấy hàng theo kệ.',
+        role: 'Kho vận',
+        count: waves.length,
+        countLabel: wavePending > 0 ? `(${wavePending} đang xử lý)` : 'wave picking',
+        status: wavePending > 0 ? 'warn' : 'ok',
+        route: '/execution?tab=wave',
+      },
+      {
+        id: 'wms-b5',
+        stepNo: 5,
+        phase: 'approve',
+        title: 'Đóng gói Carton & Xuất kho',
+        subtitle: 'Đóng thùng Carton/SSCC, ký duyệt phiếu xuất kho SO/RO & bàn giao vận đơn.',
+        role: 'Kho vận',
+        count: outDocs.length || Number(dash?.postedDocs ?? 0),
+        countLabel: outPending > 0 ? `(${outPending} chờ duyệt)` : 'phiếu xuất',
+        status: outPending > 0 ? 'warn' : 'ok',
+        route: '/inv-out',
+      },
+      {
+        id: 'wms-b6',
+        stepNo: 6,
+        phase: 'finance',
+        title: 'Kiểm kê, Định giá vốn & Chứng từ',
+        subtitle: 'Kiểm kê kho định kỳ, duyệt chênh lệch Cycle-Count & tính giá vốn bình quân.',
+        role: 'Kế toán',
+        count: cycles.length,
+        countLabel: cyclePending > 0 ? `(${cyclePending} chờ duyệt)` : 'phiếu kiểm kê',
+        status: cyclePending > 0 ? 'warn' : 'ok',
+        route: '/inv-audit',
+      },
+      {
+        id: 'wms-b7',
+        stepNo: 7,
+        phase: 'done',
+        title: '27 Báo cáo NXT & Phân tích ABC-XYZ',
+        subtitle: 'Trung tâm 27 báo cáo Nhập–Xuất–Tồn, tuổi tồn FEFO & phân tích ABC-XYZ.',
+        role: 'Quản lý',
+        count: REPORTS_CATALOG.length,
+        countLabel: 'báo cáo BI',
+        status: 'ok',
+        route: '/reports',
+      },
+    ]
+  }, [inDocs, outDocs, putaways, waves, cycles, balances, lowStockRows, dash])
+
   return (
     <div>
+      <VinaWorkflowMap
+        title="Bản đồ Luồng Kho vận SkyCIC WMS — 7 Bước Chuẩn"
+        subtitle="Lọc theo vai trò (Mua hàng, Thủ kho, Kho vận, Kế toán, Quản lý) hoặc bấm trực tiếp vào bất kỳ bước nào để xử lý ngay."
+        steps={workflowSteps}
+        activeStepId="wms-b3"
+        onSelectStep={(step) => step?.route && nav(step.route)}
+      />
+
       <div className="card">
         <div className="card-header">
           <div>
@@ -162,27 +282,6 @@ export default function DashboardPage() {
       </div>
 
       <div className="card" style={{ marginTop: 18 }}>
-        <div className="card-header">
-          <h3 className="card-title">Chuỗi Quy trình Nghiệp vụ Kho Chuẩn</h3>
-        </div>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button className="btn ghost sm" onClick={() => nav('/catalog/warehouses')}>1. Danh mục Kho &amp; Hàng hóa</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/inv-in')}>2. Nhập kho hàng hóa</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/stock')}>3. Tra cứu Tồn &amp; Thẻ kho</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/inv-out')}>4. Xuất kho theo SO / RO</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/move-ord')}>5. Điều chuyển liên kho</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/inv-audit')}>6. Kiểm kê định kỳ</button>
-          <span className="muted">→</span>
-          <button className="btn ghost sm" onClick={() => nav('/reports')}>7. {REPORTS_CATALOG.length} Báo cáo Quản trị</button>
-        </div>
-      </div>
-
-      <div className="card">
         <div className="card-header">
           <div>
             <h3 className="card-title">Cảnh báo Tồn kho Dưới Định mức An toàn ({lowStockRows.length} mục)</h3>

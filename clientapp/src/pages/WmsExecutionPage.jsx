@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, downloadExportFile, exportTablePdf, exportTableXlsx, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
@@ -12,7 +13,15 @@ const TABS = [
 ]
 
 export default function WmsExecutionPage() {
-  const [tab, setTab] = useState('fefo')
+  const [searchParams] = useSearchParams()
+  const qTab = searchParams.get('tab')
+  const [tab, setTab] = useState(() => (['fefo', 'putaway', 'cycle', 'wave', 'bi'].includes(qTab) ? qTab : 'fefo'))
+
+  useEffect(() => {
+    if (qTab && ['fefo', 'putaway', 'cycle', 'wave', 'bi'].includes(qTab)) {
+      setTab(qTab)
+    }
+  }, [qTab])
   const [warehouses, setWarehouses] = useState([])
   const [products, setProducts] = useState([])
   const [msg, setMsg] = useState(null)
