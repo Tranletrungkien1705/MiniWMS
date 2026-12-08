@@ -35,17 +35,9 @@ public class TurboBWave7Tests
         public HttpClient CreateClient(string name) => new();
     }
 
-    private sealed class StubTempDataProvider : ITempDataProvider
+    private static void AttachHttp(ControllerBase c)
     {
-        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
-        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
-    }
-
-    private static void AttachHttp(Controller c)
-    {
-        var http = new DefaultHttpContext();
-        c.ControllerContext = new ControllerContext { HttpContext = http };
-        c.TempData = new TempDataDictionary(http, new StubTempDataProvider());
+        c.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -78,17 +70,16 @@ public class TurboBWave7Tests
             var subLots = await w6.GetCusReturnLotsAsync("KH260816", null);
             Assert.Empty(subLots);
 
-            // 4. Mst_Product/LoadData trả ProductId > 0 & ProductController.Update hỗ trợ id + code
+            // 4. Mst_Product/LoadData trả ProductId > 0 & Wave2ApiController.GetProduct hỗ trợ id -> PT-DAU-NHOT
             var prdGroups = await w6.LoadProductHierarchyAsync("PT-DAU-NHOT", null);
             var firstPrd = prdGroups.SelectMany(g => g.LstPrdBase).First();
             Assert.True(firstPrd.ProductId > 0);
             var wms = new WmsService(db, new StubHttpClientFactory());
             var w2 = new Wave2Service(db, wms);
-            var prodCtrl = new ProductController(wms, w2);
-            AttachHttp(prodCtrl);
-            var updByCode = Assert.IsType<ViewResult>(await prodCtrl.Update(null, "PT-DAU-NHOT"));
-            var updModel = Assert.IsType<Product>(updByCode.Model);
-            Assert.Equal("PT-DAU-NHOT", updModel.Code);
+            var apiWave2 = new Wave2ApiController(w2, wms);
+            AttachHttp(apiWave2);
+            var okProd = Assert.IsType<OkObjectResult>(await apiWave2.GetProduct(firstPrd.ProductId));
+            Assert.Contains("PT-DAU-NHOT", System.Text.Json.JsonSerializer.Serialize(okProd.Value));
 
             // 5. Sys_User/LoadMst_Customer: exact == MST
             var exactCust = await w6.LoadCustomersByMstAsync("0106667778");

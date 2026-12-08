@@ -46,7 +46,7 @@ export default function InvOutPage() {
   }
 
   useEffect(() => { api.warehouses().then(r => setWarehouses(r.items)) }, [])
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
 
   const invOutExportRows = rows.map(r => ({
     'Số phiếu xuất': r.ifInvOutNo || '',
@@ -158,7 +158,13 @@ export default function InvOutPage() {
             </tbody>
           </table>
         </div>
-        <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+        <Pager
+          page={filter.Page}
+          pageSize={filter.PageSize}
+          total={total}
+          onPage={p => setFilter({ ...filter, Page: p })}
+          onPageSize={ps => setFilter({ ...filter, PageSize: ps, Page: 1 })}
+        />
       </div>
 
       {showCreate && (

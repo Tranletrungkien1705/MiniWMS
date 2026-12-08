@@ -257,37 +257,13 @@ public class Wave10Tests
     }
 
     [Fact]
-    public void Wave10_All10Views_HaveProvenanceLabel_NoInlineOnEvent_NoUnsafeInnerHtml_CheckboxOrderValid()
+    public void Wave10_LegacyViews_ConvertedToReactSpa()
     {
-        var viewsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Views"));
-        Assert.True(Directory.Exists(viewsDir));
-
-        var expectedViews = new[]
-        {
-            "InvIn/LstHangHoaXacThuc.cshtml",
-            "InvOut/LstInvFInventoryOutDtl.cshtml",
-            "InvOut/LstInvFInventoryOutDtlExportCross.cshtml",
-            "InvCostPriceHist/Modals.cshtml",
-            "MstBrand/ModalUpdate.cshtml",
-            "InvCusReturn/Model.cshtml",
-            "ModalCommon/ProductGetSolution.cshtml",
-            "Product/ProductOtherInformation.cshtml",
-            "Report/Rpt_Summary_Out_Pivot.cshtml",
-            "Report/RptInvF_InventoryOutFGSum.cshtml"
-        };
-
-        foreach (var rel in expectedViews)
-        {
-            var full = Path.Combine(viewsDir, rel.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(full), $"Thiếu view {rel}");
-            var text = File.ReadAllText(full);
-            Assert.Contains("port 1:1", text);
-            Assert.DoesNotContain("onclick=", text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("onchange=", text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("onkeyup=", text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("oninput=", text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(".innerHTML", text, StringComparison.OrdinalIgnoreCase);
-        }
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        Assert.False(Directory.Exists(Path.Combine(root, "Views")));
+        var catalogJs = File.ReadAllText(Path.Combine(root, "clientapp", "src", "data", "screensCatalog185.js"));
+        Assert.Contains("\"lstHangHoaXacThuc.cshtml\"", catalogJs);
+        Assert.Contains("\"lstInvF_InventoryOutDtl.cshtml\"", catalogJs);
     }
 
     [Fact]
@@ -377,20 +353,18 @@ public class Wave10Tests
             Assert.Equal(0, await db.MstCustomerInAreas.CountAsync(a => a.CustomerCodeSys == cCreated.CustomerCodeSys && a.AreaCode == "MB"));
             Assert.Equal(1, await db.MstCustomerInAreas.CountAsync(a => a.CustomerCodeSys == cCreated.CustomerCodeSys && a.AreaCode == "MN"));
 
-            // 3. ProductIngredient SaveIngredient removeCodes + scoped=true preserves hidden rows
-            var ctrl = new Wave9ProductController(w9)
+            // 3. ProductIngredient SaveProductIngredients via Wave9ApiController removes PT-LOC-DAU & preserves PT-DAU-NHOT when scoped=true
+            var api9 = new Wave9ApiController(w9)
             {
-                TempData = new TempDataDictionary(new DefaultHttpContext(), new StubTempDataProvider())
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
             };
-            await ctrl.SaveIngredient(
-                productCodeParent: "CB-BAO-DUONG-10K",
-                addProductCode: null,
-                addQty: 1m,
-                itemCodes: ["PT-LOC-DAU"],
-                itemQtys: [1m],
-                visibleCodes: ["PT-LOC-DAU"],
-                removeCodes: ["PT-LOC-DAU"],
-                scoped: true);
+            var saveIngRes = await api9.SaveProductIngredients("CB-BAO-DUONG-10K", new Wave9ApiController.SaveIngredientsApiReq
+            {
+                Rows = [],
+                VisibleCodes = ["PT-LOC-DAU"],
+                Scoped = true
+            });
+            Assert.IsType<OkObjectResult>(saveIngRes);
             var (_, afterIngs, _) = await w9.GetProductIngredientsAsync("CB-BAO-DUONG-10K", null);
             Assert.DoesNotContain(afterIngs, x => x.ProductCode == "PT-LOC-DAU");
             Assert.Contains(afterIngs, x => x.ProductCode == "PT-DAU-NHOT");

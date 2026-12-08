@@ -87,6 +87,7 @@ export default function GenericModulePage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [filters, setFilters] = useState({})
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
@@ -103,30 +104,29 @@ export default function GenericModulePage() {
     setPage(1); setFilters({}); setMsg(null); setEditModal(null); setDetailRow(null); setDetailData(null); setShowCostCalc(false)
   }, [mod?.id])
 
-  const load = async (p = page, f = filters) => {
+  const load = async (p = page, f = filters, ps = pageSize) => {
     if (!mod) return
     setLoading(true)
     try {
-      const r = await api.list(mod.listPath || mod.path, { ...f, Page: p, PageSize: 15 })
+      const r = await api.list(mod.listPath || mod.path, { ...f, Page: p, PageSize: ps })
       setRows(r.items); setTotal(r.total)
     } catch (e) { flash(false, e.message); setRows([]); setTotal(0) }
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(page, filters) }, [mod?.id, page])
+  useEffect(() => { load(page, filters, pageSize) }, [mod?.id, page, pageSize])
 
   if (!mod) return <div className="card">Không tìm thấy phân hệ.</div>
 
   const cols = useMemo(() => {
     if (rows.length > 0) {
-      const keys = Object.keys(rows[0]).filter(k => {
+      return Object.keys(rows[0]).filter(k => {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
         return !['orgId', 'logLuAt', 'logLuBy', 'codeGuid', 'networkId'].includes(k)
       })
-      return keys.slice(0, 8)
     }
-    return mod.fields.slice(0, 7).map(f => f.name)
+    return mod.fields.map(f => f.name)
   }, [rows, mod])
 
   const getRowKey = (row) => {
@@ -358,7 +358,13 @@ export default function GenericModulePage() {
           </tbody>
         </table>
       </div>
-      <Pager page={page} pageSize={15} total={total} onPage={setPage} />
+      <Pager
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPage={setPage}
+        onPageSize={ps => { setPageSize(ps); setPage(1) }}
+      />
 
       {detailRow && (
         <DetailDrawer

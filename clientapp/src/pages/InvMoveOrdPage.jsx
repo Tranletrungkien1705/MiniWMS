@@ -38,7 +38,7 @@ export default function InvMoveOrdPage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
 
   const moveExportRows = rows.map(r => ({
     'Số lệnh chuyển': r.ifMoNo || '',
@@ -134,7 +134,13 @@ export default function InvMoveOrdPage() {
             </tbody>
           </table>
         </div>
-        <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+        <Pager
+          page={filter.Page}
+          pageSize={filter.PageSize}
+          total={total}
+          onPage={p => setFilter({ ...filter, Page: p })}
+          onPageSize={ps => setFilter({ ...filter, PageSize: ps, Page: 1 })}
+        />
       </div>
 
       {showCreate && (

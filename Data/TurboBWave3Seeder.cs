@@ -159,6 +159,6 @@ public static class TurboBWave3Seeder
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysObjectInMenus_OrgId_Menu_Func\" ON {S}.\"SysObjectInMenus\" (\"OrgId\", \"MenuCode\", \"FunctionCode\")"
         };
         foreach (var s in stmts)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Migration skipped: {0}", ex.Message); }
     }
 }

@@ -307,36 +307,12 @@ public class Wave9Tests
     }
 
     [Fact]
-    public void Wave9_All12Views_HaveProvenanceLabel_NoInlineOnEvent_CheckboxOrderValid()
+    public void Wave9_LegacyViews_ConvertedToReactSpa()
     {
-        var viewsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Views"));
-        Assert.True(Directory.Exists(viewsDir));
-
-        var expectedViews = new[]
-        {
-            "Account/Login.cshtml",
-            "Account/Reset.cshtml",
-            "InvCusReturn/LoadSerial.cshtml",
-            "InvAudit/LoNoKK.cshtml",
-            "InvAudit/LstProduct.cshtml",
-            "InvAudit/LstProductDaKiem.cshtml",
-            "Customer/MainInformation.cshtml",
-            "Product/ProductIngredient.cshtml",
-            "InvInventorySecret/RecordCount.cshtml",
-            "Report/RptInv_BalanceSerial.cshtml",
-            "Report/RptInv_InventoryBalanceMonth.cshtml",
-            "Report/RptInvF_InventoryInFGSum.cshtml"
-        };
-
-        foreach (var rel in expectedViews)
-        {
-            var full = Path.Combine(viewsDir, rel.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(full), $"Thiếu view {rel}");
-            var text = File.ReadAllText(full);
-            Assert.Contains("port 1:1", text);
-            Assert.DoesNotContain("onclick=", text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("onchange=", text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(".innerHTML", text, StringComparison.OrdinalIgnoreCase);
-        }
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        Assert.False(Directory.Exists(Path.Combine(root, "Views")));
+        var catalogJs = File.ReadAllText(Path.Combine(root, "clientapp", "src", "data", "screensCatalog185.js"));
+        Assert.Contains("\"ProductIngredient.cshtml\"", catalogJs);
+        Assert.Contains("\"RptInv_BalanceSerial.cshtml\"", catalogJs);
     }
 }

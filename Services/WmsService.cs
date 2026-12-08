@@ -48,7 +48,7 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
                 if (body?.batchCode is { } bc) { doc.StampBatchCode = bc; doc.StampSampleQr = body.firstQrId; await db.SaveChangesAsync(); }
             }
         }
-        catch { /* best-effort */ }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("IssueStamps best-effort skipped: {0}", ex.Message); }
     }
     private sealed record WhBatchResult(string batchCode, int quantity, string product, string? firstQrId, string? sampleVerifyUrl);
 
@@ -73,7 +73,7 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
                 if (body?.code is { } c) { doc.TraceCode = c; await db.SaveChangesAsync(); }
             }
         }
-        catch { /* best-effort */ }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("RecordTrace best-effort skipped: {0}", ex.Message); }
     }
     private sealed record TraceEventResult(string code, bool ok, string msg, string? traceUrl);
 

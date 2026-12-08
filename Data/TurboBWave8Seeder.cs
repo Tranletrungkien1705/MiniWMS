@@ -195,6 +195,6 @@ public static class TurboBWave8Seeder
             $"ALTER TABLE {S}.\"InvFAuditTemplateConfigs\" ADD COLUMN IF NOT EXISTS \"InvCodeAudit\" text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS \"DefaultInventoryAction\" text NOT NULL DEFAULT 'NORMAL', ADD COLUMN IF NOT EXISTS \"DefaultFlagExist\" boolean NOT NULL DEFAULT true, ADD COLUMN IF NOT EXISTS \"DefaultFlagAudit\" boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS \"IncludeLot\" boolean NOT NULL DEFAULT true, ADD COLUMN IF NOT EXISTS \"IncludeSerial\" boolean NOT NULL DEFAULT true, ADD COLUMN IF NOT EXISTS \"Remark\" text, ADD COLUMN IF NOT EXISTS \"FlagActive\" boolean NOT NULL DEFAULT true, ADD COLUMN IF NOT EXISTS \"LogLUDTimeUTC\" timestamp, ADD COLUMN IF NOT EXISTS \"LogLUBy\" text"
         };
         foreach (var s in stmts)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Migration skipped: {0}", ex.Message); }
     }
 }

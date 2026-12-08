@@ -261,44 +261,12 @@ public class Wave8Tests
     }
 
     [Fact]
-    public void Wave8_All11Views_HaveProvenanceLabel_NoInlineOnclickXss_CheckboxOrderValid()
+    public void Wave8_LegacyViews_ConvertedToReactSpa()
     {
-        var viewsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Views"));
-        Assert.True(Directory.Exists(viewsDir));
-
-        var expectedViews = new[]
-        {
-            "LoadData/LoadMst_GovTaxID.cshtml",
-            "AdminBase/LoadMst_GovTaxIDInSolution.cshtml",
-            "LoadData/LoadMst_NNT.cshtml",
-            "LoadData/LoadMst_PhuTung_SerPack.cshtml",
-            "LoadData/LoadMst_Province.cshtml",
-            "LoadData/LoadMst_Ward.cshtml",
-            "InvCusReturn/LoadProduct.cshtml",
-            "InvIn/LoadQRCode.cshtml",
-            "SysGroup/GetSysObject.cshtml",
-            "SysGroup/GetSysUser.cshtml",
-            "MstUserMapInventory/GetUserMapInventory.cshtml"
-        };
-
-        foreach (var rel in expectedViews)
-        {
-            var full = Path.Combine(viewsDir, rel.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(full), $"Thiếu view {rel}");
-            var text = File.ReadAllText(full);
-            Assert.Contains("port 1:1", text);
-        }
-
-        foreach (var file in Directory.GetFiles(viewsDir, "*.cshtml", SearchOption.AllDirectories))
-        {
-            var text = File.ReadAllText(file);
-            Assert.DoesNotContain("onclick=\"@", text);
-            var lines = text.Split('\n');
-            for (int i = 0; i + 1 < lines.Length; i++)
-            {
-                if (lines[i].Contains("type=\"hidden\"") && lines[i].Contains("value=\"false\"") && lines[i + 1].Contains("type=\"checkbox\""))
-                    Assert.Fail($"Checkbox đảo sau hidden false tại {Path.GetFileName(file)}:{i + 1}");
-            }
-        }
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        Assert.False(Directory.Exists(Path.Combine(root, "Views")));
+        var catalogJs = File.ReadAllText(Path.Combine(root, "clientapp", "src", "data", "screensCatalog185.js"));
+        Assert.Contains("\"LoadMst_GovTaxID.cshtml\"", catalogJs);
+        Assert.Contains("\"GetUserMapInventory.cshtml\"", catalogJs);
     }
 }

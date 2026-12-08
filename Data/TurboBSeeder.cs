@@ -196,6 +196,6 @@ public static class TurboBSeeder
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstInventories_OrgId_Code\" ON {S}.\"MstInventories\" (\"OrgId\", \"InvCode\")"
         };
         foreach (var s in stmts)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Migration skipped: {0}", ex.Message); }
     }
 }

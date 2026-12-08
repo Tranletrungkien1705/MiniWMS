@@ -307,6 +307,6 @@ public static class TurboBWave2Seeder
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SysAccesses_OrgId_Group_Object\" ON {S}.\"SysAccesses\" (\"OrgId\", \"GroupCode\", \"ObjectCode\")"
         };
         foreach (var s in stmts)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Migration skipped: {0}", ex.Message); }
     }
 }

@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MiniWMS.Controllers;
@@ -30,10 +29,9 @@ public class TurboBWave6Tests
         return (db, tenant, w5, w6, conn);
     }
 
-    private sealed class StubTempDataProvider : ITempDataProvider
+    private sealed class DummyHttpFactory : IHttpClientFactory
     {
-        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
-        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
+        public HttpClient CreateClient(string name) => new();
     }
 
     [Fact]
@@ -345,30 +343,41 @@ public class TurboBWave6Tests
                 }, "test"));
             Assert.Equal(Wave5ErrorCodes.Inv_CostPriceHist_CalcX_InvCostPriceHistTblNotFound, exCalcEmpty.ErrCode);
 
-            // W5 Fix 2b: Controller SaveCalc nối selectedProductCodes -> bỏ tick hết sẽ không lưu được
-            var wms = new WmsService(db, new DummyHttpFactory());
-            var ctrl = new TurboBWave5CostPriceHistController(w5, wms)
+            // W5 Fix 2b: API SaveCostPriceHist từ chối danh sách rỗng và chỉ lưu đúng item được chọn
+            var apiCtrl = new ApiTurboBWave5Controller(w5)
             {
-                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
-                TempData = new TempDataDictionary(new DefaultHttpContext(), new StubTempDataProvider())
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
             };
-            await ctrl.SaveCalc("I", "2026-01-01", "2026-12-31", "Test", false,
-                ["PT-LOC-DAU", "PT-LOC-GIO"], [85000m, 120000m], []);
-            Assert.Contains("Inv_CostPriceHist_UpdMultiX_CostPriceHistTblNotFound", ctrl.TempData["Error"]?.ToString() ?? "");
+            var emptySaveRes = await apiCtrl.SaveCostPriceHist(new CostPriceSaveReq
+            {
+                InvCode = "I",
+                EffectDTimeUTCFrom = "2026-01-01",
+                EffectDTimeUTCTo = "2026-12-31",
+                Remark = "Test",
+                FlagAllProduct = false,
+                Items = []
+            });
+            Assert.IsType<BadRequestObjectResult>(emptySaveRes);
 
-            // Tick 1/2 dòng -> chỉ lưu đúng dòng được chọn
-            await ctrl.SaveCalc("I", "2026-01-01", "2026-12-31", "Kỳ lọc W5", false,
-                ["PT-LOC-DAU", "PT-LOC-GIO"], [88888m, 120000m], ["PT-LOC-DAU"]);
+            // Chỉ truyền 1 dòng được chọn -> chỉ lưu đúng dòng đó
+            var okSaveRes = await apiCtrl.SaveCostPriceHist(new CostPriceSaveReq
+            {
+                InvCode = "I",
+                EffectDTimeUTCFrom = "2026-01-01",
+                EffectDTimeUTCTo = "2026-12-31",
+                Remark = "Kỳ lọc W5",
+                FlagAllProduct = false,
+                Items =
+                [
+                    new CostPriceSaveItemReq { ProductCode = "PT-LOC-DAU", UPInv = 88888m }
+                ]
+            });
+            Assert.IsType<OkObjectResult>(okSaveRes);
             Assert.True(await db.InvCostPriceHists.AnyAsync(h => h.ProductCode == "PT-LOC-DAU" && h.UpInv == 88888m));
             Assert.False(await db.InvCostPriceHists.AnyAsync(h => h.ProductCode == "PT-LOC-GIO" && h.CalcPeriodName == "Kỳ lọc W5"));
 
             // W5 Fix 3: Gọi lại Seeder lần 2 để xác nhận DDL idempotent không lỗi
             await Seeder.SeedAsync(db);
         }
-    }
-
-    private sealed class DummyHttpFactory : IHttpClientFactory
-    {
-        public HttpClient CreateClient(string name) => new();
     }
 }

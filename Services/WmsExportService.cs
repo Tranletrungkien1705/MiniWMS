@@ -21,7 +21,7 @@ public sealed record TableExportRequest(
 /// <summary>
 /// Dịch vụ xuất Excel (.xlsx qua ClosedXML) và PDF (.pdf qua QuestPDF) cho toàn hệ thống MiniWMS.
 /// </summary>
-public sealed class WmsExportService(AppDbContext db, IWmsService wms)
+public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnterpriseService? enterprise = null)
 {
     private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
     private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
@@ -267,6 +267,146 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms)
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
+    }
+
+    /// <summary>Xuất báo cáo BI Tuổi tồn kho, Hạn dùng FEFO & Vòng quay hàng hóa (.xlsx).</summary>
+    public async Task<byte[]> ExportBiAgingTurnoverExcelAsync(int? warehouseId = null, string? q = null)
+    {
+        var ent = enterprise ?? new WmsEnterpriseService(db, wms);
+        var bi = await ent.GetAgingTurnoverBiAsync(warehouseId, q);
+        using var wb = new XLWorkbook();
+
+        var wsSummary = wb.Worksheets.Add("TongQuan_BI");
+        WriteStyledTableSheet(wsSummary,
+            ["Chỉ tiêu BI Kho", "Giá trị"],
+            [
+                ["Tổng số SKU có tồn", bi.TotalSkus],
+                ["Tổng số lượng tồn", bi.TotalOnHandQty],
+                ["Tổng giá trị tồn (VNĐ)", bi.TotalStockValue],
+                ["Tổng giá vốn xuất 90 ngày (VNĐ)", bi.TotalCogs90d],
+                ["Vòng quay hàng tồn bình quân (lần/năm)", bi.AvgTurnover],
+                ["Số ngày tồn kho bình quân (DIO)", bi.AvgDioDays],
+                ["SKU sắp hết hạn (<= 60 ngày)", bi.ExpiringSoonCount],
+                ["SKU tồn chậm / Dead Stock (>= 60 ngày)", bi.DeadStockCount]
+            ],
+            [42, 22]);
+
+        var wsDetail = wb.Worksheets.Add("TuoiTon_FEFO_VongQuay");
+        WriteStyledTableSheet(wsDetail,
+            ["Kho", "Mã hàng", "Tên hàng hóa", "ĐVT", "Nhóm ABC", "SL Tồn", "Giá vốn", "Giá trị tồn", "Ngày nhập cuối", "Tuổi tồn (ngày)", "Nhóm tuổi tồn", "HSD gần nhất", "Còn lại (ngày)", "Cảnh báo HSD", "Xuất 90 ngày", "Vòng quay/năm", "DIO (ngày)"],
+            bi.Items.Select(x => new object?[]
+            {
+                x.Warehouse, x.ProductCode, x.ProductName, x.Uom, x.AbcClass,
+                x.OnHandQty, x.UnitCost, x.StockValue,
+                x.LastInboundDate?.ToString("dd/MM/yyyy") ?? "—",
+                x.StockAgeDays, x.AgingBucket,
+                x.NearestExpiryDate?.ToString("dd/MM/yyyy") ?? "—",
+                x.DaysToExpiry?.ToString() ?? "—",
+                x.ExpiryBucket, x.OutboundQty90d, x.AnnualTurnover, x.DioDays
+            }).ToList(),
+            [20, 14, 28, 10, 10, 12, 14, 16, 14, 14, 14, 14, 14, 14, 14, 14, 12]);
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    /// <summary>Xuất báo cáo BI Tuổi tồn kho, Hạn dùng FEFO & Vòng quay hàng hóa (.pdf A4 ngang).</summary>
+    public async Task<byte[]> ExportBiAgingTurnoverPdfAsync(int? warehouseId = null, string? q = null)
+    {
+        var ent = enterprise ?? new WmsEnterpriseService(db, wms);
+        var bi = await ent.GetAgingTurnoverBiAsync(warehouseId, q);
+        var rows = bi.Items.Take(250).ToList();
+
+        var doc = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(20);
+                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8f).FontColor("#0F172A"));
+
+                page.Header().Column(col =>
+                {
+                    col.Item().Row(r =>
+                    {
+                        r.RelativeItem().Column(left =>
+                        {
+                            left.Item().Text("HỆ THỐNG QUẢN LÝ KHO MINIWMS · PHÂN TÍCH BI").FontSize(8).Bold().FontColor(PdfTeal);
+                            left.Item().PaddingTop(2).Text("BÁO CÁO TUỔI TỒN KHO, HẠN DÙNG FEFO & VÒNG QUAY HÀNG HÓA").FontSize(13).Bold();
+                            left.Item().PaddingTop(2).Text($"Tổng giá trị tồn: {FormatMoneyNumber(bi.TotalStockValue)} đ · Vòng quay TB: {bi.AvgTurnover:0.##}x · DIO: {bi.AvgDioDays:0.#} ngày · Sắp hết hạn: {bi.ExpiringSoonCount} · Tồn chậm: {bi.DeadStockCount}")
+                                .FontSize(8f).FontColor(PdfSlate);
+                        });
+                        r.ConstantItem(150).AlignRight().Text($"Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}").FontSize(8).FontColor(PdfSlate);
+                    });
+                    col.Item().PaddingTop(5).LineHorizontal(1.5f).LineColor(PdfTeal);
+                    col.Item().PaddingBottom(6);
+                });
+
+                page.Content().Element(content =>
+                {
+                    if (rows.Count == 0)
+                    {
+                        content.PaddingTop(20).AlignCenter().Text("Chưa có dữ liệu tồn kho.").FontSize(10).Italic().FontColor(PdfSlate);
+                        return;
+                    }
+                    content.Table(table =>
+                    {
+                        table.ColumnsDefinition(c =>
+                        {
+                            c.RelativeColumn(1.4f); // Kho
+                            c.RelativeColumn(1.0f); // Mã
+                            c.RelativeColumn(2.0f); // Tên
+                            c.RelativeColumn(0.5f); // ABC
+                            c.RelativeColumn(0.7f); // SL
+                            c.RelativeColumn(1.1f); // Giá trị
+                            c.RelativeColumn(0.9f); // Nhóm tuổi
+                            c.RelativeColumn(0.9f); // HSD
+                            c.RelativeColumn(0.8f); // Xuất 90d
+                            c.RelativeColumn(0.8f); // Vòng quay
+                        });
+                        var headers = new[] { "Kho", "Mã hàng", "Tên hàng", "ABC", "Tồn", "Giá trị tồn", "Tuổi tồn", "Hạn FEFO", "Xuất 90N", "Vòng quay" };
+                        table.Header(h =>
+                        {
+                            foreach (var colName in headers)
+                                h.Cell().Background(PdfTeal).Border(0.5f).BorderColor(PdfTeal).Padding(4).Text(colName).Bold().FontSize(7.5f).FontColor("#FFFFFF");
+                        });
+
+                        for (var i = 0; i < rows.Count; i++)
+                        {
+                            var r = rows[i];
+                            var warn = r.ExpiryBucket is "Đã hết hạn" or "<=30 ngày";
+                            var bg = warn ? "#FEF2F2" : (i % 2 == 1 ? "#F8FAFC" : "#FFFFFF");
+                            IContainer Cell(IContainer x) => x.Background(bg).Border(0.5f).BorderColor(PdfBorder).PaddingVertical(3.5f).PaddingHorizontal(4);
+
+                            Cell(table.Cell()).Text(r.Warehouse).FontSize(7.5f);
+                            Cell(table.Cell()).Text(r.ProductCode).Bold().FontSize(7.5f);
+                            Cell(table.Cell()).Text(r.ProductName).FontSize(7.5f);
+                            Cell(table.Cell()).AlignCenter().Text(r.AbcClass).Bold().FontSize(7.5f);
+                            Cell(table.Cell()).AlignRight().Text(r.OnHandQty.ToString("#,##0", ViCulture)).FontSize(7.5f);
+                            Cell(table.Cell()).AlignRight().Text(FormatMoneyNumber(r.StockValue)).FontSize(7.5f);
+                            Cell(table.Cell()).AlignCenter().Text(r.AgingBucket).FontSize(7.5f);
+                            Cell(table.Cell()).AlignCenter().Text(r.ExpiryBucket).FontSize(7.5f).FontColor(warn ? "#B91C1C" : "#334155");
+                            Cell(table.Cell()).AlignRight().Text(r.OutboundQty90d.ToString("#,##0", ViCulture)).FontSize(7.5f);
+                            Cell(table.Cell()).AlignRight().Text($"{r.AnnualTurnover:0.##}x").Bold().FontSize(7.5f);
+                        }
+                    });
+                });
+
+                page.Footer().PaddingTop(6).Row(r =>
+                {
+                    r.RelativeItem().Text("MiniWMS Enterprise · Báo cáo Tuổi tồn & Vòng quay Hàng hóa").FontSize(7.5f).FontColor(PdfSlate);
+                    r.RelativeItem().AlignRight().Text(x =>
+                    {
+                        x.Span("Trang ").FontSize(7.5f).FontColor(PdfSlate);
+                        x.CurrentPageNumber().FontSize(7.5f).Bold().FontColor(PdfSlate);
+                        x.Span(" / ").FontSize(7.5f).FontColor(PdfSlate);
+                        x.TotalPages().FontSize(7.5f).Bold().FontColor(PdfSlate);
+                    });
+                });
+            });
+        });
+        return doc.GeneratePdf();
     }
 
     /// <summary>Xuất báo cáo tổng hợp tồn kho toàn hệ thống dạng PDF A4 ngang.</summary>

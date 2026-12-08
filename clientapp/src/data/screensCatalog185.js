@@ -6,7 +6,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Templates.cshtml",
     "legacyPath": "Views/Inv_CostPriceHist/Templates.cshtml",
-    "htmlPage": "/screens/inv_costpricehist.html",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
     "apiEndpoint": "/api/v1/cost-price-hist"
@@ -17,7 +16,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "aspx",
     "provenance": "port 1:1 connector.aspx",
     "legacyPath": "plugin/media/connector.aspx",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/media"
@@ -28,7 +26,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "aspx",
     "provenance": "port 1:1 popup.aspx",
     "legacyPath": "plugin/media/popup.aspx",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/media"
@@ -39,7 +36,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "aspx",
     "provenance": "port 1:1 popups.aspx",
     "legacyPath": "plugin/media/popups.aspx",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/media"
@@ -50,7 +46,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "aspx",
     "provenance": "port 1:1 standalone.aspx",
     "legacyPath": "plugin/media/standalone.aspx",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/media"
@@ -61,7 +56,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 About.cshtml",
     "legacyPath": "Views/Home/About.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/w5/home/about"
@@ -72,7 +66,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Action.cshtml",
     "legacyPath": "Views/InvFInvAudit/Action.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -83,7 +76,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ActiveAccount.cshtml",
     "legacyPath": "Views/Register/ActiveAccount.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/register/packages"
@@ -94,7 +86,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 AdditionalInformation.cshtml",
     "legacyPath": "Views/Mst_Customer/AdditionalInformation.cshtml",
-    "htmlPage": "/screens/mst_customer.html",
     "spaRoute": "/catalog/mst-customers",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/customers"
@@ -105,7 +96,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Approve.cshtml",
     "legacyPath": "Views/InvF_InventoryOutFG/Approve.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/catalog/inv-out-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out-fg/search"
@@ -116,7 +106,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Audit.cshtml",
     "legacyPath": "Views/InvFInvAudit/Audit.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -127,7 +116,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 AuthenticationInformation.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/AuthenticationInformation.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -138,7 +126,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindData_Ord_OrderSO.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/BindData_Ord_OrderSO.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -149,7 +136,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindData_Rpt_InvF_InventoryOutDtl.cshtml",
     "legacyPath": "Views/Report/BindData_Rpt_InvF_InventoryOutDtl.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -160,7 +146,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindData_Ser_RO.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/BindData_Ser_RO.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -171,7 +156,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindData_WG_Rpt_Inv_InventoryBalance.cshtml",
     "legacyPath": "Views/DashboardRpt/BindData_WG_Rpt_Inv_InventoryBalance.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
@@ -182,7 +166,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindData_WG_Rpt_Summary_In_Pivot.cshtml",
     "legacyPath": "Views/DashboardRpt/BindData_WG_Rpt_Summary_In_Pivot.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
@@ -193,7 +176,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindData_WG_Rpt_Summary_Out_Pivot.cshtml",
     "legacyPath": "Views/DashboardRpt/BindData_WG_Rpt_Summary_Out_Pivot.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
@@ -204,7 +186,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInFInventoryOut.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/BindDataInFInventoryOut.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -215,7 +196,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInv_CostPriceHist.cshtml",
     "legacyPath": "Views/Inv_CostPriceHist/BindDataInv_CostPriceHist.cshtml",
-    "htmlPage": "/screens/inv_costpricehist.html",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
     "apiEndpoint": "/api/v1/cost-price-hist"
@@ -226,7 +206,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInv_CostPriceHist_Calc.cshtml",
     "legacyPath": "Views/Inv_CostPriceHist/BindDataInv_CostPriceHist_Calc.cshtml",
-    "htmlPage": "/screens/inv_costpricehist.html",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
     "apiEndpoint": "/api/v1/cost-price-hist"
@@ -237,7 +216,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInvF_InvAudit.cshtml",
     "legacyPath": "Views/InvFInvAudit/BindDataInvF_InvAudit.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -248,7 +226,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInvF_InventoryCusReturn.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/BindDataInvF_InventoryCusReturn.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -259,7 +236,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInvF_InventoryIn.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/BindDataInvF_InventoryIn.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -270,7 +246,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInvF_MoveOrd.cshtml",
     "legacyPath": "Views/InvF_MoveOrd/BindDataInvF_MoveOrd.cshtml",
-    "htmlPage": "/screens/invf_moveord.html",
     "spaRoute": "/move-ord",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-move-ord"
@@ -281,7 +256,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataInvFInventoryReturnSup.cshtml",
     "legacyPath": "Views/InvFInventoryReturnSup/BindDataInvFInventoryReturnSup.cshtml",
-    "htmlPage": "/screens/invf_returnsup.html",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-return-sup/search"
@@ -292,7 +266,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMap_UserInNotifyType.cshtml",
     "legacyPath": "Views/Map_UserInNotifyType/BindDataMap_UserInNotifyType.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/notify-map",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/notify-map"
@@ -303,7 +276,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_ColumnConfigGroup.cshtml",
     "legacyPath": "Views/Mst_ColumnConfigGroup/BindDataMst_ColumnConfigGroup.cshtml",
-    "htmlPage": "/screens/mst_columnconfiggroup.html",
     "spaRoute": "/catalog/column-config-groups",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/column-config-groups"
@@ -314,7 +286,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_Customer.cshtml",
     "legacyPath": "Views/Mst_Customer/BindDataMst_Customer.cshtml",
-    "htmlPage": "/screens/mst_customer.html",
     "spaRoute": "/catalog/mst-customers",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/customers"
@@ -325,7 +296,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_Inventory.cshtml",
     "legacyPath": "Views/Mst_Inventory/BindDataMst_Inventory.cshtml",
-    "htmlPage": "/screens/mst_inventory.html",
     "spaRoute": "/catalog/mst-inventories",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-inventories"
@@ -336,7 +306,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_InventoryLevelType.cshtml",
     "legacyPath": "Views/Mst_InventoryLevelType/BindDataMst_InventoryLevelType.cshtml",
-    "htmlPage": "/screens/mst_inventory.html",
     "spaRoute": "/catalog/inv-level-types",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/inv-level-types"
@@ -347,7 +316,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_InventoryType.cshtml",
     "legacyPath": "Views/Mst_InventoryType/BindDataMst_InventoryType.cshtml",
-    "htmlPage": "/screens/mst_inventory.html",
     "spaRoute": "/catalog/inv-types",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/inv-types"
@@ -358,7 +326,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_InvInType.cshtml",
     "legacyPath": "Views/Mst_InvInType/BindDataMst_InvInType.cshtml",
-    "htmlPage": "/screens/mst_inventory.html",
     "spaRoute": "/catalog/inv-in-types",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/inv-in-types"
@@ -369,7 +336,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_InvOutType.cshtml",
     "legacyPath": "Views/Mst_InvOutType/BindDataMst_InvOutType.cshtml",
-    "htmlPage": "/screens/mst_inventory.html",
     "spaRoute": "/catalog/inv-out-types",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/inv-out-types"
@@ -380,7 +346,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_Product.cshtml",
     "legacyPath": "Views/Mst_Product/BindDataMst_Product.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/products/search"
@@ -391,7 +356,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMst_ProductGroup.cshtml",
     "legacyPath": "Views/Mst_ProductGroupSub/BindDataMst_ProductGroup.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-product-groups",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-product-groups"
@@ -402,7 +366,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataMstBrand.cshtml",
     "legacyPath": "Views/MstBrand/BindDataMstBrand.cshtml",
-    "htmlPage": "/screens/mst_brand.html",
     "spaRoute": "/catalog/mst-brands",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-brands"
@@ -413,7 +376,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_Inv_InventoryBalance.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -424,7 +386,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_Inv_InventoryBalance_Extend.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance_Extend.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -435,7 +396,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_Inv_InventoryBalance_Minimum.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance_Minimum.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -446,7 +406,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_Inv_InventoryBalance_StorageTime.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_Inv_InventoryBalance_StorageTime.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -457,7 +416,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_Inventory_In_Out_Inv.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_Inventory_In_Out_Inv.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -468,7 +426,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_InventoryInDtl.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_InventoryInDtl.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -479,7 +436,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_InvF_WarehouseCard.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_InvF_WarehouseCard.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -490,7 +446,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BindDataRpt_MapDeliveryOrder_ByInvFIOut.cshtml",
     "legacyPath": "Views/Report/BindDataRpt_MapDeliveryOrder_ByInvFIOut.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -501,7 +456,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 BuyPackage.cshtml",
     "legacyPath": "Views/Register/BuyPackage.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/register/packages"
@@ -512,7 +466,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ChangePassword.cshtml",
     "legacyPath": "Views/Sys_User/ChangePassword.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/sys-users"
@@ -523,7 +476,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Combo.cshtml",
     "legacyPath": "Views/InvFInventoryReturnSup/Combo.cshtml",
-    "htmlPage": "/screens/invf_returnsup.html",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-return-sup/search"
@@ -534,7 +486,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ComboAppr.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/ComboAppr.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -545,7 +496,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Contact.cshtml",
     "legacyPath": "Views/Home/Contact.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/w5/home/about"
@@ -556,7 +506,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 CreateNetwork.cshtml",
     "legacyPath": "Views/Register/CreateNetwork.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/register/packages"
@@ -567,7 +516,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 CreateNetworkNoCreateOrg.cshtml",
     "legacyPath": "Views/Register/CreateNetworkNoCreateOrg.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/register/packages"
@@ -578,7 +526,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Customer.cshtml",
     "legacyPath": "Views/ModalCommon/Customer.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -589,7 +536,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ExportCross.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/ExportCross.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -600,7 +546,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Forget.cshtml",
     "legacyPath": "Views/Account/Forget.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/account/login"
@@ -611,7 +556,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetBOM.cshtml",
     "legacyPath": "Views/Mst_Product/GetBOM.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/products/search"
@@ -622,7 +566,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetCustomerSearch.cshtml",
     "legacyPath": "Views/ModalCommon/GetCustomerSearch.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -633,7 +576,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetFunction.cshtml",
     "legacyPath": "Views/Sys_Access/GetFunction.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-access",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/sys-access"
@@ -644,7 +586,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetInvOutSearch.cshtml",
     "legacyPath": "Views/ModalCommon/GetInvOutSearch.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -655,7 +596,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetInvOutTypeSearch.cshtml",
     "legacyPath": "Views/ModalCommon/GetInvOutTypeSearch.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -666,7 +606,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetLstUnitCodeByProduct.cshtml",
     "legacyPath": "Views/ModalCommon/GetLstUnitCodeByProduct.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -677,7 +616,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetProductSearch.cshtml",
     "legacyPath": "Views/ModalCommon/GetProductSearch.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -688,7 +626,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetProductSearchOrder.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/GetProductSearchOrder.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -699,7 +636,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetSysObject.cshtml",
     "legacyPath": "Views/Sys_Group/GetSysObject.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-groups",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/sys-groups"
@@ -710,7 +646,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetSysUser.cshtml",
     "legacyPath": "Views/Sys_Group/GetSysUser.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-groups",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/sys-groups"
@@ -721,7 +656,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetTonKhoNoKK.cshtml",
     "legacyPath": "Views/InvFInvAudit/GetTonKhoNoKK.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -732,7 +666,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 GetUserMapInventory.cshtml",
     "legacyPath": "Views/Mst_UserMapInventory/GetUserMapInventory.cshtml",
-    "htmlPage": "/screens/mst_inventory.html",
     "spaRoute": "/catalog/mst-user-map-inventory",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/user-map-inventories"
@@ -743,7 +676,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ImportExcel.cshtml",
     "legacyPath": "Views/InvF_InventoryInFG/ImportExcel.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/catalog/inv-in-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in-fg/search"
@@ -754,7 +686,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Info_InvF_InventoryCusReturn.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/Info_InvF_InventoryCusReturn.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -765,7 +696,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Info_InvF_InventoryIn.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/Info_InvF_InventoryIn.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -776,7 +706,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Inv_CostPriceHist_Calc.cshtml",
     "legacyPath": "Views/Inv_CostPriceHist/Inv_CostPriceHist_Calc.cshtml",
-    "htmlPage": "/screens/inv_costpricehist.html",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
     "apiEndpoint": "/api/v1/cost-price-hist"
@@ -787,7 +716,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 License.cshtml",
     "legacyPath": "Views/Home/License.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/w5/home/about"
@@ -798,7 +726,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Lo.cshtml",
     "legacyPath": "Views/InvFInvAudit/Lo.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -809,7 +736,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Load_Table_InvF_InventoryCusReturnDtl.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/Load_Table_InvF_InventoryCusReturnDtl.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -820,7 +746,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Load_Table_InvF_InventoryInDtl.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/Load_Table_InvF_InventoryInDtl.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -831,7 +756,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Load_Table_InvF_InventoryInQR.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/Load_Table_InvF_InventoryInQR.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -842,7 +766,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Load_Table_InvF_InventoryOutDtl.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtl.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -853,7 +776,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Load_Table_InvF_InventoryOutDtlExportCross.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -864,7 +786,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Load_Table_InvF_InventoryReturnSup.cshtml",
     "legacyPath": "Views/InvFInventoryReturnSup/Load_Table_InvF_InventoryReturnSup.cshtml",
-    "htmlPage": "/screens/invf_returnsup.html",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-return-sup/search"
@@ -875,7 +796,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadData.cshtml",
     "legacyPath": "Views/Mst_Product/LoadData.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/products/search"
@@ -886,7 +806,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadLot.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/LoadLot.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -897,7 +816,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_Area.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_Area.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-areas",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/areas"
@@ -908,7 +826,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_Customer.cshtml",
     "legacyPath": "Views/Sys_User/LoadMst_Customer.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/sys-users"
@@ -919,7 +836,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_CustomerGroup.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_CustomerGroup.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-customer-groups",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-customer-groups"
@@ -930,7 +846,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_CustomerSource.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_CustomerSource.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-customer-sources",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-customer-sources"
@@ -941,7 +856,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_District.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_District.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-districts",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/districts"
@@ -952,7 +866,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_DistrictInSolution.cshtml",
     "legacyPath": "Views/AdminBase/LoadMst_DistrictInSolution.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-districts",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/districts"
@@ -963,7 +876,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_GovIDType.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_GovIDType.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-gov-id-types",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/gov-id-types"
@@ -974,7 +886,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_GovTaxID.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_GovTaxID.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-gov-tax-id",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/gov-tax-ids"
@@ -985,7 +896,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_GovTaxIDInSolution.cshtml",
     "legacyPath": "Views/AdminBase/LoadMst_GovTaxIDInSolution.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-gov-tax-id",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/gov-tax-ids"
@@ -996,7 +906,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_NNT.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_NNT.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-nnt",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/nnts"
@@ -1007,7 +916,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_PhuTung_SerPack.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_PhuTung_SerPack.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/load-data/phu-tung-ser-pack"
@@ -1018,7 +926,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_Province.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_Province.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-provinces",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/provinces"
@@ -1029,7 +936,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadMst_Ward.cshtml",
     "legacyPath": "Views/LoadData/LoadMst_Ward.cshtml",
-    "htmlPage": "/screens/mst_loaddata.html",
     "spaRoute": "/catalog/mst-wards",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/master/wards"
@@ -1040,7 +946,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadProduct.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/LoadProduct.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1051,7 +956,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadQRCode.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/LoadQRCode.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -1062,7 +966,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoadSerial.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/LoadSerial.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1073,7 +976,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Login.cshtml",
     "legacyPath": "Views/Account/Login.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/account/login"
@@ -1084,7 +986,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoKiemKe.cshtml",
     "legacyPath": "Views/InvFInvAudit/LoKiemKe.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1095,7 +996,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LoNoKK.cshtml",
     "legacyPath": "Views/InvFInvAudit/LoNoKK.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1106,7 +1006,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Lst_Product.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/Lst_Product.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1117,7 +1016,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 lstHangHoaXacThuc.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/lstHangHoaXacThuc.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -1128,7 +1026,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 lstInvF_InventoryOutDtl.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/lstInvF_InventoryOutDtl.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1139,7 +1036,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 lstInvF_InventoryOutDtlExportCross.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/lstInvF_InventoryOutDtlExportCross.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1150,7 +1046,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LstProduct.cshtml",
     "legacyPath": "Views/InvFInvAudit/LstProduct.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1161,7 +1056,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 LstProductDaKiem.cshtml",
     "legacyPath": "Views/InvFInvAudit/LstProductDaKiem.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1172,7 +1066,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 MainInformation.cshtml",
     "legacyPath": "Views/Mst_Customer/MainInformation.cshtml",
-    "htmlPage": "/screens/mst_customer.html",
     "spaRoute": "/catalog/mst-customers",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/customers"
@@ -1183,7 +1076,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Modal.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/Modal.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1194,7 +1086,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ModalCreate.cshtml",
     "legacyPath": "Views/MstBrand/ModalCreate.cshtml",
-    "htmlPage": "/screens/mst_brand.html",
     "spaRoute": "/catalog/mst-brands",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-brands"
@@ -1205,7 +1096,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Modals.cshtml",
     "legacyPath": "Views/Inv_CostPriceHist/Modals.cshtml",
-    "htmlPage": "/screens/inv_costpricehist.html",
     "spaRoute": "/catalog/cost-price-hist",
     "category": "Giá vốn & Điều hành",
     "apiEndpoint": "/api/v1/cost-price-hist"
@@ -1216,7 +1106,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ModalUpdate.cshtml",
     "legacyPath": "Views/MstBrand/ModalUpdate.cshtml",
-    "htmlPage": "/screens/mst_brand.html",
     "spaRoute": "/catalog/mst-brands",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-brands"
@@ -1227,7 +1116,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Model.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/Model.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1238,7 +1126,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Mst_CustomerGroup_Info.cshtml",
     "legacyPath": "Views/Mst_CustomerGroup/Mst_CustomerGroup_Info.cshtml",
-    "htmlPage": "/screens/mst_customer.html",
     "spaRoute": "/catalog/mst-customer-groups",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-customer-groups"
@@ -1249,7 +1136,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Mst_CustomerSource_Info.cshtml",
     "legacyPath": "Views/Mst_CustomerSource/Mst_CustomerSource_Info.cshtml",
-    "htmlPage": "/screens/mst_customer.html",
     "spaRoute": "/catalog/mst-customer-sources",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-customer-sources"
@@ -1260,7 +1146,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Mst_Unit_Info.cshtml",
     "legacyPath": "Views/Mst_Unit/Mst_Unit_Info.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-units",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/mst-units"
@@ -1271,7 +1156,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ProductGetSolution.cshtml",
     "legacyPath": "Views/ModalCommon/ProductGetSolution.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -1282,7 +1166,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ProductInformation.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/ProductInformation.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1293,7 +1176,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ProductInformation_Update.cshtml",
     "legacyPath": "Views/Mst_Product/ProductInformation_Update.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/products/search"
@@ -1304,7 +1186,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ProductIngredient.cshtml",
     "legacyPath": "Views/Mst_Product/ProductIngredient.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/products/search"
@@ -1315,7 +1196,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ProductOtherInformation.cshtml",
     "legacyPath": "Views/Mst_Product/ProductOtherInformation.cshtml",
-    "htmlPage": "/screens/mst_product.html",
     "spaRoute": "/catalog/mst-products",
     "category": "Danh mục Master",
     "apiEndpoint": "/api/v1/products/search"
@@ -1326,7 +1206,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 RecordCount.cshtml",
     "legacyPath": "Views/Inv_InventorySecret/RecordCount.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/inventory-secrets",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/inventory-secrets"
@@ -1337,7 +1216,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Reset.cshtml",
     "legacyPath": "Views/Account/Reset.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/account/login"
@@ -1348,7 +1226,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Inv_InventoryBalance.cshtml",
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1359,7 +1236,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Inv_InventoryBalance_ByInvCodeLeaf.cshtml",
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_ByInvCodeLeaf.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1370,7 +1246,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Inv_InventoryBalance_ByStorageMonth.cshtml",
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_ByStorageMonth.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1381,7 +1256,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Inv_InventoryBalance_Extend.cshtml",
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_Extend.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1392,7 +1266,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Inv_InventoryBalance_Minimum.cshtml",
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_Minimum.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1403,7 +1276,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Inv_InventoryBalance_StorageTime.cshtml",
     "legacyPath": "Views/Report/Rpt_Inv_InventoryBalance_StorageTime.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1414,7 +1286,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_InvBalLot_MaxExpiredDateByInv.cshtml",
     "legacyPath": "Views/Report/Rpt_InvBalLot_MaxExpiredDateByInv.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1425,7 +1296,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Inventory_In_Out_Inv.cshtml",
     "legacyPath": "Views/Report/Rpt_Inventory_In_Out_Inv.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1436,7 +1306,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_InventoryInDtl.cshtml",
     "legacyPath": "Views/Report/Rpt_InventoryInDtl.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1447,7 +1316,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_InvF_InventoryOutDtl.cshtml",
     "legacyPath": "Views/Report/Rpt_InvF_InventoryOutDtl.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1458,7 +1326,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_MapDeliveryOrder_ByInvFIOut.cshtml",
     "legacyPath": "Views/Report/Rpt_MapDeliveryOrder_ByInvFIOut.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1469,7 +1336,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Summary_In_Out.cshtml",
     "legacyPath": "Views/Report/Rpt_Summary_In_Out.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1480,7 +1346,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Summary_In_Out_Sup_Pivot.cshtml",
     "legacyPath": "Views/Report/Rpt_Summary_In_Out_Sup_Pivot.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1491,7 +1356,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Summary_In_Pivot.cshtml",
     "legacyPath": "Views/Report/Rpt_Summary_In_Pivot.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1502,7 +1366,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Summary_InAndReturnSup.cshtml",
     "legacyPath": "Views/Report/Rpt_Summary_InAndReturnSup.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1513,7 +1376,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Summary_Out_Pivot.cshtml",
     "legacyPath": "Views/Report/Rpt_Summary_Out_Pivot.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1524,7 +1386,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Rpt_Summary_QtyInvByPeriod.cshtml",
     "legacyPath": "Views/Report/Rpt_Summary_QtyInvByPeriod.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/inv-balance"
@@ -1535,7 +1396,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 RptInv_BalanceSerial.cshtml",
     "legacyPath": "Views/Reports/RptInv_BalanceSerial.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/balance-serial"
@@ -1546,7 +1406,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 RptInv_InventoryBalanceMonth.cshtml",
     "legacyPath": "Views/Reports/RptInv_InventoryBalanceMonth.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/balance-serial"
@@ -1557,7 +1416,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 RptInvF_InventoryInFGSum.cshtml",
     "legacyPath": "Views/Reports/RptInvF_InventoryInFGSum.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/balance-serial"
@@ -1568,7 +1426,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 RptInvF_InventoryOutFGSum.cshtml",
     "legacyPath": "Views/Reports/RptInvF_InventoryOutFGSum.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/balance-serial"
@@ -1579,7 +1436,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 RptSv_Rpt_InvoiceSummary_01.cshtml",
     "legacyPath": "Views/Report/RptSv_Rpt_InvoiceSummary_01.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/reports/invoice-summary-01"
@@ -1590,7 +1446,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Scripts.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/Scripts.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -1601,7 +1456,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 SearchCustomer.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchCustomer.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1612,7 +1466,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 SearchInventoryIn.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchInventoryIn.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1623,7 +1476,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 SearchInvInType.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchInvInType.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1634,7 +1486,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 SearchProduct.cshtml",
     "legacyPath": "Views/InvFInvAudit/SearchProduct.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1645,7 +1496,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 SearchProductInInvIn.cshtml",
     "legacyPath": "Views/InvFInventoryReturnSup/SearchProductInInvIn.cshtml",
-    "htmlPage": "/screens/invf_returnsup.html",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-return-sup/search"
@@ -1656,7 +1506,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 SearchProductInOrder.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/SearchProductInOrder.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1667,7 +1516,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Serial.cshtml",
     "legacyPath": "Views/InvFInvAudit/Serial.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1678,7 +1526,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 SerialKiemKe.cshtml",
     "legacyPath": "Views/InvFInvAudit/SerialKiemKe.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1689,7 +1536,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Setting.cshtml",
     "legacyPath": "Views/Notification/Setting.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/notify-map",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/w7/notification/setting"
@@ -1700,7 +1546,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowDetailData.cshtml",
     "legacyPath": "Views/Sys_Access/ShowDetailData.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-access",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/sys-access"
@@ -1711,7 +1556,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 showInvCodeInActual.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/showInvCodeInActual.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1722,7 +1566,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 showInvCodeInActual_Old.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/showInvCodeInActual_Old.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -1733,7 +1576,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 showInvCodeInActualCombo.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/showInvCodeInActualCombo.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1744,7 +1586,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 showOptionProductInInvIn.cshtml",
     "legacyPath": "Views/InvFInventoryReturnSup/showOptionProductInInvIn.cshtml",
-    "htmlPage": "/screens/invf_returnsup.html",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-return-sup/search"
@@ -1755,7 +1596,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 showOptionProductInOrder.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/showOptionProductInOrder.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1766,7 +1606,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupChangePassword.cshtml",
     "legacyPath": "Views/Sys_User/ShowPopupChangePassword.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/sys-users"
@@ -1777,7 +1616,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupChangePasswordCheckOld.cshtml",
     "legacyPath": "Views/Sys_User/ShowPopupChangePasswordCheckOld.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/sys-users"
@@ -1788,7 +1626,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupCustomer.cshtml",
     "legacyPath": "Views/InvF_InventoryCusReturn/ShowPopupCustomer.cshtml",
-    "htmlPage": "/screens/invf_cusreturn.html",
     "spaRoute": "/catalog/inv-cus-return",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-cus-return/search"
@@ -1799,7 +1636,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupGenNetwork.cshtml",
     "legacyPath": "Views/Register/ShowPopupGenNetwork.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/register/packages"
@@ -1810,7 +1646,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupInvF_InventoryIn_UpdBusinessGroupCode.cshtml",
     "legacyPath": "Views/InvF_InventoryIn/ShowPopupInvF_InventoryIn_UpdBusinessGroupCode.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/inv-in",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in/search"
@@ -1821,7 +1656,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1832,7 +1666,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupInvInOut.cshtml",
     "legacyPath": "Views/InvF_MoveOrd/ShowPopupInvInOut.cshtml",
-    "htmlPage": "/screens/invf_moveord.html",
     "spaRoute": "/move-ord",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-move-ord"
@@ -1843,7 +1676,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupLicense.cshtml",
     "legacyPath": "Views/License/ShowPopupLicense.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/license/org-licenses"
@@ -1854,7 +1686,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupLo.cshtml",
     "legacyPath": "Views/InvF_MoveOrd/ShowPopupLo.cshtml",
-    "htmlPage": "/screens/invf_moveord.html",
     "spaRoute": "/move-ord",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-move-ord"
@@ -1865,7 +1696,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupProFile.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/ShowPopupProFile.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1876,7 +1706,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowPopupSerial.cshtml",
     "legacyPath": "Views/InvF_InventoryInFG/ShowPopupSerial.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/catalog/inv-in-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in-fg/search"
@@ -1887,7 +1716,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowTonKho.cshtml",
     "legacyPath": "Views/InvFInvAudit/ShowTonKho.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1898,7 +1726,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 ShowTonKhoPhanBo.cshtml",
     "legacyPath": "Views/ModalCommon/ShowTonKhoPhanBo.cshtml",
-    "htmlPage": "/screens/modal_media.html",
     "spaRoute": "/media",
     "category": "Modal & Thư viện Media",
     "apiEndpoint": "/api/v1/w5/modal/products"
@@ -1909,7 +1736,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 StopService.cshtml",
     "legacyPath": "Views/Sys_User/StopService.cshtml",
-    "htmlPage": "/screens/sys_admin.html",
     "spaRoute": "/catalog/sys-users",
     "category": "Quản trị & Phân quyền",
     "apiEndpoint": "/api/v1/master/sys-users"
@@ -1920,7 +1746,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 TabXacThuc.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/TabXacThuc.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1931,7 +1756,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Template.cshtml",
     "legacyPath": "Views/InvFInvAudit/Template.cshtml",
-    "htmlPage": "/screens/invf_invaudit.html",
     "spaRoute": "/inv-audit",
     "category": "Kiểm kê & Điều chuyển",
     "apiEndpoint": "/api/v1/inv-audit/search"
@@ -1942,7 +1766,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Template_Scripts.cshtml",
     "legacyPath": "Views/InvFInventoryReturnSup/Template_Scripts.cshtml",
-    "htmlPage": "/screens/invf_returnsup.html",
     "spaRoute": "/catalog/inv-return-sup",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-return-sup/search"
@@ -1953,7 +1776,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Template_ScriptsExportCross.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/Template_ScriptsExportCross.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1964,7 +1786,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 TemplateExportCross.cshtml",
     "legacyPath": "Views/InvF_InventoryOut/TemplateExportCross.cshtml",
-    "htmlPage": "/screens/invf_inventoryout.html",
     "spaRoute": "/inv-out",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-out/search"
@@ -1975,7 +1796,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 Update.cshtml",
     "legacyPath": "Views/InvF_InventoryInFG/Update.cshtml",
-    "htmlPage": "/screens/invf_inventoryin.html",
     "spaRoute": "/catalog/inv-in-fg",
     "category": "Nghiệp vụ Nhập/Xuất",
     "apiEndpoint": "/api/v1/inv-in-fg/search"
@@ -1986,7 +1806,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 VnPayReturn.cshtml",
     "legacyPath": "Views/Register/VnPayReturn.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/register/packages"
@@ -1997,7 +1816,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 VnPayReturnLiceseAdd.cshtml",
     "legacyPath": "Views/License/VnPayReturnLiceseAdd.cshtml",
-    "htmlPage": "/screens/register_license_home.html",
     "spaRoute": "/",
     "category": "Đăng ký & Bản quyền",
     "apiEndpoint": "/api/v1/license/org-licenses"
@@ -2008,7 +1826,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 WG_Rpt_Inv_InventoryBalance.cshtml",
     "legacyPath": "Views/DashboardRpt/WG_Rpt_Inv_InventoryBalance.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
@@ -2019,7 +1836,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 WG_Rpt_Summary_In_Pivot.cshtml",
     "legacyPath": "Views/DashboardRpt/WG_Rpt_Summary_In_Pivot.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"
@@ -2030,7 +1846,6 @@ export const SCREENS_CATALOG_185 = [
     "type": "cshtml",
     "provenance": "port 1:1 WG_Rpt_Summary_Out_Pivot.cshtml",
     "legacyPath": "Views/DashboardRpt/WG_Rpt_Summary_Out_Pivot.cshtml",
-    "htmlPage": "/screens/reports_inventory.html",
     "spaRoute": "/reports",
     "category": "Báo cáo Quản trị",
     "apiEndpoint": "/api/v1/dashboard-rpt/inventory-balance"

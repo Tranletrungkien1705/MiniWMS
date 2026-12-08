@@ -105,7 +105,7 @@ public class OsInosDiscountCode : IOrgOwned
     public int Id { get; set; }
     public Guid OrgId { get; set; }                               // OrgID
     public string DiscountCode { get; set; } = "";                // DiscountCode: Mã giảm giá
-    public string? DlCode { get; set; }                           // DLCode: Mã đại lý áp dụng (vd: idocNet)
+    public string? DlCode { get; set; }                           // DLCode: Mã đại lý áp dụng (vd: DL-VN-01)
     public string DiscountType { get; set; } = "1";               // DiscountType: 1 = %, 2 = Số tiền cố định (Dispose)
     public decimal DiscountAmount { get; set; }                   // DiscountAmount: Giá trị giảm (% hoặc VND)
     public int RemainQty { get; set; } = 100;                     // RemainQty: Lượt dùng còn lại

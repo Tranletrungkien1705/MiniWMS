@@ -283,31 +283,31 @@ public class MasterCatalogAndScreensTests
     }
 
     [Fact]
-    public void StaticScreens_CoverAll_185_Entries_WithZeroLegacyBranding()
+    public void PureReactSpa_HasZeroStaticScreens_ZeroCshtml_ZeroIframe_ZeroLegacyBranding()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-        var screensDir = Path.Combine(root, "wwwroot", "screens");
+        var wwwrootDir = Path.Combine(root, "wwwroot");
+        var screensDir = Path.Combine(wwwrootDir, "screens");
+        var viewsDir = Path.Combine(root, "Views");
         var clientSrcDir = Path.Combine(root, "clientapp", "src");
 
-        Assert.True(Directory.Exists(screensDir), $"Missing screens dir: {screensDir}");
-        Assert.True(File.Exists(Path.Combine(screensDir, "index.html")));
-        Assert.True(File.Exists(Path.Combine(screensDir, "_screen-kit.js")));
-        Assert.True(File.Exists(Path.Combine(screensDir, "_screen-kit.css")));
+        // 100% Pure React SPA: không còn thư mục Views (.cshtml) hay wwwroot/screens/*.html
+        Assert.False(Directory.Exists(screensDir), $"Static HTML screens dir must be deleted: {screensDir}");
+        Assert.False(Directory.Exists(viewsDir), $"Legacy MVC Views dir must be deleted: {viewsDir}");
+        Assert.True(0 == Directory.GetFiles(root, "*.cshtml", SearchOption.AllDirectories)
+            .Count(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")));
+        var htmlFiles = Directory.GetFiles(wwwrootDir, "*.html", SearchOption.AllDirectories);
+        Assert.Single(htmlFiles);
+        Assert.Equal("index.html", Path.GetFileName(htmlFiles[0]), StringComparer.OrdinalIgnoreCase);
 
-        var allHtml = string.Join("\n", Directory.GetFiles(screensDir, "*.html").Select(File.ReadAllText));
+        // Catalog 185 màn hình đã chuyển sang React SPA routes (không còn htmlPage)
         var catalogJs = File.ReadAllText(Path.Combine(clientSrcDir, "data", "screensCatalog185.js"));
-
-        // Verify all 185 provenance labels exist in screensCatalog185.js AND in wwwroot/screens/*.html
         var provMatches = System.Text.RegularExpressions.Regex.Matches(catalogJs, "\"provenance\":\\s*\"(port 1:1 [^\"]+)\"");
         Assert.Equal(185, provMatches.Count);
-        foreach (System.Text.RegularExpressions.Match m in provMatches)
-        {
-            var prov = m.Groups[1].Value;
-            Assert.Contains(prov, allHtml, StringComparison.Ordinal);
-        }
+        Assert.DoesNotContain("/screens/", catalogJs, StringComparison.OrdinalIgnoreCase);
 
-        // Verify zero idocNet / eCore branding in wwwroot and clientapp/src
-        foreach (var dir in new[] { Path.Combine(root, "wwwroot"), clientSrcDir })
+        // Verify zero idocNet / eCore branding and zero <iframe> in wwwroot & clientapp/src
+        foreach (var dir in new[] { wwwrootDir, clientSrcDir })
         {
             foreach (var file in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories))
             {
@@ -316,6 +316,7 @@ public class MasterCatalogAndScreensTests
                 var content = File.ReadAllText(file);
                 Assert.DoesNotContain("idocnet", content, StringComparison.OrdinalIgnoreCase);
                 Assert.DoesNotContain("ecore", content, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("<iframe", content, StringComparison.OrdinalIgnoreCase);
             }
         }
     }

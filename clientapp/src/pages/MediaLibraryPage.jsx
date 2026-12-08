@@ -142,6 +142,7 @@ export default function MediaLibraryPage() {
   const [activeFolder, setActiveFolder] = useState('ALL')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -152,12 +153,12 @@ export default function MediaLibraryPage() {
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
-  const load = async (f = activeFolder, kw = q, pg = page) => {
+  const load = async (f = activeFolder, kw = q, pg = page, ps = pageSize) => {
     setLoading(true)
     try {
       const [fd, list] = await Promise.all([
         api.mediaFolders(),
-        api.mediaList({ Folder: f === 'ALL' ? '' : f, Q: kw, Page: pg, PageSize: 20 })
+        api.mediaList({ Folder: f === 'ALL' ? '' : f, Q: kw, Page: pg, PageSize: ps })
       ])
       setFolders(fd.items || [])
       setRows(list.items || [])
@@ -166,7 +167,7 @@ export default function MediaLibraryPage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(activeFolder, q, page) }, [activeFolder, page])
+  useEffect(() => { load(activeFolder, q, page, pageSize) }, [activeFolder, page, pageSize])
 
   const remove = async (row) => {
     if (!window.confirm(`Xóa tệp '${row.fileName}' khỏi thư viện?`)) return
@@ -277,7 +278,13 @@ export default function MediaLibraryPage() {
                 </tbody>
               </table>
             </div>
-            <Pager page={page} pageSize={20} total={total} onPage={setPage} />
+            <Pager
+              page={page}
+              pageSize={pageSize}
+              total={total}
+              onPage={setPage}
+              onPageSize={ps => { setPageSize(ps); setPage(1) }}
+            />
           </div>
         </div>
       </div>

@@ -395,6 +395,6 @@ public static class TurboBWave7Seeder
             $"ALTER TABLE {S}.\"RptSvRptInvoiceSummaries\" ADD COLUMN IF NOT EXISTS \"NNTFullName\" text, ADD COLUMN IF NOT EXISTS \"NNTAddress\" text, ADD COLUMN IF NOT EXISTS \"ListInvoiceNoDel\" text, ADD COLUMN IF NOT EXISTS \"LogLUDTimeUTC\" timestamp, ADD COLUMN IF NOT EXISTS \"LogLUBy\" text"
         };
         foreach (var s in stmts)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Migration skipped: {0}", ex.Message); }
     }
 }

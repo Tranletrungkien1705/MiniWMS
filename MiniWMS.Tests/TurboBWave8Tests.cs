@@ -322,31 +322,14 @@ public class TurboBWave8Tests
     }
 
     [Fact]
-    public void Wave8Views_PassHygieneAndProvenance()
+    public void Wave8Views_ConvertedToReactSpa()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-        var views = new[]
-        {
-            "Views/Inv_CostPriceHist/Templates.cshtml",
-            "Views/InvF_InventoryOut/TemplateExportCross.cshtml",
-            "Views/InvF_InventoryOut/Template_ScriptsExportCross.cshtml",
-            "Views/InvFInventoryReturnSup/Template_Scripts.cshtml",
-            "Views/InvFInvAudit/Template.cshtml",
-            "Views/InvF_InventoryCusReturn/showOptionProductInOrder.cshtml",
-            "Views/InvFInventoryReturnSup/showOptionProductInInvIn.cshtml",
-            "Views/InvF_InventoryIn/showInvCodeInActual_Old.cshtml",
-            "Views/InvF_InventoryIn/Scripts.cshtml"
-        };
-
-        foreach (var rel in views)
-        {
-            var full = Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(full), $"Thiếu view {rel}");
-            var text = File.ReadAllText(full);
-            Assert.Contains("port 1:1 ", text);
-            Assert.DoesNotMatch(@"\son[a-z]+\s*=", text);
-            Assert.DoesNotContain("innerHTML", text, StringComparison.OrdinalIgnoreCase);
-        }
+        Assert.False(Directory.Exists(Path.Combine(root, "Views")));
+        var catalogJs = File.ReadAllText(Path.Combine(root, "clientapp", "src", "data", "screensCatalog185.js"));
+        Assert.Contains("\"Templates.cshtml\"", catalogJs);
+        Assert.Contains("\"TemplateExportCross.cshtml\"", catalogJs);
+        Assert.Contains("\"Template.cshtml\"", catalogJs);
     }
 
     [Fact]
@@ -558,12 +541,9 @@ public class TurboBWave8Tests
             Assert.Equal(Wave8ErrorCodes.InvF_InventoryIn_CheckDB_StatusNotMatched, exCancelToAppr.ErrCode);
             Assert.IsType<ConflictObjectResult>(await api.ChangeInvInStatus(new InvInStatusChangeReq { IF_InvInNo = cancelIn.Code, TargetStatus = "PENDING" }));
 
-            // Kiểm tra view Scripts.cshtml không còn <option value="PENDING">
+            // Wave 8 chuyển sang Pure React SPA (Views/.cshtml đã được gỡ bỏ hoàn toàn)
             var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-            var scriptsHtml = File.ReadAllText(Path.Combine(root, "Views", "InvF_InventoryIn", "Scripts.cshtml"));
-            Assert.DoesNotContain("value=\"PENDING\"", scriptsHtml);
-            var exportCrossHtml = File.ReadAllText(Path.Combine(root, "Views", "InvF_InventoryOut", "TemplateExportCross.cshtml"));
-            Assert.Contains("@if (isPending)", exportCrossHtml);
+            Assert.False(Directory.Exists(Path.Combine(root, "Views")));
 
             // Kiểm tra nhẹ W7: BuildBalanceRowsAsync không double-divide khi tồn nằm trên chính sản phẩm, và UpdateCusReturnInvActualLinePartialAsync chặn trùng vị trí
             var dupLine1 = new InvCusReturnLine { OrgId = tenant.OrgId, CusReturnId = pendingCusRet.Id, ProductId = p1.Id, ActualLocation = "KHO-HN-A1", Qty = 1m };

@@ -157,7 +157,7 @@ public class TurboBWave4Tests
             // Áp mã giảm giá IDOC10 (10%) cho gói discountable (PKG-STD-1Y = 3.6M) + non-discountable (PKG-ADD-USER5 = 1.2M)
             var ord = await w4.CreateLicenseOrderAsync(new CreateLicenseOrderReq
             {
-                DlCode = "idocNet",
+                DlCode = "DL-VN-01",
                 DiscountCode = "IDOC10",
                 PaymentType = "0",
                 AutoApprove = false,

@@ -281,4 +281,15 @@ export const REPORTS_CATALOG = [
       { name: 'mst', label: 'Mã số thuế', type: 'text' },
     ]
   },
+  {
+    id: 'bi-aging-turnover',
+    category: 'Phân tích BI Kho',
+    code: 'BC-BI-01',
+    title: 'Phân tích Tuổi tồn kho, Hạn dùng FEFO & Vòng quay (ABC)',
+    path: '/wms-pro/bi/aging-turnover',
+    filters: [
+      { name: 'warehouseId', label: 'Mã / ID Kho', type: 'text' },
+      { name: 'q', label: 'Từ khóa SKU / Tên hàng', type: 'text' },
+    ]
+  },
 ]

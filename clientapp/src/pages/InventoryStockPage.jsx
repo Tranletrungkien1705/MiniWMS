@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, downloadExportFile, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtMoney, fmtNum } from '../api'
-import { DetailDrawer, Flash, PickerField, formatFieldLabel } from '../components/UiKit'
+import { DetailDrawer, Flash, Pager, PickerField, formatFieldLabel } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
 
 export default function InventoryStockPage() {
@@ -17,6 +17,8 @@ export default function InventoryStockPage() {
   const [err, setErr] = useState('')
   const [selectedBalance, setSelectedBalance] = useState(null)
   const [selectedCardRow, setSelectedCardRow] = useState(null)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
 
   useEffect(() => { api.warehouses().then(r => setWarehouses(r.items)) }, [])
 
@@ -50,6 +52,7 @@ export default function InventoryStockPage() {
   })
   const totalValue = filteredBalances.reduce((s, r) => s + (r.value || 0), 0)
   const totalQty = filteredBalances.reduce((s, r) => s + (r.qty || 0), 0)
+  const pagedBalances = filteredBalances.slice((page - 1) * pageSize, page * pageSize)
 
   const runExport = async (fn) => {
     setErr('')
@@ -175,7 +178,7 @@ export default function InventoryStockPage() {
               <tbody>
                 {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
                 {!loading && filteredBalances.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Không có dữ liệu tồn kho.</td></tr>}
-                {!loading && filteredBalances.map((b, i) => (
+                {!loading && pagedBalances.map((b, i) => (
                   <tr key={i} className="clickable" onClick={() => setSelectedBalance(b)} style={b.low ? { background: '#fff5f5' } : undefined}>
                     <td>{b.warehouse}</td>
                     <td className="mono"><b>{b.productCode}</b></td>
@@ -204,6 +207,7 @@ export default function InventoryStockPage() {
               )}
             </table>
           </div>
+          <Pager page={page} pageSize={pageSize} total={filteredBalances.length} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
         </>
       )}
 
@@ -281,6 +285,7 @@ export default function InventoryStockPage() {
               </tbody>
             </table>
           </div>
+          <Pager page={page} pageSize={pageSize} total={filteredBalances.length} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
         </>
       )}
 

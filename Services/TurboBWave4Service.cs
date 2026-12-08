@@ -542,7 +542,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         {
             OrderCode = orderCode,
             InosOrgId = string.IsNullOrWhiteSpace(req.InosOrgId) ? TenantContext.DefaultOrgId.ToString("D") : req.InosOrgId.Trim(),
-            DlCode = string.IsNullOrWhiteSpace(req.DlCode) ? "idocNet" : req.DlCode.Trim(),
+            DlCode = string.IsNullOrWhiteSpace(req.DlCode) ? "DL-VN-01" : req.DlCode.Trim(),
             DiscountCode = appliedDiscountCode,
             TotalCost = totalCost,
             DiscountVal = discountVal,

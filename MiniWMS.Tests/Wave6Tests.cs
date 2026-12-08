@@ -309,22 +309,5 @@ public class Wave6Tests
             Assert.Single(comboRows);
             Assert.Equal(4m, comboRows[0].Qty); // fallback Prd_BOM: 2 * 2
         }
-
-        // Kiểm tra toàn bộ Views/.cshtml: không đảo checkbox với hidden false & không có inline onclick chứa '@'
-        var viewsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Views"));
-        if (Directory.Exists(viewsDir))
-        {
-            foreach (var file in Directory.GetFiles(viewsDir, "*.cshtml", SearchOption.AllDirectories))
-            {
-                var text = File.ReadAllText(file);
-                Assert.DoesNotContain("onclick=\"@", text);
-                var lines = text.Split('\n');
-                for (int i = 0; i + 1 < lines.Length; i++)
-                {
-                    if (lines[i].Contains("type=\"hidden\"") && lines[i].Contains("value=\"false\"") && lines[i + 1].Contains("type=\"checkbox\""))
-                        Assert.Fail($"Checkbox đảo sau hidden false tại {Path.GetFileName(file)}:{i + 1}");
-                }
-            }
-        }
     }
 }

@@ -75,6 +75,11 @@ public partial class AppDbContext : DbContext
     public DbSet<MstSsccType> MstSsccTypes => Set<MstSsccType>();
     public DbSet<ProductCustomField> ProductCustomFields => Set<ProductCustomField>();
     public DbSet<WmsMediaFile> WmsMediaFiles => Set<WmsMediaFile>();
+    // ── Enterprise WMS Execution DbSets ──
+    public DbSet<WmsStockReservation> WmsStockReservations => Set<WmsStockReservation>();
+    public DbSet<WmsPutawayTask> WmsPutawayTasks => Set<WmsPutawayTask>();
+    public DbSet<WmsPickWave> WmsPickWaves => Set<WmsPickWave>();
+    public DbSet<WmsPickWaveTask> WmsPickWaveTasks => Set<WmsPickWaveTask>();
     // ── Turbo-B Wave 1–4 DbSets (Wave 5–8 ở TurboBWave*DbContext.cs) ──
     public DbSet<MstColumnConfigGroup> MstColumnConfigGroups => Set<MstColumnConfigGroup>();
     public DbSet<MstInventoryLevelType> MstInventoryLevelTypes => Set<MstInventoryLevelType>();
@@ -540,6 +545,39 @@ public partial class AppDbContext : DbContext
         {
             e.HasIndex(x => new { x.OrgId, x.Folder, x.FileName });
             e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<WmsStockReservation>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.ReservationNo }).IsUnique();
+            e.Property(x => x.QtyReserved).HasPrecision(18, 2);
+            e.Property(x => x.QtyPicked).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<WmsPutawayTask>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.TaskNo }).IsUnique();
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<WmsPickWave>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.WaveNo }).IsUnique();
+            e.Property(x => x.TotalQty).HasPrecision(18, 2);
+            e.Property(x => x.PickedQty).HasPrecision(18, 2);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<WmsPickWaveTask>(e =>
+        {
+            e.Property(x => x.QtyRequested).HasPrecision(18, 2);
+            e.Property(x => x.QtyPicked).HasPrecision(18, 2);
+            e.HasOne(x => x.Wave).WithMany(w => w.Tasks).HasForeignKey(x => x.WaveId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvAudit>(e =>
+        {
+            e.Property(x => x.VarianceThresholdPct).HasPrecision(18, 2);
+            e.Property(x => x.TotalVarianceQty).HasPrecision(18, 2);
+            e.Property(x => x.TotalVarianceValue).HasPrecision(18, 2);
         });
         TurboBModelBuilder.Configure(b, _orgId);
         TurboBWave2ModelBuilder.Configure(b, _orgId);

@@ -27,7 +27,7 @@ export default function InvAuditPage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
 
   const auditExportRows = rows.map(r => ({
     'Số phiếu kiểm kê': r.ifInvAudNo || '',
@@ -121,7 +121,13 @@ export default function InvAuditPage() {
             </tbody>
           </table>
         </div>
-        <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+        <Pager
+          page={filter.Page}
+          pageSize={filter.PageSize}
+          total={total}
+          onPage={p => setFilter({ ...filter, Page: p })}
+          onPageSize={ps => setFilter({ ...filter, PageSize: ps, Page: 1 })}
+        />
       </div>
 
       {showCreate && (

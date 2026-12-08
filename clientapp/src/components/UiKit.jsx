@@ -16,12 +16,24 @@ export function StatusBadge({ value }) {
   const map = {
     PENDING: ['warning', 'Chờ duyệt'],
     APPROVE: ['success', 'Đã duyệt'],
+    APPROVED: ['success', 'Đã phê duyệt'],
     FINISH: ['primary', 'Hoàn tất'],
+    COMPLETED: ['success', 'Hoàn tất'],
     CANCEL: ['dark', 'Đã hủy'],
     ERROR: ['danger', 'Lỗi'],
     DRAFT: ['warning', 'Nháp'],
     POSTED: ['success', 'Đã ghi sổ'],
     CANCELLED: ['dark', 'Đã hủy'],
+    COUNTED: ['info', 'Đã kiểm đếm'],
+    ADJUSTED: ['primary', 'Đã điều chỉnh'],
+    RESERVED: ['info', 'Đang giữ chỗ'],
+    PICKED: ['primary', 'Đã soạn hàng'],
+    FULFILLED: ['success', 'Đã xuất kho'],
+    RELEASED: ['info', 'Đã phát hành'],
+    PICKING: ['warning', 'Đang lấy hàng'],
+    PACKED: ['primary', 'Đã đóng gói'],
+    SHIPPED: ['info', 'Đang giao vận'],
+    DELIVERED: ['success', 'Đã giao POD'],
     '1': ['success', 'Hoạt động'],
     '0': ['danger', 'Ngưng'],
     TRUE: ['success', 'Hoạt động'],
@@ -270,12 +282,28 @@ export function formatFieldLabel(key = '') {
   return key
 }
 
-export function Pager({ page, pageSize, total, onPage }) {
-  const pages = Math.max(1, Math.ceil((total || 0) / (pageSize || 20)))
+export function Pager({ page, pageSize = 15, total, onPage, onPageSize }) {
+  const ps = pageSize || 15
+  const pages = Math.max(1, Math.ceil((total || 0) / ps))
   return (
     <div className="pager">
-      <span>Tổng <b>{total}</b> bản ghi · Trang <b>{page}/{pages}</b></span>
-      <div className="row">
+      <span>Tổng <b>{total || 0}</b> bản ghi · Trang <b>{page}/{pages}</b></span>
+      <div className="row" style={{ gap: 8 }}>
+        {onPageSize && (
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+            <span>Dòng/trang</span>
+            <select
+              aria-label="Số dòng mỗi trang"
+              value={ps}
+              onChange={e => onPageSize(Number(e.target.value))}
+              style={{ width: 'auto', padding: '4px 8px', fontSize: 12 }}
+            >
+              <option value={15}>15</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+            </select>
+          </label>
+        )}
         <button type="button" className="btn sm gray" disabled={page <= 1} onClick={() => onPage(page - 1)}>← Trước</button>
         <button type="button" className="btn sm gray" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau →</button>
       </div>

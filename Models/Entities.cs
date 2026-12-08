@@ -480,6 +480,15 @@ public class InvAudit : IOrgOwned
     public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
     public string? PostedInDocCode { get; set; }                 // Mã StockDoc (In) điều chỉnh tăng tồn khi duyệt
     public string? PostedOutDocCode { get; set; }                // Mã StockDoc (Out) điều chỉnh giảm tồn khi duyệt
+    public string CycleStatus { get; set; } = "Draft";           // Luồng phê duyệt chênh lệch: Draft -> Counted -> Approved -> Adjusted
+    public decimal VarianceThresholdPct { get; set; } = 2m;
+    public decimal TotalVarianceQty { get; set; }
+    public decimal TotalVarianceValue { get; set; }
+    public DateTime? CountedAt { get; set; }
+    public string? CountedBy { get; set; }
+    public DateTime? ApprovedVarianceAt { get; set; }
+    public string? ApprovedVarianceBy { get; set; }
+    public string? VarianceNote { get; set; }
 
     public Warehouse? Warehouse { get; set; }
     public List<InvAuditLine> Lines { get; set; } = [];

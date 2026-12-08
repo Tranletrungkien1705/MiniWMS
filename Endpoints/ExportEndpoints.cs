@@ -41,6 +41,18 @@ public static class ExportEndpoints
             return Results.File(bytes, PdfContentType, $"MiniWMS-TonKho-TongHop-{DateTime.Now:yyyyMMdd}.pdf");
         });
 
+        g.MapGet("/bi-aging-turnover.xlsx", async (int? warehouseId, string? q, WmsExportService svc) =>
+        {
+            var bytes = await svc.ExportBiAgingTurnoverExcelAsync(warehouseId, q);
+            return Results.File(bytes, XlsxContentType, $"MiniWMS-BI-TuoiTon-VongQuay-{DateTime.Now:yyyyMMdd}.xlsx");
+        });
+
+        g.MapGet("/bi-aging-turnover.pdf", async (int? warehouseId, string? q, WmsExportService svc) =>
+        {
+            var bytes = await svc.ExportBiAgingTurnoverPdfAsync(warehouseId, q);
+            return Results.File(bytes, PdfContentType, $"MiniWMS-BI-TuoiTon-VongQuay-{DateTime.Now:yyyyMMdd}.pdf");
+        });
+
         g.MapGet("/invin/{id:int}/slip.pdf", GetInvInSlipAsync);
 
         g.MapGet("/invout/{id:int}/slip.pdf", GetInvOutSlipAsync);

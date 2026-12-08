@@ -159,7 +159,7 @@ public static class TurboBWave4Seeder
                 new OsInosDiscountCode
                 {
                     DiscountCode = "IDOC10",
-                    DlCode = "idocNet",
+                    DlCode = "DL-VN-01",
                     DiscountType = "1",
                     DiscountAmount = 10m,
                     RemainQty = 50,
@@ -173,7 +173,7 @@ public static class TurboBWave4Seeder
                 new OsInosDiscountCode
                 {
                     DiscountCode = "GIAM500K",
-                    DlCode = "idocNet",
+                    DlCode = "DL-VN-01",
                     DiscountType = "2",
                     DiscountAmount = 500_000m,
                     RemainQty = 20,
@@ -194,7 +194,7 @@ public static class TurboBWave4Seeder
             {
                 OrderCode = "ORD-2026-0001",
                 InosOrgId = TenantContext.DefaultOrgId.ToString("D"),
-                DlCode = "idocNet",
+                DlCode = "DL-VN-01",
                 DiscountCode = "IDOC10",
                 TotalCost = 7_200_000m,
                 DiscountVal = 720_000m,
@@ -222,7 +222,7 @@ public static class TurboBWave4Seeder
             {
                 OrderCode = "ORD-2026-0002",
                 InosOrgId = TenantContext.DefaultOrgId.ToString("D"),
-                DlCode = "idocNet",
+                DlCode = "DL-VN-01",
                 TotalCost = 3_600_000m,
                 DiscountVal = 0m,
                 TotalAmountActual = 3_600_000m,
@@ -269,7 +269,7 @@ public static class TurboBWave4Seeder
                 IF_InvInFGNo = "PNFG-202608-001",
                 FormInType = "NHAP_TP",
                 InvInType = "FG",
-                DLCode = "idocNet",
+                DLCode = "DL-VN-01",
                 MST = "0100109106",
                 InvCode = "KHO-HN",
                 PMType = "PHUTUNG",
@@ -634,6 +634,6 @@ public static class TurboBWave4Seeder
             $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvFInventoryInFGInstSerials_OrgId_No_Part_Ser\" ON {S}.\"InvFInventoryInFGInstSerials\" (\"OrgId\", \"IF_InvInFGNo\", \"PartCode\", \"SerialNo\")"
         };
         foreach (var s in stmts)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Migration skipped: {0}", ex.Message); }
     }
 }

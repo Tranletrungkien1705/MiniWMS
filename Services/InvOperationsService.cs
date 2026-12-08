@@ -703,7 +703,69 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         if (doc.Lines.Count == 0) return new(false, "Phiếu chưa có dòng hàng hóa xuất kho.", "ErridnInventory.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound");
         doc.ApprovedBy = actor;
         var (ok, msg) = await wms.PostDocAsync(docId);
-        return ok ? new(true, msg) : new(false, msg, "ErridnInventory.InvF_InventoryOut_Appr");
+        if (!ok) return new(false, msg, "ErridnInventory.InvF_InventoryOut_Appr");
+
+        // Tự động trừ tồn theo lô FEFO (hoặc đúng lô chỉ định) và giải phóng StockReservation nếu có
+        if (doc.FromWarehouseId is { } whId)
+        {
+            foreach (var line in doc.Lines)
+            {
+                var rem = (decimal)line.Quantity;
+                var lotsQ = db.InvBalanceLots
+                    .Where(l => l.WarehouseId == whId && l.ProductId == line.ProductId && l.QtyAvailOk > 0);
+                List<InvBalanceLot> orderedLots;
+                if (!string.IsNullOrWhiteSpace(line.LotNo))
+                {
+                    var lotNo = line.LotNo.Trim();
+                    var exact = await lotsQ.Where(l => l.ProductLotNo == lotNo).ToListAsync();
+                    var others = await lotsQ.Where(l => l.ProductLotNo != lotNo).OrderBy(l => l.ExpiredDate == null).ThenBy(l => l.ExpiredDate).ToListAsync();
+                    orderedLots = exact.Concat(others).ToList();
+                }
+                else
+                {
+                    orderedLots = await lotsQ.OrderBy(l => l.ExpiredDate == null).ThenBy(l => l.ExpiredDate).ThenBy(l => l.ProductionDate).ThenBy(l => l.Id).ToListAsync();
+                }
+
+                foreach (var lot in orderedLots)
+                {
+                    if (rem <= 0) break;
+                    var take = Math.Min(rem, lot.QtyAvailOk);
+                    lot.QtyTotalOk = Math.Max(0m, lot.QtyTotalOk - take);
+                    lot.QtyAvailOk = Math.Max(0m, lot.QtyAvailOk - take);
+                    lot.UpdatedAt = DateTime.UtcNow;
+                    lot.LogLuBy = actor;
+                    if (string.IsNullOrWhiteSpace(line.LotNo)) line.LotNo = lot.ProductLotNo;
+                    rem -= take;
+                }
+            }
+
+            // Nếu phiếu có RefNo trùng StockReservation đang giữ -> chuyển sang PICKED
+            if (!string.IsNullOrWhiteSpace(doc.RefNo))
+            {
+                var refNo = doc.RefNo.Trim();
+                var resList = await db.WmsStockReservations
+                    .Where(r => r.WarehouseId == whId && r.RefNo == refNo && r.Status == "RESERVED")
+                    .ToListAsync();
+                foreach (var r in resList)
+                {
+                    if (!string.IsNullOrWhiteSpace(r.ProductLotNo) && r.ProductLotNo != "GENERAL")
+                    {
+                        var rLot = await db.InvBalanceLots.FirstOrDefaultAsync(l => l.WarehouseId == whId && l.ProductId == r.ProductId && l.ProductLotNo == r.ProductLotNo);
+                        if (rLot != null)
+                        {
+                            rLot.QtyBlockOk = Math.Max(0m, rLot.QtyBlockOk - r.QtyReserved);
+                            rLot.QtyAvailOk = Math.Max(0m, rLot.QtyTotalOk - rLot.QtyBlockOk);
+                        }
+                    }
+                    r.QtyPicked = r.QtyReserved;
+                    r.Status = "PICKED";
+                    r.ReleasedAt = DateTime.UtcNow;
+                    r.ReleasedBy = actor;
+                }
+            }
+            await db.SaveChangesAsync();
+        }
+        return new(true, msg);
     }
 
     public async Task<BizOpResult> CancelInvOutAsync(int docId, string actor)

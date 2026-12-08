@@ -342,13 +342,13 @@ public static class Seeder
                 pLocDau.FlagLot = true;
                 pDauNhot.FlagLot = true;
                 db.InvBalanceLots.AddRange(
-                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-A1", ProductId = pLocDau.Id, ProductLotNo = "LOT-2607-A1", QtyTotalOk = 100m, ProductionDate = DateTime.Today.AddMonths(-2), ExpiredDate = DateTime.Today.AddMonths(22) },
-                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-A2", ProductId = pLocDau.Id, ProductLotNo = "LOT-2608-B1", QtyTotalOk = 75m, ProductionDate = DateTime.Today.AddMonths(-1), ExpiredDate = DateTime.Today.AddMonths(23) },
-                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-B1", ProductId = pDauNhot.Id, ProductLotNo = "LOT-NHOT-01", QtyTotalOk = 140m, ProductionDate = DateTime.Today.AddMonths(-3), ExpiredDate = DateTime.Today.AddMonths(33) }
+                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-A1", ProductId = pLocDau.Id, ProductLotNo = "LOT-2607-A1", QtyTotalOk = 100m, QtyAvailOk = 100m, ProductionDate = DateTime.Today.AddMonths(-2), ExpiredDate = DateTime.Today.AddMonths(22) },
+                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-A2", ProductId = pLocDau.Id, ProductLotNo = "LOT-2608-B1", QtyTotalOk = 75m, QtyAvailOk = 75m, ProductionDate = DateTime.Today.AddMonths(-1), ExpiredDate = DateTime.Today.AddMonths(23) },
+                    new InvBalanceLot { WarehouseId = hn.Id, InvCode = "KHO-HN-B1", ProductId = pDauNhot.Id, ProductLotNo = "LOT-NHOT-01", QtyTotalOk = 140m, QtyAvailOk = 140m, ProductionDate = DateTime.Today.AddMonths(-3), ExpiredDate = DateTime.Today.AddMonths(33) }
                 );
                 if (hcm != null)
                 {
-                    db.InvBalanceLots.Add(new InvBalanceLot { WarehouseId = hcm.Id, InvCode = "KHO-HCM-B1", ProductId = pLocDau.Id, ProductLotNo = "LOT-HCM-01", QtyTotalOk = 80m, ProductionDate = DateTime.Today.AddMonths(-1), ExpiredDate = DateTime.Today.AddMonths(24) });
+                    db.InvBalanceLots.Add(new InvBalanceLot { WarehouseId = hcm.Id, InvCode = "KHO-HCM-B1", ProductId = pLocDau.Id, ProductLotNo = "LOT-HCM-01", QtyTotalOk = 80m, QtyAvailOk = 80m, ProductionDate = DateTime.Today.AddMonths(-1), ExpiredDate = DateTime.Today.AddMonths(24) });
                 }
                 await db.SaveChangesAsync();
             }
@@ -926,7 +926,7 @@ public static class Seeder
                 {
                     Mst = "0100100100", OrgIdRef = "ORG-HTV-01", NntFullName = "Công ty CP Giải pháp Kho vận MiniWMS",
                     NetworkId = "NET-MINIWMS-01", MstLevel = "1", ProvinceCode = "HN", DistrictCode = "CG",
-                    DlCode = "idocNet", NntAddress = "Tầng 8, Tòa nhà CIC, Cầu Giấy, Hà Nội",
+                    DlCode = "DL-VN-01", NntAddress = "Tầng 8, Tòa nhà CIC, Cầu Giấy, Hà Nội",
                     NntMobile = "0904556677", NntPhone = "02437959999", NntFax = "02437958888",
                     PresentBy = "Nguyễn Trung Kiên", NntPosition = "Giám đốc điều hành", GovTaxId = "1010100",
                     ContactName = "Trần Ngọc Lan", ContactPhone = "0988111222", ContactEmail = "support@miniwms.vn",
@@ -938,7 +938,7 @@ public static class Seeder
                 {
                     Mst = "0300300300", OrgIdRef = "ORG-HCM-02", NntFullName = "Chi nhánh Kho vận Miền Nam",
                     NetworkId = "NET-MINIWMS-02", MstParent = "0100100100", MstLevel = "2", ProvinceCode = "HCM", DistrictCode = "Q12",
-                    DlCode = "idocNet", NntAddress = "1374A Quốc lộ 1A, Quận 12, TP.HCM",
+                    DlCode = "DL-VN-01", NntAddress = "1374A Quốc lộ 1A, Quận 12, TP.HCM",
                     NntMobile = "0909333444", NntPhone = "02838112233", PresentBy = "Lê Phương Nam", NntPosition = "Giám đốc chi nhánh",
                     ContactName = "Võ Thị Lan", ContactPhone = "0909333444", ContactEmail = "hcm@miniwms.vn",
                     BizType = "CO_PHAN", BizFieldCode = "AUTOMOTIVE", BizSizeCode = "LARGE",
@@ -1010,14 +1010,14 @@ public static class Seeder
             db.InosDiscountCodes.AddRange(
                 new InosDiscountCode
                 {
-                    Code = "SKYCIC500K", DealerCode = "idocNet", RemainQty = 50,
+                    Code = "SKYCIC500K", DealerCode = "DL-VN-01", RemainQty = 50,
                     DiscountType = "Dispose", DiscountAmount = 500_000m,
                     Description = "Giảm trực tiếp 500.000đ cho khách hàng đăng ký mới",
                     Enabled = true, EffectDateFrom = DateTime.Today.AddMonths(-6), EffectDateTo = DateTime.Today.AddYears(2)
                 },
                 new InosDiscountCode
                 {
-                    Code = "VIP10PCT", DealerCode = "idocNet", RemainQty = 20,
+                    Code = "VIP10PCT", DealerCode = "DL-VN-01", RemainQty = 20,
                     DiscountType = "Percent", DiscountAmount = 10m,
                     Description = "Giảm 10% tổng giá trị gói giải pháp",
                     Enabled = true, EffectDateFrom = DateTime.Today.AddMonths(-6), EffectDateTo = DateTime.Today.AddYears(2)
@@ -1064,7 +1064,7 @@ public static class Seeder
                 var infg1 = new InvInFg
                 {
                     Code = "PNTP260820-001", FormInType = "MAVACH", InvInType = "NHAP_TP",
-                    DlCode = "idocNet", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
+                    DlCode = "DL-VN-01", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
                     PmType = "TP_OEM", Status = InvFormStatus.Pending, Remark = "Nhập kho thành phẩm có mã vạch Serial",
                     CreatedAt = DateTime.Now.AddDays(-2), CreatedBy = "seed", LogLuAt = DateTime.Now, LogLuBy = "seed"
                 };
@@ -1293,7 +1293,7 @@ public static class Seeder
                 var infgAppr = new InvInFg
                 {
                     Code = "PNTP260821-002", FormInType = "KHONG_MAVACH", InvInType = "NHAP_TP",
-                    DlCode = "idocNet", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
+                    DlCode = "DL-VN-01", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
                     PmType = "TP_OEM", Status = InvFormStatus.Approve, Remark = "Phiếu nhập thành phẩm đã duyệt (báo cáo tổng hợp)",
                     CreatedAt = DateTime.Now.AddDays(-1), CreatedBy = "seed",
                     ApprovedAt = DateTime.Now.AddDays(-1).AddHours(1), ApprovedBy = "seed",
@@ -1348,7 +1348,7 @@ public static class Seeder
                 var outFgAppr = new InvOutFg
                 {
                     Code = "PXTP260822-002", FormOutType = "KHONG_MAVACH", InvOutType = "XUAT_TP",
-                    DlCode = "idocNet", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
+                    DlCode = "DL-VN-01", Mst = "0100100100", InvCode = hn.Code, WarehouseId = hn.Id,
                     PmType = "TP_OEM", AgentCode = "DL-HN-01", CustomerName = "Đại lý Hyundai Phạm Văn Đồng",
                     Status = InvFormStatus.Approve, Remark = "Phiếu xuất thành phẩm đã duyệt (báo cáo tổng hợp)",
                     CreatedAt = DateTime.Now.AddDays(-1), CreatedBy = "seed",
@@ -1654,6 +1654,139 @@ public static class Seeder
                 new WmsMediaFile { Folder = "/HopDongNCC", FileName = "HopDong_NguyenTac_Hyundai_Thanh_Cong_2026.pdf", ContentType = "application/pdf", SizeBytes = 1_240_000, RefEntity = "MstCustomer", RefCode = "NCC-HTC", Remark = "Hợp đồng cung ứng phụ tùng chính hãng năm 2026", CreatedBy = "seed", CreatedAt = now.AddDays(-25) }
             );
             await db.SaveChangesAsync();
+        }
+
+        // 7. Enterprise WMS Execution Seed (FEFO Reservation, Bin Putaway, Pick-Pack-Ship Wave, Cycle Count Status)
+        var auditsToSync = await db.InvAudits.ToListAsync();
+        if (auditsToSync.Any(a => string.IsNullOrWhiteSpace(a.CycleStatus) || (a.Status == InvFormStatus.Finish && a.CycleStatus == "Draft")))
+        {
+            foreach (var a in auditsToSync)
+            {
+                if (a.Status == InvFormStatus.Finish) a.CycleStatus = "Adjusted";
+                else if (a.Status == InvFormStatus.Approve) a.CycleStatus = "Approved";
+                else if (string.IsNullOrWhiteSpace(a.CycleStatus)) a.CycleStatus = "Draft";
+            }
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.WmsStockReservations.AnyAsync())
+        {
+            var firstLot = await db.InvBalanceLots.OrderBy(l => l.ExpiredDate ?? DateTime.MaxValue).FirstOrDefaultAsync();
+            if (firstLot != null)
+            {
+                var rQty = Math.Min(5m, Math.Max(0m, firstLot.QtyAvailOk));
+                if (rQty > 0)
+                {
+                    firstLot.QtyBlockOk += rQty;
+                    firstLot.QtyAvailOk = Math.Max(0m, firstLot.QtyTotalOk - firstLot.QtyBlockOk);
+                }
+                db.WmsStockReservations.Add(new WmsStockReservation
+                {
+                    ReservationNo = "RES-2608-001",
+                    RefType = "SO",
+                    RefNo = "SO-2608-001",
+                    WarehouseId = firstLot.WarehouseId,
+                    InvCode = firstLot.InvCode,
+                    ProductId = firstLot.ProductId,
+                    ProductLotNo = firstLot.ProductLotNo,
+                    ExpiredDate = firstLot.ExpiredDate,
+                    QtyReserved = rQty > 0 ? rQty : 2m,
+                    QtyPicked = 0m,
+                    Status = "RESERVED",
+                    ExpiresAtUtc = DateTime.UtcNow.AddDays(3),
+                    CreatedAt = DateTime.UtcNow.AddHours(-4),
+                    CreatedBy = "seed"
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.WmsPutawayTasks.AnyAsync())
+        {
+            var inDoc = await db.Docs.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Type == DocType.In && d.Status == DocStatus.Posted);
+            if (inDoc != null && inDoc.Lines.Count > 0 && inDoc.ToWarehouseId.HasValue)
+            {
+                var firstLine = inDoc.Lines[0];
+                db.WmsPutawayTasks.Add(new WmsPutawayTask
+                {
+                    TaskNo = "PUT-2608-001",
+                    StockDocId = inDoc.Id,
+                    DocCode = inDoc.Code,
+                    WarehouseId = inDoc.ToWarehouseId.Value,
+                    ProductId = firstLine.ProductId,
+                    ProductLotNo = firstLine.LotNo,
+                    Qty = firstLine.Quantity,
+                    SuggestedBinCode = "KHO-HN-A1",
+                    ActualBinCode = "KHO-HN-A1",
+                    ZoneType = "AMBIENT",
+                    Status = "COMPLETED",
+                    AssignedTo = "lan.tran@hyundai.vn",
+                    CreatedAt = DateTime.UtcNow.AddDays(-2),
+                    CompletedAt = DateTime.UtcNow.AddDays(-2).AddHours(1),
+                    CompletedBy = "lan.tran@hyundai.vn",
+                    Remark = "Đã cất kệ Bin A1 chuẩn FEFO"
+                });
+                if (inDoc.Lines.Count > 1)
+                {
+                    var secondLine = inDoc.Lines[1];
+                    db.WmsPutawayTasks.Add(new WmsPutawayTask
+                    {
+                        TaskNo = "PUT-2608-002",
+                        StockDocId = inDoc.Id,
+                        DocCode = inDoc.Code,
+                        WarehouseId = inDoc.ToWarehouseId.Value,
+                        ProductId = secondLine.ProductId,
+                        ProductLotNo = secondLine.LotNo,
+                        Qty = secondLine.Quantity,
+                        SuggestedBinCode = "KHO-HN-B2",
+                        ZoneType = "AMBIENT",
+                        Status = "PENDING",
+                        AssignedTo = "lan.tran@hyundai.vn",
+                        CreatedAt = DateTime.UtcNow.AddHours(-2),
+                        Remark = "Chờ xếp kệ Bin B2"
+                    });
+                }
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.WmsPickWaves.AnyAsync())
+        {
+            var wh = await db.Warehouses.FirstOrDefaultAsync();
+            var prod = await db.Products.FirstOrDefaultAsync();
+            if (wh != null && prod != null)
+            {
+                var wave = new WmsPickWave
+                {
+                    WaveNo = "WAVE-2608-001",
+                    WarehouseId = wh.Id,
+                    Status = "PICKING",
+                    TotalOrders = 1,
+                    TotalQty = 10m,
+                    PickedQty = 4m,
+                    PackedCartons = 0,
+                    CarrierName = "Viettel Post Express",
+                    ReleasedAt = DateTime.UtcNow.AddHours(-3),
+                    CreatedAt = DateTime.UtcNow.AddHours(-4),
+                    CreatedBy = "seed",
+                    Remark = "Wave xuất phụ tùng đại lý miền Bắc"
+                };
+                wave.Tasks.Add(new WmsPickWaveTask
+                {
+                    OrderNo = "SO-2608-001",
+                    ProductId = prod.Id,
+                    BinCode = "KHO-HN-A1",
+                    ProductLotNo = "LOT-2026-01",
+                    ExpiredDate = DateTime.Today.AddMonths(18),
+                    QtyRequested = 10m,
+                    QtyPicked = 4m,
+                    Status = "PICKED",
+                    PickedAt = DateTime.UtcNow.AddHours(-1),
+                    PickedBy = "lan.tran@hyundai.vn"
+                });
+                db.WmsPickWaves.Add(wave);
+                await db.SaveChangesAsync();
+            }
         }
     }
 
@@ -2744,7 +2877,91 @@ public static class Seeder
                 ""LogLuAt"" TEXT NULL,
                 ""LogLuBy"" TEXT NULL
             )",
-            @"CREATE INDEX IF NOT EXISTS ""IX_WmsMediaFiles_OrgId_Folder_FileName"" ON ""WmsMediaFiles"" (""OrgId"", ""Folder"", ""FileName"")"
+            @"CREATE INDEX IF NOT EXISTS ""IX_WmsMediaFiles_OrgId_Folder_FileName"" ON ""WmsMediaFiles"" (""OrgId"", ""Folder"", ""FileName"")",
+            @"CREATE TABLE IF NOT EXISTS ""WmsStockReservations"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_WmsStockReservations"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""ReservationNo"" TEXT NOT NULL DEFAULT '',
+                ""RefType"" TEXT NOT NULL DEFAULT 'SO',
+                ""RefNo"" TEXT NOT NULL DEFAULT '',
+                ""WarehouseId"" INTEGER NOT NULL,
+                ""InvCode"" TEXT NOT NULL DEFAULT '',
+                ""ProductId"" INTEGER NOT NULL,
+                ""ProductLotNo"" TEXT NOT NULL DEFAULT '',
+                ""ExpiredDate"" TEXT NULL,
+                ""QtyReserved"" TEXT NOT NULL DEFAULT '0',
+                ""QtyPicked"" TEXT NOT NULL DEFAULT '0',
+                ""Status"" TEXT NOT NULL DEFAULT 'RESERVED',
+                ""ExpiresAtUtc"" TEXT NULL,
+                ""CreatedAt"" TEXT NOT NULL,
+                ""CreatedBy"" TEXT NOT NULL DEFAULT '',
+                ""ReleasedAt"" TEXT NULL,
+                ""ReleasedBy"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_WmsStockReservations_OrgId_ReservationNo"" ON ""WmsStockReservations"" (""OrgId"", ""ReservationNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""WmsPutawayTasks"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_WmsPutawayTasks"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""TaskNo"" TEXT NOT NULL DEFAULT '',
+                ""StockDocId"" INTEGER NOT NULL,
+                ""DocCode"" TEXT NOT NULL DEFAULT '',
+                ""WarehouseId"" INTEGER NOT NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""ProductLotNo"" TEXT NULL,
+                ""SerialNo"" TEXT NULL,
+                ""Qty"" TEXT NOT NULL DEFAULT '0',
+                ""SuggestedBinCode"" TEXT NOT NULL DEFAULT '',
+                ""ActualBinCode"" TEXT NULL,
+                ""ZoneType"" TEXT NOT NULL DEFAULT 'AMBIENT',
+                ""Status"" TEXT NOT NULL DEFAULT 'PENDING',
+                ""AssignedTo"" TEXT NULL,
+                ""CreatedAt"" TEXT NOT NULL,
+                ""CompletedAt"" TEXT NULL,
+                ""CompletedBy"" TEXT NULL,
+                ""Remark"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_WmsPutawayTasks_OrgId_TaskNo"" ON ""WmsPutawayTasks"" (""OrgId"", ""TaskNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""WmsPickWaves"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_WmsPickWaves"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""WaveNo"" TEXT NOT NULL DEFAULT '',
+                ""WarehouseId"" INTEGER NOT NULL,
+                ""Status"" TEXT NOT NULL DEFAULT 'DRAFT',
+                ""TotalOrders"" INTEGER NOT NULL DEFAULT 0,
+                ""TotalQty"" TEXT NOT NULL DEFAULT '0',
+                ""PickedQty"" TEXT NOT NULL DEFAULT '0',
+                ""PackedCartons"" INTEGER NOT NULL DEFAULT 0,
+                ""CarrierName"" TEXT NULL,
+                ""VehiclePlate"" TEXT NULL,
+                ""TrackingNo"" TEXT NULL,
+                ""PodSignedBy"" TEXT NULL,
+                ""PodAt"" TEXT NULL,
+                ""ReleasedAt"" TEXT NULL,
+                ""PackedAt"" TEXT NULL,
+                ""ShippedAt"" TEXT NULL,
+                ""CreatedAt"" TEXT NOT NULL,
+                ""CreatedBy"" TEXT NOT NULL DEFAULT '',
+                ""Remark"" TEXT NULL
+            )",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_WmsPickWaves_OrgId_WaveNo"" ON ""WmsPickWaves"" (""OrgId"", ""WaveNo"")",
+            @"CREATE TABLE IF NOT EXISTS ""WmsPickWaveTasks"" (
+                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_WmsPickWaveTasks"" PRIMARY KEY AUTOINCREMENT,
+                ""OrgId"" TEXT NOT NULL,
+                ""WaveId"" INTEGER NOT NULL,
+                ""OrderNo"" TEXT NOT NULL DEFAULT '',
+                ""StockDocId"" INTEGER NULL,
+                ""ProductId"" INTEGER NOT NULL,
+                ""BinCode"" TEXT NOT NULL DEFAULT '',
+                ""ProductLotNo"" TEXT NULL,
+                ""ExpiredDate"" TEXT NULL,
+                ""QtyRequested"" TEXT NOT NULL DEFAULT '0',
+                ""QtyPicked"" TEXT NOT NULL DEFAULT '0',
+                ""CartonNo"" TEXT NULL,
+                ""SsccCode"" TEXT NULL,
+                ""Status"" TEXT NOT NULL DEFAULT 'PENDING',
+                ""PickedAt"" TEXT NULL,
+                ""PickedBy"" TEXT NULL
+            )"
         };
         foreach (var s in createTables)
             await db.Database.ExecuteSqlRawAsync(s);
@@ -2904,6 +3121,16 @@ public static class Seeder
         await EnsureCols("InvOutFgs", new[]
         {
             ("DlCode", "TEXT NULL")
+        });
+        await EnsureCols("InvAudits", new[]
+        {
+            ("CycleStatus", "TEXT NOT NULL DEFAULT 'Draft'"),
+            ("VarianceThresholdPct", "TEXT NOT NULL DEFAULT '2'"),
+            ("TotalVarianceQty", "TEXT NOT NULL DEFAULT '0'"),
+            ("TotalVarianceValue", "TEXT NOT NULL DEFAULT '0'"),
+            ("CountedAt", "TEXT NULL"), ("CountedBy", "TEXT NULL"),
+            ("ApprovedVarianceAt", "TEXT NULL"), ("ApprovedVarianceBy", "TEXT NULL"),
+            ("VarianceNote", "TEXT NULL")
         });
     }
 
@@ -3149,6 +3376,27 @@ public static class Seeder
         sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"WmsMediaFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"Folder\" text NOT NULL DEFAULT '/ChungTuKho', \"FileName\" text NOT NULL DEFAULT '', \"ContentType\" text NOT NULL DEFAULT 'application/octet-stream', \"SizeBytes\" bigint NOT NULL DEFAULT 0, \"UrlPath\" text NOT NULL DEFAULT '', \"ContentBase64\" text, \"RefEntity\" text, \"RefCode\" text, \"Remark\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text, \"LogLuAt\" timestamp, \"LogLuBy\" text)");
         sql.Add($"CREATE INDEX IF NOT EXISTS \"IX_WmsMediaFiles_OrgId_Folder_FileName\" ON {S}.\"WmsMediaFiles\" (\"OrgId\", \"Folder\", \"FileName\")");
 
-        foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+        // ── Enterprise WMS Execution Postgres Tables & Columns ──
+        Add("InvAudits", "CycleStatus", "text NOT NULL DEFAULT 'Draft'");
+        Add("InvAudits", "VarianceThresholdPct", "numeric(18,2) NOT NULL DEFAULT 2");
+        Add("InvAudits", "TotalVarianceQty", "numeric(18,2) NOT NULL DEFAULT 0");
+        Add("InvAudits", "TotalVarianceValue", "numeric(18,2) NOT NULL DEFAULT 0");
+        Add("InvAudits", "CountedAt", "timestamp"); Add("InvAudits", "CountedBy", "text");
+        Add("InvAudits", "ApprovedVarianceAt", "timestamp"); Add("InvAudits", "ApprovedVarianceBy", "text");
+        Add("InvAudits", "VarianceNote", "text");
+
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"WmsStockReservations\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"ReservationNo\" text NOT NULL DEFAULT '', \"RefType\" text NOT NULL DEFAULT 'SO', \"RefNo\" text NOT NULL DEFAULT '', \"WarehouseId\" integer NOT NULL, \"InvCode\" text NOT NULL DEFAULT '', \"ProductId\" integer NOT NULL, \"ProductLotNo\" text NOT NULL DEFAULT '', \"ExpiredDate\" timestamp, \"QtyReserved\" numeric(18,2) NOT NULL DEFAULT 0, \"QtyPicked\" numeric(18,2) NOT NULL DEFAULT 0, \"Status\" text NOT NULL DEFAULT 'RESERVED', \"ExpiresAtUtc\" timestamp, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text NOT NULL DEFAULT '', \"ReleasedAt\" timestamp, \"ReleasedBy\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_WmsStockReservations_OrgId_ReservationNo\" ON {S}.\"WmsStockReservations\" (\"OrgId\", \"ReservationNo\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"WmsPutawayTasks\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"TaskNo\" text NOT NULL DEFAULT '', \"StockDocId\" integer NOT NULL, \"DocCode\" text NOT NULL DEFAULT '', \"WarehouseId\" integer NOT NULL, \"ProductId\" integer NOT NULL, \"ProductLotNo\" text, \"SerialNo\" text, \"Qty\" numeric(18,2) NOT NULL DEFAULT 0, \"SuggestedBinCode\" text NOT NULL DEFAULT '', \"ActualBinCode\" text, \"ZoneType\" text NOT NULL DEFAULT 'AMBIENT', \"Status\" text NOT NULL DEFAULT 'PENDING', \"AssignedTo\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CompletedAt\" timestamp, \"CompletedBy\" text, \"Remark\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_WmsPutawayTasks_OrgId_TaskNo\" ON {S}.\"WmsPutawayTasks\" (\"OrgId\", \"TaskNo\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"WmsPickWaves\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"WaveNo\" text NOT NULL DEFAULT '', \"WarehouseId\" integer NOT NULL, \"Status\" text NOT NULL DEFAULT 'DRAFT', \"TotalOrders\" integer NOT NULL DEFAULT 0, \"TotalQty\" numeric(18,2) NOT NULL DEFAULT 0, \"PickedQty\" numeric(18,2) NOT NULL DEFAULT 0, \"PackedCartons\" integer NOT NULL DEFAULT 0, \"CarrierName\" text, \"VehiclePlate\" text, \"TrackingNo\" text, \"PodSignedBy\" text, \"PodAt\" timestamp, \"ReleasedAt\" timestamp, \"PackedAt\" timestamp, \"ShippedAt\" timestamp, \"CreatedAt\" timestamp NOT NULL DEFAULT now(), \"CreatedBy\" text NOT NULL DEFAULT '', \"Remark\" text)");
+        sql.Add($"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_WmsPickWaves_OrgId_WaveNo\" ON {S}.\"WmsPickWaves\" (\"OrgId\", \"WaveNo\")");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"WmsPickWaveTasks\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"WaveId\" integer NOT NULL, \"OrderNo\" text NOT NULL DEFAULT '', \"StockDocId\" integer, \"ProductId\" integer NOT NULL, \"BinCode\" text NOT NULL DEFAULT '', \"ProductLotNo\" text, \"ExpiredDate\" timestamp, \"QtyRequested\" numeric(18,2) NOT NULL DEFAULT 0, \"QtyPicked\" numeric(18,2) NOT NULL DEFAULT 0, \"CartonNo\" text, \"SsccCode\" text, \"Status\" text NOT NULL DEFAULT 'PENDING', \"PickedAt\" timestamp, \"PickedBy\" text)");
+
+        foreach (var s in sql)
+        {
+            try { await db.Database.ExecuteSqlRawAsync(s); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Postgres migration warning: {0}", ex.Message); }
+        }
     }
 }

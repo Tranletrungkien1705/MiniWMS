@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MiniWMS.Data;
@@ -51,7 +52,14 @@ builder.Services.AddScoped<ITurboBWave7Service, TurboBWave7Service>();
 builder.Services.AddScoped<ITurboBWave8Service, TurboBWave8Service>();
 builder.Services.AddScoped<IMediaLibraryService, MediaLibraryService>();
 builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
+builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
 builder.Services.AddScoped<WmsExportService>();
+builder.Services.Configure<ForwardedHeadersOptions>(opts =>
+{
+    opts.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    opts.KnownNetworks.Clear();
+    opts.KnownProxies.Clear();
+});
 builder.Services.AddHttpClient();   // gọi MiniTrace khi ghi sổ phiếu
 // SSO chung: tin token do MiniSSO cấp (OIDC RS256). Authority tự nạp discovery + JWKS.
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
@@ -67,7 +75,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization();
 builder.Services.AddFleetObs();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllers();
 
 var app = builder.Build();
 
@@ -108,6 +116,7 @@ else
     await InitializeDatabaseAsync(app.Services, app.Logger);
 }
 
+app.UseForwardedHeaders();
 app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "miniwms");
 app.UseAuthentication();
@@ -230,7 +239,7 @@ app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbCon
 
 app.MapExportEndpoints();
 app.MapMasterCatalogEndpoints();
-app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllers();
 app.MapFallbackToFile("index.html");
 app.Run();
 

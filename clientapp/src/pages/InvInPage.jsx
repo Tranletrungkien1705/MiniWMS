@@ -42,7 +42,7 @@ export default function InvInPage() {
   }
 
   useEffect(() => { api.warehouses().then(r => setWarehouses(r.items)) }, [])
-  useEffect(() => { load(filter) }, [filter.Page])
+  useEffect(() => { load(filter) }, [filter.Page, filter.PageSize])
 
   const invInExportRows = rows.map(r => ({
     'Số phiếu nhập': r.ifInvInNo || '',
@@ -154,7 +154,13 @@ export default function InvInPage() {
             </tbody>
           </table>
         </div>
-        <Pager page={filter.Page} pageSize={filter.PageSize} total={total} onPage={p => setFilter({ ...filter, Page: p })} />
+        <Pager
+          page={filter.Page}
+          pageSize={filter.PageSize}
+          total={total}
+          onPage={p => setFilter({ ...filter, Page: p })}
+          onPageSize={ps => setFilter({ ...filter, PageSize: ps, Page: 1 })}
+        />
       </div>
 
       {showCreate && (

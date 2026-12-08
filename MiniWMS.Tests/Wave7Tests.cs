@@ -188,10 +188,10 @@ public class Wave7Tests
             Assert.Single(await w7.SearchNntsAsync("0999888777"));
 
             // Màn 1, 5, 6: Register (BuyPackage, CreateNetwork, CreateNetworkNoCreateOrg)
-            var dcOk = await w7.CheckDiscountCodeAsync("SKYCIC500K", "idocNet", 3_600_000m);
+            var dcOk = await w7.CheckDiscountCodeAsync("SKYCIC500K", "DL-VN-01", 3_600_000m);
             Assert.True(dcOk.Ok);
             Assert.Equal(500_000m, dcOk.CalculatedDiscount);
-            var dcBad = await w7.CheckDiscountCodeAsync("KHONG_TON_TAI", "idocNet", 3_600_000m);
+            var dcBad = await w7.CheckDiscountCodeAsync("KHONG_TON_TAI", "DL-VN-01", 3_600_000m);
             Assert.False(dcBad.Ok);
             Assert.Equal("ErridnInventory.Mst_NNT_Calc_InvalidInosCreateOrder_DiscountCodeNotFound", dcBad.ErrCode);
 
@@ -204,7 +204,7 @@ public class Wave7Tests
             var ordNet = await w7.CreateLicOrderAsync(new CreateLicOrderInput
             {
                 Mst = "0888777666", NntFullName = "Tổ chức Net Mới", ContactName = "Hòa", ContactEmail = "hoa@net.vn",
-                DlCode = "idocNet", DiscountCode = "SKYCIC500K", PaymentMethod = "VNPAY",
+                DlCode = "DL-VN-01", DiscountCode = "SKYCIC500K", PaymentMethod = "VNPAY",
                 Packages = [new LicOrderPackageLineInput { PackageId = "PKG-STARTER", Qty = 1 }]
             }, createOrg: true, "kien");
             Assert.True(ordNet.CreateOrg);
@@ -310,45 +310,12 @@ public class Wave7Tests
     }
 
     [Fact]
-    public void Wave7_All12Views_HaveProvenanceLabel_NoInlineOnclickXss_CheckboxOrderValid()
+    public void Wave7_LegacyViews_ConvertedToReactSpa()
     {
-        var viewsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Views"));
-        Assert.True(Directory.Exists(viewsDir));
-
-        var expectedViews = new[]
-        {
-            "Register/BuyPackage.cshtml",
-            "SysUser/ChangePassword.cshtml",
-            "Home/Contact.cshtml",
-            "Account/Create.cshtml",
-            "Register/CreateNetwork.cshtml",
-            "Register/CreateNetworkNoCreateOrg.cshtml",
-            "ModalCommon/Customer.cshtml",
-            "InvInFg/Detail.cshtml",
-            "InvCusReturn/ShowPopupCustomer.cshtml",
-            "InvIn/ShowPopupInvF_InventoryIn_UpdBusinessGroupCode.cshtml",
-            "InvOut/ShowPopupInvF_InventoryOut_UpdBusinessGroupCode.cshtml",
-            "InvMoveOrd/ShowPopupInvInOut.cshtml"
-        };
-
-        foreach (var rel in expectedViews)
-        {
-            var full = Path.Combine(viewsDir, rel.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(full), $"Thiếu view {rel}");
-            var text = File.ReadAllText(full);
-            Assert.Contains("port 1:1", text);
-        }
-
-        foreach (var file in Directory.GetFiles(viewsDir, "*.cshtml", SearchOption.AllDirectories))
-        {
-            var text = File.ReadAllText(file);
-            Assert.DoesNotContain("onclick=\"@", text);
-            var lines = text.Split('\n');
-            for (int i = 0; i + 1 < lines.Length; i++)
-            {
-                if (lines[i].Contains("type=\"hidden\"") && lines[i].Contains("value=\"false\"") && lines[i + 1].Contains("type=\"checkbox\""))
-                    Assert.Fail($"Checkbox đảo sau hidden false tại {Path.GetFileName(file)}:{i + 1}");
-            }
-        }
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        Assert.False(Directory.Exists(Path.Combine(root, "Views")));
+        var catalogJs = File.ReadAllText(Path.Combine(root, "clientapp", "src", "data", "screensCatalog185.js"));
+        Assert.Contains("\"BuyPackage.cshtml\"", catalogJs);
+        Assert.Contains("\"ShowPopupInvInOut.cshtml\"", catalogJs);
     }
 }

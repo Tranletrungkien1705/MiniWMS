@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, extractList, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
-import { DetailDrawer, Flash, PickerField, formatFieldLabel } from '../components/UiKit'
+import { DetailDrawer, Flash, Pager, PickerField, formatFieldLabel } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 
 function detectRptPicker(name = '') {
@@ -26,6 +26,8 @@ export default function ReportsHubPage() {
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
   const [selectedRow, setSelectedRow] = useState(null)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
 
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -48,7 +50,7 @@ export default function ReportsHubPage() {
   }
 
   useEffect(() => {
-    setFilters({}); setResult(null); setErr('')
+    setFilters({}); setResult(null); setErr(''); setPage(1)
     if (active) runReport(active, {})
   }, [active?.id])
 
@@ -67,8 +69,13 @@ export default function ReportsHubPage() {
 
   const cols = useMemo(() => {
     if (rows.length === 0) return []
-    return Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object').slice(0, 12)
+    return Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
   }, [rows])
+
+  const pagedRows = useMemo(
+    () => rows.slice((page - 1) * pageSize, page * pageSize),
+    [rows, page, pageSize]
+  )
 
   const runExport = async (fn) => {
     setErr('')
@@ -180,7 +187,7 @@ export default function ReportsHubPage() {
                   {!loading && rows.length === 0 && (
                     <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 24 }}>Không có dữ liệu phù hợp bộ lọc.</td></tr>
                   )}
-                  {!loading && rows.map((row, i) => (
+                  {!loading && pagedRows.map((row, i) => (
                     <tr key={i} className="clickable" onClick={() => setSelectedRow(row)}>
                       {cols.map(c => {
                         const v = row[c]
@@ -191,6 +198,7 @@ export default function ReportsHubPage() {
                 </tbody>
               </table>
             </div>
+            <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
           </div>
         )}
       </div>

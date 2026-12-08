@@ -4,44 +4,16 @@ import { apiFetch, exportTablePdf, exportTableXlsx, fmtNum } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { SCREENS_CATALOG_185 } from '../data/screensCatalog185'
-import { Flash } from '../components/UiKit'
+import { Flash, Pager } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
-
-const MASTER_HTML_MAP = {
-  warehouses: '/screens/mst_inventory.html',
-  'mst-inventories': '/screens/mst_inventory.html',
-  'mst-products': '/screens/mst_product.html',
-  'mst-customers': '/screens/mst_customer.html',
-  'mst-units': '/screens/mst_product.html',
-  'mst-brands': '/screens/mst_brand.html',
-  'mst-product-groups': '/screens/mst_product.html',
-  'inv-in-types': '/screens/mst_inventory.html',
-  'inv-out-types': '/screens/mst_inventory.html',
-  'inv-types': '/screens/mst_inventory.html',
-  'inv-level-types': '/screens/mst_inventory.html',
-  'mst-customer-groups': '/screens/mst_customer.html',
-  'mst-customer-sources': '/screens/mst_customer.html',
-  'column-config-groups': '/screens/mst_columnconfiggroup.html',
-  'mst-user-map-inventory': '/screens/mst_inventory.html',
-  'mst-areas': '/screens/mst_loaddata.html',
-  'mst-provinces': '/screens/mst_loaddata.html',
-  'mst-districts': '/screens/mst_loaddata.html',
-  'mst-wards': '/screens/mst_loaddata.html',
-  'mst-gov-id-types': '/screens/mst_loaddata.html',
-  'mst-gov-tax-id': '/screens/mst_loaddata.html',
-  'mst-nnt': '/screens/mst_loaddata.html',
-  'sys-groups': '/screens/sys_admin.html',
-  'sys-users': '/screens/sys_admin.html',
-  'sys-access': '/screens/sys_admin.html',
-  'notify-map': '/screens/sys_admin.html',
-  'inventory-secrets': '/screens/sys_admin.html',
-}
 
 export default function AllScreensPage() {
   const nav = useNavigate()
   const [tab, setTab] = useState('masters')
   const [q, setQ] = useState('')
   const [folderFilter, setFolderFilter] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [counts, setCounts] = useState({})
   const [err, setErr] = useState('')
 
@@ -50,6 +22,8 @@ export default function AllScreensPage() {
       .then(res => setCounts(res?.counts || {}))
       .catch(e => setErr(e.message))
   }, [])
+
+  useEffect(() => { setPage(1) }, [tab, q, folderFilter])
 
   const masters = useMemo(() => CATALOG_REGISTRY.filter(m => m.isMaster), [])
   const folders = useMemo(() => Array.from(new Set(SCREENS_CATALOG_185.map(x => x.folder))).sort(), [])
@@ -76,6 +50,20 @@ export default function AllScreensPage() {
     })
   }, [q, folderFilter])
 
+  const filteredReports = useMemo(() => {
+    const kw = q.trim().toLowerCase()
+    if (!kw) return REPORTS_CATALOG
+    return REPORTS_CATALOG.filter(r =>
+      r.code.toLowerCase().includes(kw) ||
+      r.title.toLowerCase().includes(kw) ||
+      r.category.toLowerCase().includes(kw)
+    )
+  }, [q])
+
+  const pagedMasters = filteredMasters.slice((page - 1) * pageSize, page * pageSize)
+  const pagedScreens = filteredScreens.slice((page - 1) * pageSize, page * pageSize)
+  const pagedReports = filteredReports.slice((page - 1) * pageSize, page * pageSize)
+
   const exportScreens = async (kind) => {
     const rows = filteredScreens.map((s, idx) => ({
       'STT': idx + 1,
@@ -83,8 +71,7 @@ export default function AllScreensPage() {
       'Tên file gốc': s.file,
       'Loại': s.type,
       'Phân hệ': s.category,
-      'Trang HTML 1:1': s.htmlPage,
-      'Tuyến SPA': s.spaRoute,
+      'Tuyến React SPA': s.spaRoute,
       'API kết nối': s.apiEndpoint,
       'Nguồn đối chiếu': s.provenance,
     }))
@@ -105,13 +92,13 @@ export default function AllScreensPage() {
         <div>
           <h1 className="card-title">Trung tâm Danh mục Master &amp; Tất cả Màn hình 1:1</h1>
           <div className="muted">
-            <b>{masters.length}</b> bảng Danh mục Master chuẩn · <b>{REPORTS_CATALOG.length}</b> báo cáo quản trị · <b>{SCREENS_CATALOG_185.length}</b> màn hình 1:1 across <b>{folders.length}</b> thư mục nghiệp vụ
+            <b>{masters.length}</b> bảng Danh mục Master chuẩn · <b>{REPORTS_CATALOG.length}</b> báo cáo quản trị · <b>{SCREENS_CATALOG_185.length}</b> màn hình 1:1 thuần React SPA across <b>{folders.length}</b> phân hệ
           </div>
         </div>
         <div className="row">
-          <a href="/screens/index.html" target="_blank" rel="noopener noreferrer" className="btn ghost sm">
-            Mở Cổng HTML 1:1
-          </a>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/execution')}>
+            <Icon name="truck" size={14} /> Điều hành FEFO / Wave
+          </button>
           <button type="button" className="btn ghost sm" onClick={() => exportScreens('xlsx')}>
             Xuất Excel (.xlsx)
           </button>
@@ -124,13 +111,13 @@ export default function AllScreensPage() {
       <Flash msg={err ? { ok: false, text: err } : null} onClose={() => setErr('')} />
 
       <div className="tabs" style={{ marginBottom: 14 }}>
-        <button type="button" className={`tab ${tab === 'masters' ? 'active' : ''}`} onClick={() => setTab('masters')}>
+        <button type="button" className={`tab-btn ${tab === 'masters' ? 'active' : ''}`} onClick={() => setTab('masters')}>
           Danh mục Master ({masters.length} Bảng)
         </button>
-        <button type="button" className={`tab ${tab === 'screens' ? 'active' : ''}`} onClick={() => setTab('screens')}>
-          Tất cả 185 Màn hình 1:1 ({folders.length} Thư mục)
+        <button type="button" className={`tab-btn ${tab === 'screens' ? 'active' : ''}`} onClick={() => setTab('screens')}>
+          Tất cả {SCREENS_CATALOG_185.length} Màn hình 1:1 ({folders.length} Thư mục)
         </button>
-        <button type="button" className={`tab ${tab === 'reports' ? 'active' : ''}`} onClick={() => setTab('reports')}>
+        <button type="button" className={`tab-btn ${tab === 'reports' ? 'active' : ''}`} onClick={() => setTab('reports')}>
           Báo cáo Quản trị ({REPORTS_CATALOG.length})
         </button>
       </div>
@@ -139,16 +126,16 @@ export default function AllScreensPage() {
         <div className="f-item" style={{ flex: 1 }}>
           <label>Tìm kiếm nhanh</label>
           <input
-            placeholder="Nhập mã bảng, tên màn hình, tên file .cshtml / .aspx, API..."
+            placeholder="Nhập mã bảng, tên màn hình, phân hệ, API..."
             value={q}
             onChange={e => setQ(e.target.value)}
           />
         </div>
         {tab === 'screens' && (
           <div className="f-item" style={{ minWidth: 220 }}>
-            <label>Thư mục gốc ({folders.length})</label>
+            <label>Phân hệ gốc ({folders.length})</label>
             <select value={folderFilter} onChange={e => setFolderFilter(e.target.value)}>
-              <option value="">-- Tất cả {folders.length} thư mục --</option>
+              <option value="">-- Tất cả {folders.length} phân hệ --</option>
               {folders.map(f => <option key={f} value={f}>{f}</option>)}
             </select>
           </div>
@@ -156,115 +143,127 @@ export default function AllScreensPage() {
       </div>
 
       {tab === 'masters' && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th>Mã Master</th>
-                <th>Tên danh mục</th>
-                <th>Nguồn .cshtml</th>
-                <th>API Endpoint</th>
-                <th className="right">Số bản ghi</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredMasters.map((m, idx) => (
-                <tr key={m.id}>
-                  <td>{idx + 1}</td>
-                  <td className="mono"><b>{m.code}</b></td>
-                  <td>{m.title}</td>
-                  <td className="mono muted">{m.legacySource || '—'}</td>
-                  <td className="mono">{`/api/v1${m.listPath || m.path}`}</td>
-                  <td className="right tnum"><b>{counts[m.id] !== undefined ? fmtNum(counts[m.id]) : '—'}</b></td>
-                  <td>
-                    <div className="row">
-                      <button type="button" className="btn xs" onClick={() => nav(`/catalog/${m.id}`)}>Mở CRUD</button>
-                      {MASTER_HTML_MAP[m.id] && (
-                        <a href={MASTER_HTML_MAP[m.id]} target="_blank" rel="noopener noreferrer" className="btn ghost xs">
-                          HTML 1:1
-                        </a>
-                      )}
-                    </div>
-                  </td>
+        <>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Mã Master</th>
+                  <th>Tên danh mục</th>
+                  <th>Nguồn đối chiếu</th>
+                  <th>API Endpoint</th>
+                  <th className="right">Số bản ghi</th>
+                  <th>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {pagedMasters.map((m, idx) => (
+                  <tr key={m.id} className="clickable" onClick={() => nav(`/catalog/${m.id}`)}>
+                    <td>{(page - 1) * pageSize + idx + 1}</td>
+                    <td className="mono"><b>{m.code}</b></td>
+                    <td>{m.title}</td>
+                    <td className="mono muted">{m.legacySource || '—'}</td>
+                    <td className="mono">{`/api/v1${m.listPath || m.path}`}</td>
+                    <td className="right tnum"><b>{counts[m.id] !== undefined ? fmtNum(counts[m.id]) : '—'}</b></td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn xs" onClick={() => nav(`/catalog/${m.id}`)}>Mở CRUD React</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager
+            page={page}
+            pageSize={pageSize}
+            total={filteredMasters.length}
+            onPage={setPage}
+            onPageSize={ps => { setPageSize(ps); setPage(1) }}
+          />
+        </>
       )}
 
       {tab === 'screens' && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th>Thư mục</th>
-                <th>Màn hình gốc</th>
-                <th>Phân hệ</th>
-                <th>API kết nối</th>
-                <th>Mở trực tiếp</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredScreens.map((s, idx) => (
-                <tr key={`${s.folder}_${s.file}_${idx}`}>
-                  <td>{idx + 1}</td>
-                  <td className="mono"><b>{s.folder}</b></td>
-                  <td className="mono">{s.provenance}</td>
-                  <td><span className="pill">{s.category}</span></td>
-                  <td className="mono">{s.apiEndpoint}</td>
-                  <td>
-                    <div className="row">
-                      <button type="button" className="btn xs" onClick={() => nav(s.spaRoute)}>SPA</button>
-                      <a href={s.htmlPage} target="_blank" rel="noopener noreferrer" className="btn ghost xs">
-                        <Icon name="folder" size={12} /> HTML 1:1
-                      </a>
-                    </div>
-                  </td>
+        <>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Phân hệ</th>
+                  <th>Màn hình gốc</th>
+                  <th>Nhóm nghiệp vụ</th>
+                  <th>Tuyến React SPA</th>
+                  <th>API kết nối</th>
+                  <th>Mở trực tiếp</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {pagedScreens.map((s, idx) => (
+                  <tr key={`${s.folder}_${s.file}_${idx}`} className="clickable" onClick={() => nav(s.spaRoute)}>
+                    <td>{(page - 1) * pageSize + idx + 1}</td>
+                    <td className="mono"><b>{s.folder}</b></td>
+                    <td className="mono">{s.provenance}</td>
+                    <td><span className="pill">{s.category}</span></td>
+                    <td className="mono">{s.spaRoute}</td>
+                    <td className="mono">{s.apiEndpoint}</td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn xs" onClick={() => nav(s.spaRoute)}>Mở trong React SPA</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager
+            page={page}
+            pageSize={pageSize}
+            total={filteredScreens.length}
+            onPage={setPage}
+            onPageSize={ps => { setPageSize(ps); setPage(1) }}
+          />
+        </>
       )}
 
       {tab === 'reports' && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th>Mã BC</th>
-                <th>Tên báo cáo</th>
-                <th>Nhóm</th>
-                <th>API Endpoint</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {REPORTS_CATALOG.map((r, idx) => (
-                <tr key={r.id}>
-                  <td>{idx + 1}</td>
-                  <td className="mono"><b>{r.code}</b></td>
-                  <td>{r.title}</td>
-                  <td><span className="pill">{r.category}</span></td>
-                  <td className="mono">{`/api/v1${r.path}`}</td>
-                  <td>
-                    <div className="row">
-                      <button type="button" className="btn xs" onClick={() => nav('/reports')}>Chạy trong SPA</button>
-                      <a href="/screens/reports_inventory.html" target="_blank" rel="noopener noreferrer" className="btn ghost xs">
-                        HTML 1:1
-                      </a>
-                    </div>
-                  </td>
+        <>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Mã BC</th>
+                  <th>Tên báo cáo</th>
+                  <th>Nhóm</th>
+                  <th>API Endpoint</th>
+                  <th>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {pagedReports.map((r, idx) => (
+                  <tr key={r.id} className="clickable" onClick={() => nav('/reports')}>
+                    <td>{(page - 1) * pageSize + idx + 1}</td>
+                    <td className="mono"><b>{r.code}</b></td>
+                    <td>{r.title}</td>
+                    <td><span className="pill">{r.category}</span></td>
+                    <td className="mono">{`/api/v1${r.path}`}</td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn xs" onClick={() => nav('/reports')}>Chạy trong React SPA</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager
+            page={page}
+            pageSize={pageSize}
+            total={filteredReports.length}
+            onPage={setPage}
+            onPageSize={ps => { setPageSize(ps); setPage(1) }}
+          />
+        </>
       )}
     </div>
   )

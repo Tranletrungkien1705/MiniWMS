@@ -301,6 +301,29 @@ export const api = {
   costPriceAddMulti: (items) => apiFetch('/cost-price-hist/add-multi', { method: 'POST', body: items }),
   costPriceUpdMulti: (items) => apiFetch('/cost-price-hist/upd-multi', { method: 'PUT', body: items }),
 
+  // Enterprise Execution: FEFO Allocation, Putaway, Cycle-Count Variance, Pick-Pack-Ship Wave, Aging & Turnover BI
+  wmsPro: {
+    fefoPreview: (warehouseId, productId, qty = 1) => apiFetch('/wms-pro/fefo-preview' + qs({ warehouseId, productId, qty })),
+    reservations: (f) => apiFetch('/wms-pro/reservations' + qs(f)).then(extractList),
+    reserveStock: (b) => apiFetch('/wms-pro/reservations', { method: 'POST', body: b }),
+    releaseReservation: (id) => apiFetch(`/wms-pro/reservations/${id}/release`, { method: 'POST' }),
+    putawayTasks: (f) => apiFetch('/wms-pro/putaway-tasks' + qs(f)).then(extractList),
+    generatePutawayFromDoc: (docId) => apiFetch(`/wms-pro/putaway-tasks/from-doc/${docId}`, { method: 'POST' }),
+    confirmPutaway: (id, actualBinCode) => apiFetch(`/wms-pro/putaway-tasks/${id}/confirm`, { method: 'POST', body: { actualBinCode } }),
+    cycleCounts: (f) => apiFetch('/wms-pro/cycle-counts' + qs(f)).then(extractList),
+    submitCycleCount: (id, b) => apiFetch(`/wms-pro/cycle-counts/${id}/submit-count`, { method: 'POST', body: b }),
+    approveCycleCountVariance: (id, varianceNote) => apiFetch(`/wms-pro/cycle-counts/${id}/approve-variance`, { method: 'POST', body: { varianceNote } }),
+    adjustCycleCount: (id) => apiFetch(`/wms-pro/cycle-counts/${id}/adjust`, { method: 'POST' }),
+    pickWaves: (f) => apiFetch('/wms-pro/pick-waves' + qs(f)).then(extractList),
+    createPickWave: (b) => apiFetch('/wms-pro/pick-waves', { method: 'POST', body: b }),
+    releasePickWave: (id) => apiFetch(`/wms-pro/pick-waves/${id}/release`, { method: 'POST' }),
+    pickWaveTask: (waveId, taskId, qtyPicked) => apiFetch(`/wms-pro/pick-waves/${waveId}/tasks/${taskId}/pick`, { method: 'POST', body: { qtyPicked } }),
+    packPickWave: (waveId, b) => apiFetch(`/wms-pro/pick-waves/${waveId}/pack`, { method: 'POST', body: b }),
+    shipPickWave: (waveId, b) => apiFetch(`/wms-pro/pick-waves/${waveId}/ship`, { method: 'POST', body: b }),
+    deliverPickWave: (waveId, podSignedBy) => apiFetch(`/wms-pro/pick-waves/${waveId}/deliver`, { method: 'POST', body: { podSignedBy } }),
+    biAgingTurnover: (f) => apiFetch('/wms-pro/bi/aging-turnover' + qs(f)),
+  },
+
   // Generic & Reports
   list: (path, f) => apiFetch(path + qs(f)).then(extractList),
   get: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`),

@@ -365,6 +365,6 @@ public static class TurboBWave5Seeder
             $"ALTER TABLE {S}.\"InvCostPriceHists\" ADD COLUMN IF NOT EXISTS \"ProductName\" text, ADD COLUMN IF NOT EXISTS \"UnitCode\" text, ADD COLUMN IF NOT EXISTS \"UnitName\" text, ADD COLUMN IF NOT EXISTS \"NetworkID\" text, ADD COLUMN IF NOT EXISTS \"CalcPeriodName\" text, ADD COLUMN IF NOT EXISTS \"FlagAllProduct\" boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS \"FlagIsCurrent\" boolean NOT NULL DEFAULT true, ADD COLUMN IF NOT EXISTS \"FormNo\" text"
         };
         foreach (var s in stmts)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Migration skipped: {0}", ex.Message); }
     }
 }

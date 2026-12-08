@@ -20,6 +20,7 @@ import ReportsHubPage from './pages/ReportsHubPage'
 import MediaLibraryPage from './pages/MediaLibraryPage'
 import GenericModulePage from './pages/GenericModulePage'
 import AllScreensPage from './pages/AllScreensPage'
+import WmsExecutionPage from './pages/WmsExecutionPage'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
@@ -132,6 +133,7 @@ function Shell() {
         items: [
           { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Điều hành' },
           { to: '/stock', label: 'Tồn kho thực tế & Thẻ kho', icon: 'warehouse', section: 'Điều hành' },
+          { to: '/execution', label: 'Điều hành FEFO, Putaway & Wave', icon: 'truck', section: 'Điều hành' },
           { to: '/all-screens', label: 'Tất cả Màn hình 1:1', icon: 'layers', count: 185, section: 'Điều hành' },
         ]
       },
@@ -148,10 +150,11 @@ function Shell() {
       },
       {
         key: 'transfer',
-        label: 'Điều chuyển & Kiểm kê',
+        label: 'Điều hành & Kiểm kê',
         icon: 'truck',
-        defaultTo: '/move-ord',
+        defaultTo: '/execution',
         items: [
+          { to: '/execution', label: 'FEFO, Putaway, Cycle & Wave', icon: 'truck', section: 'Thực thi Kho Enterprise' },
           { to: '/move-ord', label: 'Chuyển kho nội bộ', icon: 'truck', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Luân chuyển & Kiểm kê' },
           ...transferCatalog.map(it => ({ ...it, section: 'Nghiệp vụ liên quan' })),
@@ -175,6 +178,7 @@ function Shell() {
         defaultTo: '/reports',
         items: [
           { to: '/reports', label: `Trung tâm ${REPORTS_CATALOG.length} Báo cáo`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Báo cáo Quản trị' },
+          { to: '/execution', label: 'BI Tuổi tồn FEFO & Vòng quay', icon: 'finance', section: 'Báo cáo Quản trị' },
           { to: '/stock', label: 'Tồn kho & Thẻ kho', icon: 'warehouse', section: 'Báo cáo Quản trị' },
         ]
       }
@@ -425,6 +429,7 @@ export default function App() {
         <Route path="/move-ord" element={<InvMoveOrdPage />} />
         <Route path="/inv-audit" element={<InvAuditPage />} />
         <Route path="/stock" element={<InventoryStockPage />} />
+        <Route path="/execution" element={<WmsExecutionPage />} />
         <Route path="/media" element={<MediaLibraryPage />} />
         <Route path="/reports" element={<ReportsHubPage />} />
         <Route path="/all-screens" element={<AllScreensPage />} />
