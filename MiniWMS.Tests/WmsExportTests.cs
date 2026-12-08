@@ -123,6 +123,20 @@ public class WmsExportTests
     }
 
     [Fact]
+    public async Task ExportInventorySummaryPdfAsync_ProducesValidPdf()
+    {
+        var (db, _, exportSvc, conn) = NewEnv();
+        using (conn)
+        {
+            await Seeder.SeedAsync(db);
+
+            var pdfBytes = await exportSvc.ExportInventorySummaryPdfAsync();
+            Assert.True(pdfBytes.Length > 1000);
+            Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfBytes, 0, 5));
+        }
+    }
+
+    [Fact]
     public async Task ExportSlips_ProduceRealPdf_And_Return404OnInvalidId()
     {
         var (db, _, exportSvc, conn) = NewEnv();

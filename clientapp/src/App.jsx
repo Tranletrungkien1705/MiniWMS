@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { api } from './api'
+import { api, downloadExportFile } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { Flash, Modal } from './components/UiKit'
@@ -379,6 +379,20 @@ function Shell() {
               <strong>{breadcrumb.label}</strong>
             </div>
             <div className="row">
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => downloadExportFile('/api/v1/export/inventory.xlsx', 'MiniWMS-TonKho-TongHop.xlsx').catch(e => alert(e.message))}
+              >
+                <Icon name="order" size={14} /> Xuất Excel (.xlsx)
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => downloadExportFile('/api/v1/export/inventory.pdf', 'MiniWMS-TonKho-TongHop.pdf').catch(e => alert(e.message))}
+              >
+                <Icon name="printer" size={14} /> In / Tải PDF
+              </button>
               <NavLink to="/inv-in" className="btn ghost sm">+ Nhập kho</NavLink>
               <NavLink to="/inv-out" className="btn ghost sm">+ Xuất kho</NavLink>
               <NavLink to="/reports" className="btn sm">{REPORTS_CATALOG.length} Báo cáo</NavLink>

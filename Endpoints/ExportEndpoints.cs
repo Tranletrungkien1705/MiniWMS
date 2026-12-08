@@ -35,6 +35,12 @@ public static class ExportEndpoints
             return Results.File(bytes, XlsxContentType, $"MiniWMS-TonKho-TongHop-{DateTime.Now:yyyyMMdd}.xlsx");
         });
 
+        g.MapGet("/inventory.pdf", async (WmsExportService svc) =>
+        {
+            var bytes = await svc.ExportInventorySummaryPdfAsync();
+            return Results.File(bytes, PdfContentType, $"MiniWMS-TonKho-TongHop-{DateTime.Now:yyyyMMdd}.pdf");
+        });
+
         g.MapGet("/invin/{id:int}/slip.pdf", GetInvInSlipAsync);
 
         g.MapGet("/invout/{id:int}/slip.pdf", GetInvOutSlipAsync);
