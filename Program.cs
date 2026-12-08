@@ -9,6 +9,7 @@ using MiniWMS.Endpoints;
 using MiniWMS.Models;
 using MiniWMS.Services;
 using Serilog;
+using VinaCore.Core;
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc (role/name/tenant) từ MiniSSO
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -52,6 +53,7 @@ builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
 builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
 builder.Services.AddScoped<IWmsClosingService, WmsClosingService>();
 builder.Services.AddScoped<WmsExportService>();
+builder.Services.AddMiniWmsVinaPlatform(conn);
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
 {
     opts.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -237,6 +239,7 @@ app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbCon
 
 app.MapExportEndpoints();
 app.MapMasterCatalogEndpoints();
+app.UseVinaCorePlatform();
 app.MapControllers();
 app.MapFallbackToFile("index.html");
 app.Run();

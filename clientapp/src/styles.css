@@ -311,6 +311,38 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .cmd-item { width: 100%; text-align: left; border: none; background: transparent; padding: 9px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-family: inherit; font-size: 13px; color: var(--text); }
 .cmd-item:hover { background: var(--brand-soft); color: var(--brand); }
 
+@media (max-width: 1024px) {
+  .wms-topbar { padding: 0 12px; gap: 8px; flex-wrap: wrap; height: auto; min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
+  .wms-brand-sub { display: none; }
+  .wms-top-tabs { order: 3; flex: 1 0 100%; padding: 4px 0 2px; border-top: 1px solid rgba(255,255,255,0.14); }
+  .wms-top-tab { padding: 6px 10px; font-size: 12.5px; }
+  .wms-sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: min(290px, 84vw); min-width: 0; height: 100dvh;
+    z-index: 1200; transform: translateX(-100%); transition: transform 0.22s ease; box-shadow: var(--shadow-lg);
+  }
+  .wms-sidebar.collapsed { width: min(290px, 84vw); min-width: 0; }
+  .wms-sidebar.mobile-open { transform: translateX(0); }
+  .wms-collapse-btn { display: none; }
+}
+
+@media (max-width: 768px) {
+  .wms-top-right .wms-kbd { display: none; }
+  .wms-subbar { padding: 10px 12px; gap: 8px; }
+  .wms-subbar .row { width: 100%; }
+  .content-body, .content { padding: 12px 12px 76px; }
+  .card { padding: 14px 12px; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .form-grid, .dl { grid-template-columns: 1fr; }
+  input, select, textarea { font-size: 16px; }
+  .modal-bg { padding: 10px; }
+  .modal, .modal.wide, .modal.xl { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: 90dvh; }
+  .drawer, .drawer.narrow, .drawer.wide { width: 100vw; }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+}
+
 @media print {
   .wms-topbar, .wms-sidebar, .wms-subbar, .no-print, .modal-foot { display: none !important; }
   .content-body, .content { padding: 0 !important; max-width: none !important; }

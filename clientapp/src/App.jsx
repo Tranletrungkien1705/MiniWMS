@@ -10,6 +10,7 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { Flash, Modal } from './components/UiKit'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
+import { VinaConsentCheckbox, VinaCopilotDrawer, submitVinaConsent } from './vinacore-ui/index.js'
 import DashboardPage from './pages/DashboardPage'
 import InvInPage from './pages/InvInPage'
 import InvOutPage from './pages/InvOutPage'
@@ -46,14 +47,34 @@ function groupIcon(group = '', id = '') {
 function LoginModal({ onClose, onLoggedIn }) {
   const [userCode, setUserCode] = useState('kien.nguyen@hyundai.vn')
   const [password, setPassword] = useState('Skycic@123')
+  const [tier1, setTier1] = useState(true)
+  const [tier2, setTier2] = useState(true)
+  const [consentErr, setConsentErr] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
   const submit = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true)
+    e.preventDefault(); setErr('')
+    if (!tier1) {
+      setConsentErr(true)
+      setErr('Vui lòng xác nhận đồng thuận lưu trữ thông tin cá nhân Mức 1 (NĐ 13/2023/NĐ-CP).')
+      return
+    }
+    setConsentErr(false)
+    setBusy(true)
     try {
       const res = await api.login({ userCodeLogin: userCode.trim(), passwordLogin: password, rememberMe: true })
-      const u = res.data || res
+      const rawData = res.data || res
+      const u = { ...rawData, roles: res.roles || rawData.roles || ['Thủ kho'] }
+      await submitVinaConsent('', {
+        userId: u.userCode || userCode.trim(),
+        email: u.email || u.eMail || (userCode.includes('@') ? userCode.trim() : `${userCode.trim()}@miniwms.local`),
+        fullName: u.userName || u.userCode || userCode.trim(),
+        role: (u.roles || [])[0] || 'Thủ kho',
+        systemCode: 'MiniWMS',
+        consentProfileAndLogin: tier1,
+        consentPreferencesAndAiHistory: tier2
+      }).catch(() => {})
       localStorage.setItem('miniwms_user', JSON.stringify(u))
       onLoggedIn(u)
       onClose()
@@ -68,7 +89,7 @@ function LoginModal({ onClose, onLoggedIn }) {
       footer={
         <>
           <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
-          <button type="submit" form="wms-login-form" className="btn" disabled={busy}>
+          <button type="submit" form="wms-login-form" className="btn" disabled={busy || !tier1}>
             {busy ? 'Đang xác thực...' : 'Đăng nhập'}
           </button>
         </>
@@ -84,9 +105,77 @@ function LoginModal({ onClose, onLoggedIn }) {
           <label>Mật khẩu</label>
           <input type="password" value={password} onChange={e => setPassword(e.target.value)} required />
         </div>
-        <div className="muted" style={{ fontSize: 12 }}>
-          Tài khoản demo: <span className="mono">kien.nguyen@hyundai.vn</span> / <span className="mono">Skycic@123</span>
+        <div style={{ marginBottom: 10 }}>
+          <VinaConsentCheckbox
+            consentProfileAndLogin={tier1}
+            consentPreferencesAndAiHistory={tier2}
+            onChangeTier1={setTier1}
+            onChangeTier2={setTier2}
+            showError={consentErr}
+          />
         </div>
+        <div className="muted" style={{ fontSize: 12 }}>
+          Tài khoản demo: <span className="mono">kien.nguyen@hyundai.vn</span> (Admin) / <span className="mono">lan.tran@hyundai.vn</span> (Thủ kho) · Mật khẩu: <span className="mono">Skycic@123</span>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function ConsentModal({ user, onClose }) {
+  const [tier1, setTier1] = useState(true)
+  const [tier2, setTier2] = useState(true)
+  const [email, setEmail] = useState(user?.eMail || user?.userCode || 'thukho@miniwms.vn')
+  const [fullName, setFullName] = useState(user?.userName || 'Nhân viên kho MiniWMS')
+  const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  const save = async (e) => {
+    e.preventDefault(); setMsg(null); setBusy(true)
+    try {
+      const saved = await submitVinaConsent('', {
+        userId: user?.userCode || email.trim(),
+        email: email.trim(),
+        fullName: fullName.trim(),
+        role: (user?.roles || [])[0] || 'Thủ kho',
+        systemCode: 'MiniWMS',
+        consentProfileAndLogin: tier1,
+        consentPreferencesAndAiHistory: tier2
+      })
+      setMsg({ ok: true, text: `Đã lưu đồng thuận NĐ 13/2023 (phiên bản ${saved.policyVersion || '2026.1'}).` })
+    } catch (ex) {
+      setMsg({ ok: false, text: ex.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      title="Quyền riêng tư & Đồng thuận Dữ liệu (NĐ 13/2023)"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
+          <button type="submit" form="wms-consent-form" className="btn" disabled={busy || !tier1}>
+            {busy ? 'Đang lưu...' : 'Lưu xác nhận'}
+          </button>
+        </>
+      }
+    >
+      <form id="wms-consent-form" onSubmit={save}>
+        {msg && <Flash msg={msg} onClose={() => setMsg(null)} />}
+        <div className="form-grid" style={{ marginBottom: 10 }}>
+          <div><label>Họ và tên *</label><input value={fullName} onChange={e => setFullName(e.target.value)} required /></div>
+          <div><label>Email *</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
+        </div>
+        <VinaConsentCheckbox
+          consentProfileAndLogin={tier1}
+          consentPreferencesAndAiHistory={tier2}
+          onChangeTier1={setTier1}
+          onChangeTier2={setTier2}
+          showError={!tier1}
+        />
       </form>
     </Modal>
   )
@@ -95,11 +184,13 @@ function LoginModal({ onClose, onLoggedIn }) {
 function Shell() {
   const [navQuery, setNavQuery] = useState('')
   const [collapsed, setCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem('miniwms_user') || 'null') } catch { return null }
   })
   const [showLogin, setShowLogin] = useState(false)
+  const [showConsent, setShowConsent] = useState(false)
   const loc = useLocation()
   const nav = useNavigate()
 
@@ -196,6 +287,7 @@ function Shell() {
   const [activeTab, setActiveTab] = useState(() => findTabForPath(loc.pathname))
 
   useEffect(() => {
+    setMobileNavOpen(false)
     const current = topTabs.find(t => t.key === activeTab)
     const inCurrent = current?.items.some(it => it.to === loc.pathname)
     if (!inCurrent) {
@@ -209,7 +301,10 @@ function Shell() {
         e.preventDefault()
         setCmdOpen(v => !v)
       }
-      if (e.key === 'Escape') setCmdOpen(false)
+      if (e.key === 'Escape') {
+        setCmdOpen(false)
+        setMobileNavOpen(false)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -259,6 +354,7 @@ function Shell() {
   const handleSelectTopTab = (tab) => {
     setActiveTab(tab.key)
     setNavQuery('')
+    setMobileNavOpen(false)
     if (!tab.items.some(it => it.to === loc.pathname)) {
       nav(tab.defaultTo)
     }
@@ -267,6 +363,7 @@ function Shell() {
   const logout = () => {
     localStorage.removeItem('miniwms_user')
     setUser(null)
+    fetch('/api/v1/account/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {})
   }
 
   let lastSection = ''
@@ -274,7 +371,16 @@ function Shell() {
   return (
     <div className="wms-shell">
       <header className="wms-topbar">
-        <Link to="/" className="wms-brand" onClick={() => setActiveTab('overview')}>
+        <button
+          type="button"
+          className="vc-hamburger-btn"
+          onClick={() => setMobileNavOpen(v => !v)}
+          aria-label="Mở menu điều hướng"
+          aria-expanded={mobileNavOpen}
+        >
+          ☰
+        </button>
+        <Link to="/" className="wms-brand" onClick={() => { setActiveTab('overview'); setMobileNavOpen(false) }}>
           <div className="wms-brand-mark">SW</div>
           <div>
             <div className="wms-brand-name">SkyCIC WMS Pro</div>
@@ -325,18 +431,36 @@ function Shell() {
       </header>
 
       <div className="wms-body">
-        <aside className={`wms-sidebar ${collapsed ? 'collapsed' : ''}`}>
+        {mobileNavOpen && (
+          <div
+            className="mobile-nav-backdrop vc-mobile-backdrop"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <aside className={`wms-sidebar ${collapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`}>
           <div className="wms-sidebar-head">
             <span className="wms-sidebar-title">{activeTabObj.label}</span>
-            <button
-              type="button"
-              className="wms-collapse-btn"
-              onClick={() => setCollapsed(v => !v)}
-              title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-              aria-label={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-            >
-              {collapsed ? '»' : '«'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="wms-collapse-btn"
+                onClick={() => setCollapsed(v => !v)}
+                title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+                aria-label={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+              >
+                {collapsed ? '»' : '«'}
+              </button>
+              <button
+                type="button"
+                className="vc-sidebar-close"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Đóng menu"
+                style={{ background: '#f1f5f9', color: '#0f172a', border: '1px solid var(--border)' }}
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           <div className="wms-sidebar-search">
@@ -361,6 +485,7 @@ function Shell() {
                     to={it.to}
                     end={it.end}
                     title={it.label}
+                    onClick={() => setMobileNavOpen(false)}
                     className={({ isActive }) => `wms-sublink ${isActive ? 'active' : ''}`}
                   >
                     <Icon name={it.icon || 'order'} size={15} />
@@ -373,7 +498,13 @@ function Shell() {
           </nav>
 
           <div className="wms-sidebar-foot">
-            <span>Hệ thống Quản trị Kho</span>
+            <button
+              type="button"
+              onClick={() => { setShowConsent(true); setMobileNavOpen(false) }}
+              style={{ background: 'none', border: 'none', padding: 0, color: 'var(--brand)', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+            >
+              Quyền riêng tư NĐ 13/2023
+            </button>
             <span>{activeTabObj.items.length} mục</span>
           </div>
         </aside>
@@ -414,6 +545,19 @@ function Shell() {
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} items={allNavItems} onNavigate={p => nav(p)} />
       {showLogin && <LoginModal onClose={() => setShowLogin(false)} onLoggedIn={setUser} />}
+      {showConsent && <ConsentModal user={user} onClose={() => setShowConsent(false)} />}
+      <VinaCopilotDrawer
+        key={user?.userCode || 'guest'}
+        botName="WmsCopilot"
+        roleLabel={user ? (user.roles?.join(', ') || 'Thủ kho') : 'Guest (Đăng nhập để dùng đầy đủ)'}
+        welcomeMessage="Xin chào! Tôi là WmsCopilot — trợ lý Thủ kho & QL Kho vận SkyCIC WMS Pro. Bạn có thể hỏi tồn FEFO, cảnh báo min-stock, tìm mẫu in InvF_TempPrint hoặc tạo nháp phiếu nhập kho."
+        suggestedPrompts={[
+          'Tìm mẫu in phiếu xuất InvF_TempPrint',
+          'Kiểm tra tồn kho FEFO sắp hết hạn',
+          'Cảnh báo hàng tồn thấp dưới định mức',
+          'Tạo phiếu nhập kho nháp 10 cái lọc dầu'
+        ]}
+      />
     </div>
   )
 }

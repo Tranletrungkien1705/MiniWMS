@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MiniWMS.Data;
 using MiniWMS.Models;
 using MiniWMS.Services;
 
@@ -32,11 +34,35 @@ public class Wave9ApiController(IWave9Service w9) : ControllerBase
     {
         try
         {
-            var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+            var ip = HttpContext?.Connection?.RemoteIpAddress?.ToString();
             var res = await w9.LoginAsync(req, ip);
-            return Ok(new { ok = true, data = res });
+            string[] roles = ["Thủ kho"];
+            var db = HttpContext?.RequestServices?.GetService<AppDbContext>();
+            if (db is not null)
+            {
+                var u = await db.SysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == res.UserCode);
+                if (u is not null)
+                {
+                    roles = await WmsActorAuth.ResolveRolesForUserAsync(db, u);
+                    if (Response is not null)
+                    {
+                        WmsActorAuth.IssueCookie(Response, u.UserCode, u.EMail, u.UserName, roles, req.RememberMe);
+                    }
+                }
+            }
+            return Ok(new { ok = true, data = res, roles });
         }
         catch (SkycicBizException ex) { return MapBizError(ex); }
+    }
+
+    [HttpPost("account/logout")]
+    public IActionResult Logout()
+    {
+        if (Response is not null)
+        {
+            WmsActorAuth.ClearCookie(Response);
+        }
+        return Ok(new { ok = true, msg = "Đã đăng xuất phiên làm việc." });
     }
 
     // ── 2. Account/Reset ──
