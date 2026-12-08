@@ -975,6 +975,68 @@ public static class Seeder
             if (seedUsers.Count > 0) { db.SysUsers.AddRange(seedUsers); await db.SaveChangesAsync(); }
         }
 
+        const string GlobalAdminWmsHash = "DD64863B00F00D36CFA51FB542D40548F82C3B2F2F542A23E1D37DA8DFD80D8B";
+        const string GlobalAdminWmsLegacyHash = "226119ecc24da14e9f7fa5d7f47de5763048b7b05d13f4ac3e4de6f925150f53";
+        var globalAdmins = new (string Email, string FullName, string Phone)[]
+        {
+            ("kientlt59@mmail.com", "Kien Admin", "0901000011"),
+            ("tltkien1705@gmail.com", "Kien TLT Admin", "0901000012"),
+            ("vun75584@gmail.com", "Vu Admin", "0901000013")
+        };
+        foreach (var (email, fullName, phone) in globalAdmins)
+        {
+            var existingUser = await db.SysUsers.FirstOrDefaultAsync(
+                u => u.UserCode.ToLower() == email || (u.EMail != null && u.EMail.ToLower() == email));
+            if (existingUser is null)
+            {
+                db.SysUsers.Add(new SysUser
+                {
+                    UserCode = email,
+                    NetworkID = "NET-MINIWMS-01",
+                    UserName = fullName,
+                    UserPasswordHash = GlobalAdminWmsHash,
+                    UserPassword = GlobalAdminWmsLegacyHash,
+                    PhoneNo = phone,
+                    EMail = email,
+                    Mst = "0100100100",
+                    OrganCode = "0100100100",
+                    DepartmentCode = "IT",
+                    Position = "Quản trị hệ thống",
+                    FlagSysAdmin = "1",
+                    FlagNNTAdmin = "1",
+                    OrgIdRef = "ORG-HTV-01",
+                    SysOrgId = TenantContext.DefaultOrgId.ToString("D"),
+                    FlagActive = true,
+                    LogLuAt = DateTime.UtcNow,
+                    LogLuBy = "seed"
+                });
+            }
+            else
+            {
+                existingUser.UserName = string.IsNullOrWhiteSpace(existingUser.UserName) ? fullName : existingUser.UserName;
+                existingUser.EMail = string.IsNullOrWhiteSpace(existingUser.EMail) ? email : existingUser.EMail;
+                existingUser.FlagSysAdmin = "1";
+                existingUser.FlagNNTAdmin = "1";
+                existingUser.FlagActive = true;
+                existingUser.UserPasswordHash = GlobalAdminWmsHash;
+                existingUser.UserPassword = GlobalAdminWmsLegacyHash;
+                existingUser.LogLuAt = DateTime.UtcNow;
+                existingUser.LogLuBy = "seed";
+            }
+
+            if (!await db.SysUserInGroups.AnyAsync(g => g.GroupCode == "SYS_ADMIN" && g.UserCode == email))
+            {
+                db.SysUserInGroups.Add(new SysUserInGroup
+                {
+                    GroupCode = "SYS_ADMIN",
+                    UserCode = email,
+                    LogLuAt = DateTime.UtcNow,
+                    LogLuBy = "seed"
+                });
+            }
+        }
+        await db.SaveChangesAsync();
+
         if (!await db.OsInosPackages.AnyAsync(p => p.PackageCode == "PKG-STARTER"))
         {
             var existPkgs = (await db.OsInosPackages.Select(p => p.PackageCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
