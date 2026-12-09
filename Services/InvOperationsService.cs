@@ -701,6 +701,9 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         if (doc == null) return new(false, "Không tìm thấy phiếu xuất kho.", "ErridnInventory.InvF_InventoryOut_Appr");
         if (doc.Status != DocStatus.Draft) return new(false, $"Phiếu đang ở trạng thái {doc.SkycicStatus}, không thể duyệt.", "ErridnInventory.InvF_InventoryOut_Appr");
         if (doc.Lines.Count == 0) return new(false, "Phiếu chưa có dòng hàng hóa xuất kho.", "ErridnInventory.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound");
+        // Một transaction duy nhất cho StockDoc (PostDoc) + sổ lô + giải phóng giữ chỗ → không split-brain
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync() : null;
         doc.ApprovedBy = actor;
         var (ok, msg) = await wms.PostDocAsync(docId);
         if (!ok) return new(false, msg, "ErridnInventory.InvF_InventoryOut_Appr");
@@ -708,16 +711,21 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         // Tự động trừ tồn theo lô FEFO (hoặc đúng lô chỉ định) và giải phóng StockReservation nếu có
         if (doc.FromWarehouseId is { } whId)
         {
+            var today = DateTime.UtcNow.Date;
             foreach (var line in doc.Lines)
             {
                 var rem = (decimal)line.Quantity;
+                // Tồn khả dụng = QtyTotalOk - QtyBlockOk (phần đã giữ chỗ không được trừ lần nữa)
                 var lotsQ = db.InvBalanceLots
-                    .Where(l => l.WarehouseId == whId && l.ProductId == line.ProductId && l.QtyAvailOk > 0);
+                    .Where(l => l.WarehouseId == whId && l.ProductId == line.ProductId && l.QtyTotalOk - l.QtyBlockOk > 0);
                 List<InvBalanceLot> orderedLots;
                 if (!string.IsNullOrWhiteSpace(line.LotNo))
                 {
                     var lotNo = line.LotNo.Trim();
                     var exact = await lotsQ.Where(l => l.ProductLotNo == lotNo).ToListAsync();
+                    var expiredExact = exact.FirstOrDefault(l => l.ExpiredDate != null && l.ExpiredDate.Value.Date < today);
+                    if (expiredExact != null)
+                        return new(false, $"Lô {expiredExact.ProductLotNo} đã hết hạn sử dụng ({expiredExact.ExpiredDate:dd/MM/yyyy}), không được phép xuất kho.", "ErridnInventory.InvF_InventoryOut_Appr_LotExpired");
                     var others = await lotsQ.Where(l => l.ProductLotNo != lotNo).OrderBy(l => l.ExpiredDate == null).ThenBy(l => l.ExpiredDate).ToListAsync();
                     orderedLots = exact.Concat(others).ToList();
                 }
@@ -726,16 +734,27 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                     orderedLots = await lotsQ.OrderBy(l => l.ExpiredDate == null).ThenBy(l => l.ExpiredDate).ThenBy(l => l.ProductionDate).ThenBy(l => l.Id).ToListAsync();
                 }
 
+                // Chặn tuyệt đối lô đã hết hạn (ExpiredDate < hôm nay)
+                var expiredLots = orderedLots.Where(l => l.ExpiredDate != null && l.ExpiredDate.Value.Date < today).ToList();
+                orderedLots = orderedLots.Except(expiredLots).ToList();
+
                 foreach (var lot in orderedLots)
                 {
                     if (rem <= 0) break;
-                    var take = Math.Min(rem, lot.QtyAvailOk);
+                    var take = Math.Min(rem, Math.Max(0m, lot.QtyTotalOk - lot.QtyBlockOk));
+                    if (take <= 0) continue;
                     lot.QtyTotalOk = Math.Max(0m, lot.QtyTotalOk - take);
-                    lot.QtyAvailOk = Math.Max(0m, lot.QtyAvailOk - take);
+                    lot.QtyAvailOk = Math.Max(0m, lot.QtyTotalOk - lot.QtyBlockOk);
                     lot.UpdatedAt = DateTime.UtcNow;
                     lot.LogLuBy = actor;
                     if (string.IsNullOrWhiteSpace(line.LotNo)) line.LotNo = lot.ProductLotNo;
                     rem -= take;
+                }
+
+                if (rem > 0 && expiredLots.Count > 0)
+                {
+                    var names = string.Join(", ", expiredLots.Select(l => $"{l.ProductLotNo} (HSD {l.ExpiredDate:dd/MM/yyyy})"));
+                    return new(false, $"Không đủ tồn lô còn hạn để xuất {line.Quantity}; các lô đã hết hạn sử dụng bị chặn xuất: {names}.", "ErridnInventory.InvF_InventoryOut_Appr_LotExpired");
                 }
             }
 
@@ -765,6 +784,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
             }
             await db.SaveChangesAsync();
         }
+        if (tx != null) await tx.CommitAsync();
         return new(true, msg);
     }
 

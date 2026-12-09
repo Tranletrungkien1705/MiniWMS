@@ -13,7 +13,7 @@ public static class ExportEndpoints
 
     public static WebApplication MapExportEndpoints(this WebApplication app)
     {
-        var g = app.MapGroup("/api/v1/export");
+        var g = app.MapGroup("/api/v1/export").RequireAuthorization();
 
         g.MapPost("/table.xlsx", (TableExportRequest req, WmsExportService svc) =>
         {

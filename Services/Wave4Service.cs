@@ -762,6 +762,26 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
             saved.Add(existing);
         }
 
+        // Áp dụng thật giá vốn BQGQ vào Product.CostPrice (bình quân gia quyền theo tồn từng kho)
+        var balances = await wms.BalancesAsync(null);
+        foreach (var grp in items.GroupBy(i => i.ProductId))
+        {
+            if (!prods.TryGetValue(grp.Key, out var prod)) continue;
+            // Không ghi đè bằng giá vốn có hiệu lực cũ hơn bản ghi mới nhất đã tồn tại
+            var latestEff = await db.InvCostPriceHists.Where(x => x.ProductId == prod.Id).MaxAsync(x => (DateTime?)x.EffectDTimeUTC);
+            if (latestEff != null && latestEff.Value > eff) continue;
+
+            decimal sumQty = 0m, sumVal = 0m;
+            foreach (var it in grp)
+            {
+                var q = balances.Where(b => b.WarehouseId == it.WarehouseId && b.ProductId == it.ProductId).Sum(b => (decimal)b.Qty);
+                if (q <= 0m) continue;
+                sumQty += q; sumVal += q * Math.Round(it.UpInv, 2);
+            }
+            var wac = sumQty > 0m ? Math.Round(sumVal / sumQty, 2) : Math.Round(grp.Average(i => i.UpInv), 2);
+            if (wac > 0m) prod.CostPrice = wac;
+        }
+
         await db.SaveChangesAsync();
         return saved;
     }
@@ -1065,12 +1085,28 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
                 return new(false, "Số lượng Serial không khớp số lượng điều chuyển.", "ErridnInventory.myCheck_InvF_MoveOrd_TotalQtySerial_QtySerialNoEqualQtyDtl");
         }
 
+        // Một transaction: StockDoc chuyển kho + sổ lô + serial + trạng thái lệnh → không mất số lệch
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync() : null;
+
         var now = DateTime.Now;
         var fromWhCode = mo.FromWarehouse?.Code ?? "";
         var toWhCode = mo.ToWarehouse?.Code ?? "";
+
+        // Kiểm tra tồn lô nguồn đủ trước khi ghi nhận (không âm thầm cắt về 0 gây lệch sổ)
+        foreach (var ml in mo.Lots)
+        {
+            var srcLoc0 = string.IsNullOrWhiteSpace(ml.InvCodeOut) ? fromWhCode : ml.InvCodeOut.Trim();
+            var src0 = await db.InvBalanceLots.FirstOrDefaultAsync(b =>
+                b.WarehouseId == mo.FromWarehouseId && b.ProductId == ml.ProductId && b.ProductLotNo == ml.ProductLotNo && b.InvCode == srcLoc0);
+            if (src0 != null && src0.QtyTotalOk - src0.QtyBlockOk < ml.Qty)
+                return new(false, $"Lô {ml.ProductLotNo} không đủ tồn khả dụng để điều chuyển (cần {ml.Qty}, khả dụng {src0.QtyTotalOk - src0.QtyBlockOk}).",
+                    "ErridnInventory.InvF_MoveOrd_Appr");
+        }
+
         if (mo.FromWarehouseId != mo.ToWarehouseId)
         {
-            var docLines = mo.Lines.Select(l => (l.ProductId, (int)l.Qty, l.UpMove, (string?)null)).ToList();
+            var docLines = mo.Lines.Select(l => (l.ProductId, (int)Math.Round(l.Qty, MidpointRounding.AwayFromZero), l.UpMove, (string?)null)).ToList();
             var docId = await wms.CreateDocAsync(new StockDoc
             {
                 Type = DocType.Transfer,
@@ -1151,6 +1187,7 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
         mo.LogLuAt = now; mo.LogLuBy = actor;
         foreach (var l in mo.Lines) { l.StatusDtl = "APPROVE"; l.LogLuAt = now; l.LogLuBy = actor; }
         await db.SaveChangesAsync();
+        if (tx != null) await tx.CommitAsync();
         return new(true, $"Đã duyệt lệnh điều chuyển {mo.Code}" + (string.IsNullOrEmpty(mo.PostedDocCode) ? "." : $" và ghi sổ phiếu chuyển {mo.PostedDocCode}."));
     }
 

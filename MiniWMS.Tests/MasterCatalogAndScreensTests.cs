@@ -35,6 +35,24 @@ public class MasterCatalogAndScreensTests
         }
     }
 
+    private sealed class TestAuthHandler(
+        Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions> options,
+        Microsoft.Extensions.Logging.ILoggerFactory logger,
+        System.Text.Encodings.Web.UrlEncoder encoder)
+        : Microsoft.AspNetCore.Authentication.AuthenticationHandler<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<Microsoft.AspNetCore.Authentication.AuthenticateResult> HandleAuthenticateAsync()
+        {
+            var identity = new System.Security.Claims.ClaimsIdentity(new[]
+            {
+                new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, "wms-tester"),
+                new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, "Admin")
+            }, "Test");
+            return Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.Success(
+                new Microsoft.AspNetCore.Authentication.AuthenticationTicket(new System.Security.Claims.ClaimsPrincipal(identity), "Test")));
+        }
+    }
+
     private static async Task<(WebApplication app, HttpClient client, SqliteConnection conn)> StartTestServerAsync()
     {
         var conn = new SqliteConnection("DataSource=:memory:");
@@ -43,6 +61,9 @@ public class MasterCatalogAndScreensTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
 
+        builder.Services.AddAuthentication("Test")
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+        builder.Services.AddAuthorization();
         builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(conn));
         builder.Services.AddScoped<ITenantContext>(_ => new TenantContext { OrgId = TenantContext.DefaultOrgId });
         builder.Services.AddSingleton<IHttpClientFactory, StubHttpFactory>();
@@ -78,6 +99,8 @@ public class MasterCatalogAndScreensTests
             await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
         }
 
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapExportEndpoints();
         app.MapMasterCatalogEndpoints();
         app.MapControllers();

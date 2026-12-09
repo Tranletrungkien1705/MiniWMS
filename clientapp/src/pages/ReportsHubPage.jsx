@@ -8,6 +8,44 @@ import { DetailDrawer, Flash, Pager, PickerField, formatFieldLabel } from '../co
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
 import { useVinaPageExport } from '../vinacore-ui/index.js'
 
+const VI_STATUS = {
+  DRAFT: 'Nháp', POSTED: 'Đã ghi sổ', APPROVED: 'Đã duyệt', CANCELLED: 'Đã hủy', CANCELED: 'Đã hủy', PENDING: 'Chờ xử lý'
+}
+
+const VI_LABELS = {
+  id: 'Mã định danh', code: 'Mã', name: 'Tên', status: 'Trạng thái', remark: 'Ghi chú', note: 'Ghi chú',
+  productId: 'Mã hàng hóa (ID)', productCode: 'Mã hàng', productName: 'Tên hàng', productLotNo: 'Số lô', lotNo: 'Số lô',
+  warehouseId: 'Mã kho (ID)', warehouseCode: 'Mã kho', warehouseName: 'Tên kho',
+  invCode: 'Mã kho vật tư', invCodes: 'Mã kho vật tư', invName: 'Tên kho vật tư',
+  binCode: 'Mã kệ', binName: 'Tên kệ', unitName: 'Đơn vị tính', unit: 'Đơn vị tính', uom: 'Đơn vị tính',
+  qty: 'Số lượng', quantity: 'Số lượng', qtyIn: 'Số lượng nhập', qtyOut: 'Số lượng xuất', qtyReserved: 'Số lượng giữ chỗ',
+  qtyOnHand: 'Tồn thực tế', qtyAvailable: 'Tồn khả dụng', openingQty: 'Tồn đầu kỳ', closingQty: 'Tồn cuối kỳ',
+  beginQty: 'Tồn đầu kỳ', endQty: 'Tồn cuối kỳ', stockQty: 'Số lượng tồn', minStock: 'Tồn tối thiểu', maxStock: 'Tồn tối đa',
+  price: 'Đơn giá', unitPrice: 'Đơn giá', amount: 'Thành tiền', totalAmount: 'Tổng tiền', totalQty: 'Tổng số lượng',
+  totalOrders: 'Tổng số đơn', value: 'Giá trị', stockValue: 'Giá trị tồn', cost: 'Giá vốn',
+  expiredDate: 'Hạn sử dụng', expiryDate: 'Hạn sử dụng', daysToExpiry: 'Số ngày còn hạn', mfgDate: 'Ngày sản xuất',
+  createdDate: 'Ngày tạo', createdAt: 'Ngày tạo', createdBy: 'Người tạo', updatedDate: 'Ngày cập nhật', updatedBy: 'Người cập nhật',
+  docNo: 'Số chứng từ', docDate: 'Ngày chứng từ', docType: 'Loại chứng từ', orderNo: 'Số đơn hàng', refNo: 'Số tham chiếu', refType: 'Loại tham chiếu',
+  customerCode: 'Mã khách hàng', customerName: 'Tên khách hàng', supplierCode: 'Mã nhà cung cấp', supplierName: 'Tên nhà cung cấp',
+  fromDate: 'Từ ngày', toDate: 'Đến ngày', categoryName: 'Nhóm hàng', groupName: 'Nhóm hàng',
+  carrierName: 'Đơn vị vận chuyển', trackingNo: 'Mã vận đơn', waveNo: 'Số phiếu lấy hàng gộp', pickedQty: 'Số lượng đã lấy',
+  podSignedBy: 'Người xác nhận đã giao hàng', agingDays: 'Số ngày tồn', ageDays: 'Số ngày tồn', turnover: 'Vòng quay tồn kho',
+  abcClass: 'Phân loại ABC', xyzClass: 'Phân loại XYZ', variance: 'Chênh lệch', varianceQty: 'Số lượng chênh lệch',
+  systemQty: 'Tồn sổ sách', countedQty: 'Tồn kiểm đếm', actualQty: 'Tồn thực tế'
+}
+
+function viLabel(key = '') {
+  if (VI_LABELS[key]) return VI_LABELS[key]
+  const lower = Object.keys(VI_LABELS).find(k => k.toLowerCase() === String(key).toLowerCase())
+  if (lower) return VI_LABELS[lower]
+  return formatFieldLabel(key)
+}
+
+function viValue(v) {
+  if (typeof v === 'string' && VI_STATUS[v.toUpperCase()]) return VI_STATUS[v.toUpperCase()]
+  return v
+}
+
 function detectRptPicker(name = '') {
   const n = name.toLowerCase()
   if (n === 'invcodes' || n === 'invcode') return 'mstInventory'
@@ -78,6 +116,13 @@ export default function ReportsHubPage() {
     [rows, page, pageSize]
   )
 
+  // Cột & dòng đã Việt hóa tiêu đề dùng cho xuất Excel/PDF/CSV
+  const viCols = useMemo(() => cols.map(viLabel), [cols])
+  const viRows = useMemo(
+    () => rows.map(r => Object.fromEntries(cols.map(c => [viLabel(c), viValue(r[c])]))),
+    [rows, cols]
+  )
+
   useVinaPageExport(
     active
       ? {
@@ -86,19 +131,19 @@ export default function ReportsHubPage() {
             title: active.title,
             subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
             fileName: `${active.id}.xlsx`,
-            columns: cols,
-            rows
+            columns: viCols,
+            rows: viRows
           }),
           onExportPdf: () => exportTablePdf({
             title: active.title,
             subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
             fileName: `${active.id}.pdf`,
-            columns: cols,
-            rows
+            columns: viCols,
+            rows: viRows
           })
         }
       : null,
-    [active?.id, cols, rows]
+    [active?.id, viCols, viRows]
   )
 
   return (

@@ -30,7 +30,7 @@ public static class MasterCatalogEndpoints
 
     public static WebApplication MapMasterCatalogEndpoints(this WebApplication app)
     {
-        var g = app.MapGroup("/api/v1/master");
+        var g = app.MapGroup("/api/v1/master").RequireAuthorization();
 
         // 1. Tổng hợp số lượng bản ghi tất cả Bảng Master
         g.MapGet("/catalog-summary", async (AppDbContext db) =>

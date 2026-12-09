@@ -138,7 +138,7 @@ export default function AllScreensPage() {
         </div>
         <div className="row">
           <button type="button" className="btn ghost sm" onClick={() => nav('/execution')}>
-            <Icon name="truck" size={14} /> Điều hành FEFO / Wave
+            <Icon name="truck" size={14} /> Điều hành Hết hạn trước xuất trước / Phiếu lấy hàng gộp
           </button>
         </div>
       </div>

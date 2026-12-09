@@ -127,7 +127,12 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
     [HttpPost("docs/{id:int}/cancel")]
     public async Task<IActionResult> Cancel(int id)
     {
-        await svc.CancelDocAsync(id);
+        var existing = await svc.GetDocAsync(id);
+        if (existing == null) return NotFound(new { ok = false, error = "Không tìm thấy phiếu." });
+        if (existing.Status == DocStatus.Posted)
+            return Conflict(new { ok = false, error = "Không thể hủy phiếu đã ghi sổ. Vui lòng lập phiếu điều chỉnh/hoàn nhập đối ứng." });
+        try { await svc.CancelDocAsync(id); }
+        catch (InvalidOperationException ex) { return Conflict(new { ok = false, error = ex.Message }); }
         return Ok(new { ok = true });
     }
 

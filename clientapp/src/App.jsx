@@ -175,13 +175,13 @@ function Shell() {
         items: [
           { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
           { to: '/inv-in', label: 'B1. Kế hoạch PO & Phiếu Nhập', icon: 'in', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
-          { to: '/execution?tab=putaway', label: 'B2. KCS & Cất hàng Bin Putaway', icon: 'warehouse', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
+          { to: '/execution?tab=putaway', label: 'B2. Kiểm tra chất lượng đầu vào & Cất hàng lên kệ', icon: 'warehouse', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
           { to: '/catalog/inv-return-sup', label: 'Trả hàng Nhà cung cấp', icon: 'out', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
 
-          { to: '/stock', label: 'B3. Tồn kho Thực tế & Thẻ kho', icon: 'warehouse', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
-          { to: '/execution?tab=fefo', label: 'B3. Phân bổ FEFO & Giữ chỗ', icon: 'layers', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
-          { to: '/move-ord', label: 'B3. Lệnh Chuyển kho Nội bộ', icon: 'truck', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
-          { to: '/execution?tab=wave', label: 'B4. Wave Soạn & Lấy hàng', icon: 'order', section: 'Tầng 2 · FEFO, Chuyển kho & Wave (B3–B4)' },
+          { to: '/stock', label: 'B3. Tồn kho Thực tế & Thẻ kho', icon: 'warehouse', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
+          { to: '/execution?tab=fefo', label: 'B3. Phân bổ Hết hạn trước xuất trước & Giữ chỗ', icon: 'layers', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
+          { to: '/move-ord', label: 'B3. Lệnh Chuyển kho Nội bộ', icon: 'truck', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
+          { to: '/execution?tab=wave', label: 'B4. Phiếu lấy hàng gộp & Soạn hàng', icon: 'order', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
 
           { to: '/inv-out', label: 'B5. Đóng gói Carton & Xuất kho', icon: 'out', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
           { to: '/inv-audit', label: 'B6. Kiểm kê Kho Định kỳ', icon: 'clipboard', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
@@ -213,7 +213,7 @@ function Shell() {
         icon: 'truck',
         defaultTo: '/execution',
         items: [
-          { to: '/execution', label: 'FEFO, Putaway, Cycle & Wave', icon: 'truck', section: 'Thực thi Kho Enterprise' },
+          { to: '/execution', label: 'Hết hạn trước xuất trước, Cất hàng lên kệ, Kiểm kê & Phiếu lấy hàng gộp', icon: 'truck', section: 'Thực thi Kho Enterprise' },
           { to: '/move-ord', label: 'Chuyển kho nội bộ', icon: 'truck', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-temp-print', label: 'Mẫu in & Máy chủ Server', icon: 'printer', section: 'In ấn & Đồng bộ' },
@@ -238,7 +238,7 @@ function Shell() {
         defaultTo: '/reports',
         items: [
           { to: '/reports', label: `Trung tâm ${REPORTS_CATALOG.length} Báo cáo`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Báo cáo Quản trị' },
-          { to: '/execution', label: 'BI Tuổi tồn FEFO & Vòng quay', icon: 'finance', section: 'Báo cáo Quản trị' },
+          { to: '/execution', label: 'Phân tích Tuổi tồn & Vòng quay', icon: 'finance', section: 'Báo cáo Quản trị' },
           { to: '/stock', label: 'Tồn kho & Thẻ kho', icon: 'warehouse', section: 'Báo cáo Quản trị' },
         ]
       }
@@ -585,10 +585,10 @@ function Shell() {
         providerLabel="Gemini 3.5 Flash"
         roleLabel={activeRoleLabel}
         ssoLoginUrl="/api/auth/sso/login"
-        welcomeMessage="Xin chào! Tôi là WmsCopilot — trợ lý Thủ kho & QL Kho vận SkyCIC WMS Pro. Bạn có thể hỏi tồn FEFO, cảnh báo min-stock, tìm mẫu in InvF_TempPrint hoặc tạo nháp phiếu nhập kho."
+        welcomeMessage="Xin chào! Tôi là WmsCopilot — trợ lý Thủ kho & QL Kho vận SkyCIC WMS Pro. Bạn có thể hỏi tồn kho theo hạn dùng, cảnh báo min-stock, tìm mẫu in InvF_TempPrint hoặc tạo nháp phiếu nhập kho."
         suggestedPrompts={[
           'Tìm mẫu in phiếu xuất InvF_TempPrint',
-          'Kiểm tra tồn kho FEFO sắp hết hạn',
+          'Kiểm tra tồn kho sắp hết hạn',
           'Cảnh báo hàng tồn thấp dưới định mức',
           'Tạo phiếu nhập kho nháp 10 cái lọc dầu'
         ]}

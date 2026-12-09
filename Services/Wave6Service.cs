@@ -483,12 +483,14 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         var now = DateTime.Now;
         var selectedSet = selectedLineIds != null ? selectedLineIds.ToHashSet() : null;
         int approvedLines = 0;
+        var approvedList = new List<InvOutFgLine>();
         foreach (var l in doc.Lines)
         {
             if (selectedSet == null || selectedSet.Contains(l.Id))
             {
                 l.StatusDtl = "APPROVE";
                 approvedLines++;
+                approvedList.Add(l);
             }
             l.LogLuAt = now; l.LogLuBy = actor;
         }
@@ -496,11 +498,55 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
             return new(false, "Chưa chọn sản phẩm hợp lệ thuộc phiếu để duyệt.",
                 "ErroriNOSInBrand.InvF_InventoryOutFG_Save_InvFInventoryOutFGDtlTblNotFound");
 
+        // Sinh StockDoc xuất kho & ghi sổ tồn thật trong cùng 1 transaction với đổi trạng thái
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync() : null;
+        if (doc.WarehouseId is { } fgWh)
+        {
+            var fgLines = new List<(int productId, int qty, decimal unitPrice, string? lot)>();
+            foreach (var g in approvedList.Where(x => x.ProductId != null && x.Qty > 0).GroupBy(x => x.ProductId!.Value))
+            {
+                var cost = await db.Products.Where(p => p.Id == g.Key).Select(p => p.CostPrice).FirstOrDefaultAsync();
+                fgLines.Add((g.Key, (int)Math.Round(g.Sum(x => x.Qty), MidpointRounding.AwayFromZero), cost, null));
+            }
+            if (fgLines.Count > 0)
+            {
+                // Kiểm tồn sổ cái (StockDoc đã ghi sổ) trước khi trừ — chặn âm tồn
+                foreach (var fl in fgLines)
+                {
+                    var qIn = await db.DocLines.Where(l => l.ProductId == fl.productId && l.Doc.Status == DocStatus.Posted
+                        && (l.Doc.Type == DocType.In || l.Doc.Type == DocType.Transfer) && l.Doc.ToWarehouseId == fgWh).SumAsync(l => (int?)l.Quantity) ?? 0;
+                    var qOut = await db.DocLines.Where(l => l.ProductId == fl.productId && l.Doc.Status == DocStatus.Posted
+                        && (l.Doc.Type == DocType.Out || l.Doc.Type == DocType.Transfer) && l.Doc.FromWarehouseId == fgWh).SumAsync(l => (int?)l.Quantity) ?? 0;
+                    if (fl.qty > qIn - qOut)
+                        return new(false, $"Không đủ tồn kho thành phẩm (SP #{fl.productId}): cần {fl.qty}, còn {qIn - qOut}.",
+                            "ErroriNOSInBrand.InvF_InventoryOutFG_Approve");
+                }
+                var stockDoc = new StockDoc
+                {
+                    Code = $"XFG{now:yyMMdd}-{doc.Code}",
+                    Type = DocType.Out, FromWarehouseId = fgWh, Status = DocStatus.Posted,
+                    InvType = "OUTFG", RefType = "OUTFG", RefNo = doc.Code, RefNoSys = doc.Code,
+                    PartnerName = doc.CustomerName, CustomerCode = doc.AgentCode,
+                    Note = $"Xuất kho thành phẩm theo phiếu {doc.Code}",
+                    CreatedBy = actor, ApprovedBy = actor, ApprovedAt = now, Date = now
+                };
+                foreach (var fl in fgLines)
+                    stockDoc.Lines.Add(new StockDocLine
+                    {
+                        ProductId = fl.productId, Quantity = fl.qty, UnitPrice = fl.unitPrice, UpInv = fl.unitPrice,
+                        StatusDtl = "APPROVE", LogLuAt = now, LogLuBy = actor
+                    });
+                db.Docs.Add(stockDoc);
+            }
+        }
+
         doc.Status = InvFormStatus.Approve;
         doc.ApprovedAt = now; doc.ApprovedBy = actor;
         doc.UpdatedAt = now; doc.UpdatedBy = actor;
         doc.LogLuAt = now; doc.LogLuBy = actor;
         await db.SaveChangesAsync();
+        if (tx != null) await tx.CommitAsync();
         return new(true, $"Duyệt phiếu xuất thành phẩm '{doc.Code}' thành công ({approvedLines} dòng).");
     }
 

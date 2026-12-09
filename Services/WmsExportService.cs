@@ -47,12 +47,41 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnter
             dataRows.Add(line);
         }
 
-        WriteStyledTableSheet(ws, cols, dataRows);
+        WriteStyledTableSheet(ws, cols.Select(TranslateHeader).ToList(), dataRows);
 
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
     }
+
+    /// <summary>Từ điển tiêu đề cột kho: key camelCase/PascalCase tiếng Anh → tiêu đề tiếng Việt chuẩn.</summary>
+    private static readonly Dictionary<string, string> HeaderDict = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["productCode"] = "Mã hàng", ["code"] = "Mã hàng", ["sku"] = "Mã hàng", ["productCodeUser"] = "Mã hàng",
+        ["productName"] = "Tên hàng", ["name"] = "Tên hàng",
+        ["warehouse"] = "Kho", ["warehouseName"] = "Kho", ["warehouseCode"] = "Mã kho", ["invCode"] = "Mã kho",
+        ["location"] = "Vị trí kệ", ["locationCode"] = "Vị trí kệ", ["binCode"] = "Vị trí kệ",
+        ["lotNo"] = "Số lô", ["productLotNo"] = "Số lô", ["batchNo"] = "Số lô", ["serialNo"] = "Số serial",
+        ["expiredDate"] = "Hạn sử dụng", ["expiryDate"] = "Hạn sử dụng", ["expDate"] = "Hạn sử dụng",
+        ["productionDate"] = "Ngày sản xuất",
+        ["uom"] = "ĐVT", ["unit"] = "ĐVT", ["unitCode"] = "ĐVT",
+        ["qty"] = "Số lượng", ["quantity"] = "Số lượng",
+        ["openingQty"] = "Tồn đầu kỳ", ["beginQty"] = "Tồn đầu kỳ", ["opening"] = "Tồn đầu kỳ",
+        ["inQty"] = "Nhập trong kỳ", ["qtyIn"] = "Nhập trong kỳ", ["totalIn"] = "Nhập trong kỳ",
+        ["outQty"] = "Xuất trong kỳ", ["qtyOut"] = "Xuất trong kỳ", ["totalOut"] = "Xuất trong kỳ",
+        ["closingQty"] = "Tồn cuối kỳ", ["endQty"] = "Tồn cuối kỳ", ["closing"] = "Tồn cuối kỳ",
+        ["minStock"] = "Định mức tối thiểu",
+        ["costPrice"] = "Giá vốn", ["unitCost"] = "Giá vốn", ["unitPrice"] = "Đơn giá", ["price"] = "Đơn giá",
+        ["value"] = "Thành tiền VND", ["amount"] = "Thành tiền VND", ["totalAmount"] = "Thành tiền VND", ["total"] = "Thành tiền VND",
+        ["docCode"] = "Số chứng từ", ["docNo"] = "Số chứng từ", ["date"] = "Ngày", ["docDate"] = "Ngày chứng từ",
+        ["type"] = "Loại", ["status"] = "Trạng thái", ["note"] = "Ghi chú", ["remark"] = "Ghi chú",
+        ["partner"] = "Đối tác", ["partnerName"] = "Đối tác", ["customerName"] = "Khách hàng", ["supplierName"] = "Nhà cung cấp",
+        ["category"] = "Nhóm hàng", ["productGroup"] = "Nhóm hàng",
+        ["createdAt"] = "Ngày tạo", ["createdBy"] = "Người tạo", ["approvedAt"] = "Ngày duyệt", ["approvedBy"] = "Người duyệt",
+    };
+
+    private static string TranslateHeader(string key)
+        => HeaderDict.TryGetValue(key.Trim(), out var vi) ? vi : key;
 
     /// <summary>Xuất bất kỳ bảng dữ liệu nào ra tệp PDF A4 tiếng Việt (tự động xoay ngang nếu > 6 cột).</summary>
     public byte[] ExportTablePdf(TableExportRequest req)
@@ -75,7 +104,7 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnter
         var rightCols = cols.Select(c => rows.Any(r => IsNumericValue(TryGetRowValue(r, c)))).ToArray();
         var tableRows = rows.Select(r => (IReadOnlyList<string>)cols.Select(c => FormatCellText(TryGetRowValue(r, c))).ToList()).ToList();
 
-        pdf.AddTable(cols, weights, tableRows, rightCols);
+        pdf.AddTable(cols.Select(TranslateHeader).ToList(), weights, tableRows, rightCols);
         return pdf.Finish();
     }
 

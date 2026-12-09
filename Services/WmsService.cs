@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using MiniWMS.Data;
 using MiniWMS.Models;
 
@@ -137,7 +138,17 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
         return doc.Id;
     }
 
+    // Tuần tự hóa ghi sổ trong tiến trình (SQLite không hỗ trợ SELECT ... FOR UPDATE) để chống race condition âm tồn.
+    private static readonly SemaphoreSlim PostLock = new(1, 1);
+
     public async Task<(bool ok, string msg)> PostDocAsync(int id)
+    {
+        await PostLock.WaitAsync();
+        try { return await PostDocCoreAsync(id); }
+        finally { PostLock.Release(); }
+    }
+
+    private async Task<(bool ok, string msg)> PostDocCoreAsync(int id)
     {
         var useTx = db.Database.IsRelational() && db.Database.CurrentTransaction == null;
         await using var tx = useTx ? await db.Database.BeginTransactionAsync() : null;
@@ -166,6 +177,10 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
                 }
             }
         }
+        // Khóa kỳ kho: không ghi sổ vào ngày thuộc kỳ đã khóa (nếu có bảng kỳ khóa)
+        var lockedMsg = await CheckPeriodLockedAsync(doc.Date);
+        if (lockedMsg != null) return (false, lockedMsg);
+
         doc.Status = DocStatus.Posted;
         doc.ApprovedAt = DateTime.Now;
         doc.ApprovedBy ??= string.IsNullOrWhiteSpace(doc.CreatedBy) ? "system" : doc.CreatedBy;
@@ -181,6 +196,8 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
     public async Task CancelDocAsync(int id)
     {
         var doc = await db.Docs.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == id) ?? throw new KeyNotFoundException();
+        if (doc.Status == DocStatus.Posted)
+            throw new InvalidOperationException("Không thể hủy phiếu đã ghi sổ. Vui lòng lập phiếu điều chỉnh/hoàn nhập đối ứng.");
         doc.Status = DocStatus.Cancelled;
         doc.CancelledAt = DateTime.Now;
         foreach (var l in doc.Lines) l.StatusDtl = "CANCEL";
@@ -264,6 +281,33 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
             balances.Sum(b => b.Qty),
             balances.Count(b => b.MinStock > 0 && b.Qty <= b.MinStock),
             balances.Sum(b => b.Value));
+    }
+
+    /// <summary>Trả về thông báo lỗi nếu ngày thuộc kỳ đã khóa trong bảng WmsClosing (nếu bảng tồn tại); null nếu được phép.</summary>
+    private async Task<string?> CheckPeriodLockedAsync(DateTime date)
+    {
+        try
+        {
+            if (!db.Database.IsRelational()) return null;
+            var d = date == default ? DateTime.Now : date;
+            var table = db.Database.IsNpgsql() ? "\"miniwms\".\"WmsClosing\"" : "\"WmsClosing\"";
+            var conn = db.Database.GetDbConnection();
+            var wasClosed = conn.State != System.Data.ConnectionState.Open;
+            if (wasClosed) await conn.OpenAsync();
+            try
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = $"SELECT COUNT(1) FROM {table} WHERE \"IsLocked\" = {(db.Database.IsNpgsql() ? "TRUE" : "1")} AND \"FromDate\" <= @d AND \"ToDate\" >= @d";
+                var p = cmd.CreateParameter(); p.ParameterName = "@d"; p.Value = d.Date; cmd.Parameters.Add(p);
+                var tx = db.Database.CurrentTransaction?.GetDbTransaction();
+                if (tx != null) cmd.Transaction = tx;
+                var n = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                if (n > 0) return $"Kỳ kho chứa ngày {d:dd/MM/yyyy} đã khóa sổ. Không thể ghi sổ phiếu vào kỳ đã khóa.";
+            }
+            finally { if (wasClosed) await conn.CloseAsync(); }
+        }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("CheckPeriodLocked skipped (no WmsClosing table): {0}", ex.Message); }
+        return null;
     }
 
     private static string Prefix(DocType t) => t switch { DocType.In => "PN", DocType.Out => "PX", DocType.Transfer => "PC", _ => "PK" };

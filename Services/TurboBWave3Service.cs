@@ -769,8 +769,8 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
                 lot.ExpiredDate,
                 qtyDayInv,
                 lot.QtyTotalOk,
-                0m,
-                lot.QtyTotalOk));
+                lot.QtyBlockOk,
+                Math.Max(0m, lot.QtyTotalOk - lot.QtyBlockOk)));
         }
 
         var page = Math.Max(1, f.Page);

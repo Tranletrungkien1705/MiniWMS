@@ -493,17 +493,20 @@ public sealed class WmsClosingService(AppDbContext db, IWmsService wms) : IWmsCl
 
         pdf.AddInfoBox(
         [
-            $"Đơn vị: {tpl.NNTName ?? "SkyCIC WMS"} · Địa chỉ: {tpl.NNTAddress ?? "—"}",
+            $"Đơn vị: {tpl.NNTName ?? "MiniWMS"} · Địa chỉ: {tpl.NNTAddress ?? "—"}",
             $"Chứng từ: {data.DocCode} ({data.DocDate}) · Kho: {data.WarehouseName} · Đối tác: {data.PartnerName}",
             $"Số hóa đơn: {data.InvoiceNo} · Tham chiếu: {data.RefNo} · QR: {data.QrPayload}"
         ]);
 
-        var bodyWithoutTable = string.Join("\n", renderedText.Split('\n').Where(l => !l.Trim().StartsWith("1.") && !l.Trim().StartsWith("2.") && !l.Trim().StartsWith("3.")));
+        // Bảng hàng hóa được vẽ riêng bên dưới → chỉ loại placeholder {{LinesTable}}, giữ nguyên các dòng nội dung đánh số (1., 2., 3. ...)
+        var bodyWithoutTable = string.Join("\n",
+            SubstitutePlaceholders((tpl.TempPrintBody ?? "").Replace("{{LinesTable}}", ""), tpl, data)
+                .Split('\n').Where(l => !string.IsNullOrWhiteSpace(l)));
         if (!string.IsNullOrWhiteSpace(bodyWithoutTable))
             pdf.AddParagraphBlock("Nội dung biểu mẫu đã trộn biến dữ liệu", bodyWithoutTable);
 
         pdf.AddTable(
-            ["STT", "Mã hàng", "Tên hàng hóa", "ĐVT", "SL", "Đơn giá", "Thành tiền"],
+            ["STT", "Mã hàng", "Tên hàng", "ĐVT", "Số lượng", "Đơn giá", "Thành tiền VND"],
             [0.45, 1.3, 2.6, 0.7, 0.8, 1.15, 1.35],
             data.Lines.Select((l, idx) => (IReadOnlyList<string>)
             [

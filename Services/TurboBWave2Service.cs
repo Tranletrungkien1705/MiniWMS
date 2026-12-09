@@ -651,6 +651,12 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         var fromDt = f.ApprDTimeUTCFrom?.Date;
         var toDt = f.ApprDTimeUTCTo?.Date.AddDays(1).AddTicks(-1);
 
+        // Mã chứng từ kho sinh ra từ phiếu KH trả / trả NCC / kiểm kê điều chỉnh (nguồn thật từ DB)
+        var cusRetCodes = (await db.InvCusReturns.AsNoTracking().Where(x => x.PostedDocCode != null).Select(x => x.PostedDocCode!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var retSupCodes = (await db.InvReturnSups.AsNoTracking().Where(x => x.PostedDocCode != null).Select(x => x.PostedDocCode!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var auditInCodes = (await db.InvAudits.AsNoTracking().Where(x => x.PostedInDocCode != null).Select(x => x.PostedInDocCode!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var auditOutCodes = (await db.InvAudits.AsNoTracking().Where(x => x.PostedOutDocCode != null).Select(x => x.PostedOutDocCode!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         decimal running = 0m;
         decimal opening = 0m;
         var rows = new List<RptWarehouseCardRow>();
@@ -676,6 +682,21 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                     transactions.Add((d.ToWarehouseId.Value, "MOVE_IN", "Chuyển đến", lineQty, 0m, 0m, lineQty));
             }
 
+            // Phân loại chứng từ tồn kho sinh ra từ phiếu điều chỉnh/trả hàng để tách đúng 4 luồng
+            string? docKind = null;
+            if (d.Type == DocType.In)
+                docKind = cusRetCodes.Contains(d.Code) ? "CUSRETURN" : auditInCodes.Contains(d.Code) ? "AUDITIN" : null;
+            else if (d.Type == DocType.Out)
+                docKind = retSupCodes.Contains(d.Code) ? "RETURNSUP" : auditOutCodes.Contains(d.Code) ? "AUDITOUT" : null;
+            string kindDesc(string baseDesc) => docKind switch
+            {
+                "CUSRETURN" => "Khách hàng trả lại",
+                "AUDITIN" => "Nhập điều chỉnh kiểm kê",
+                "RETURNSUP" => "Xuất trả nhà cung cấp",
+                "AUDITOUT" => "Xuất điều chỉnh kiểm kê",
+                _ => baseDesc
+            };
+
             foreach (var t in transactions)
             {
                 if (!warehouses.TryGetValue(t.whId, out var wh)) continue;
@@ -693,8 +714,8 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                     DocNo: d.Code,
                     DateDoc: dt.ToString("yyyy-MM-dd"),
                     ApprDTimeUTC: dt,
-                    InventoryAction: t.action,
-                    InventoryActionDesc: string.IsNullOrWhiteSpace(d.Note) ? t.desc : $"{t.desc} — {d.Note}",
+                    InventoryAction: docKind ?? t.action,
+                    InventoryActionDesc: string.IsNullOrWhiteSpace(d.Note) ? kindDesc(t.desc) : $"{kindDesc(t.desc)} — {d.Note}",
                     InvCode: wh.Code,
                     InvName: wh.Name,
                     OrgID: d.OrgId,
@@ -706,13 +727,13 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                     mp_ProductCodeUser: targetProd.ProductCodeUser ?? targetProd.Code,
                     mp_ProductName: targetProd.Name,
                     mp_ProductNameEN: targetProd.ProductNameEn,
-                    IN_TotalQty: t.inQ,
-                    CUSRETURN_TotalQty: 0m,
-                    AUDITIN_TotalQty: 0m,
+                    IN_TotalQty: docKind == null ? t.inQ : 0m,
+                    CUSRETURN_TotalQty: docKind == "CUSRETURN" ? t.inQ : 0m,
+                    AUDITIN_TotalQty: docKind == "AUDITIN" ? t.inQ : 0m,
                     MOVE_TotalQty: t.moveQ,
-                    OUT_TotalQty: t.outQ,
-                    RETURNSUP_TotalQty: 0m,
-                    AUDITOUT_TotalQty: 0m,
+                    OUT_TotalQty: docKind == null ? t.outQ : 0m,
+                    RETURNSUP_TotalQty: docKind == "RETURNSUP" ? t.outQ : 0m,
+                    AUDITOUT_TotalQty: docKind == "AUDITOUT" ? t.outQ : 0m,
                     QtyTrans: t.qtySigned,
                     TotalQtyInv: running,
                     InvFCFInCode01: d.Type == DocType.In ? d.InvCfCode01 : null,
@@ -776,7 +797,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                         if (!warehouses.TryGetValue(whId, out var wh)) return;
                         if (invUpper != null && NormCode(wh.Code) != invUpper) return;
                         whSet.Add(wh.Code);
-                        var val = l.Quantity * (l.UnitPrice > 0 ? l.UnitPrice : p.CostPrice);
+                        var val = l.Quantity * p.CostPrice; // Giá trị theo giá vốn nhất quán (không trộn giá bán/đơn giá chứng từ)
                         if (dt < fromDt)
                         {
                             if (isIn) begIn += l.Quantity; else begOut += l.Quantity;

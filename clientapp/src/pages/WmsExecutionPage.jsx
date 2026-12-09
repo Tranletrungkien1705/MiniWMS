@@ -6,10 +6,10 @@ import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePri
 import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 const TABS = [
-  { id: 'fefo', label: '1. Phân bổ Lô FEFO & Giữ chỗ' },
-  { id: 'putaway', label: '2. Cất hàng Bin Putaway' },
+  { id: 'fefo', label: '1. Phân bổ lô Hết hạn trước xuất trước & Giữ chỗ' },
+  { id: 'putaway', label: '2. Cất hàng lên kệ' },
   { id: 'cycle', label: '3. Duyệt Chênh lệch Kiểm kê' },
-  { id: 'wave', label: '4. Wave Soạn – Đóng gói – Giao' },
+  { id: 'wave', label: '4. Phiếu lấy hàng gộp – Đóng gói – Giao' },
   { id: 'bi', label: '5. BI Tuổi tồn & Vòng quay' },
 ]
 
@@ -135,7 +135,7 @@ export default function WmsExecutionPage() {
   }, [tab])
 
   const runPreviewFefo = async () => {
-    if (!fefoForm.warehouseId || !fefoForm.productId) return flash(false, 'Chọn Kho và Hàng hóa để mô phỏng FEFO.')
+    if (!fefoForm.warehouseId || !fefoForm.productId) return flash(false, 'Chọn Kho và Hàng hóa để mô phỏng Hết hạn trước xuất trước.')
     try {
       const r = await api.wmsPro.fefoPreview(Number(fefoForm.warehouseId), Number(fefoForm.productId), Number(fefoForm.qty) || 1)
       setFefoPreview(r)
@@ -152,7 +152,7 @@ export default function WmsExecutionPage() {
         refType: fefoForm.refType || 'SO',
         refNo: fefoForm.refNo || `SO-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}`
       })
-      flash(true, res.msg || 'Đã giữ chỗ tồn kho FEFO!')
+      flash(true, res.msg || 'Đã giữ chỗ tồn kho theo Hết hạn trước xuất trước!')
       await runPreviewFefo()
       await loadTabData('fefo')
     } catch (ex) { flash(false, ex.message) }
@@ -167,7 +167,7 @@ export default function WmsExecutionPage() {
   }
 
   const doGeneratePutaway = async () => {
-    if (!selectedInDocId) return flash(false, 'Chọn phiếu nhập kho đã duyệt để sinh tác vụ Putaway.')
+    if (!selectedInDocId) return flash(false, 'Chọn phiếu nhập kho đã duyệt để sinh tác vụ Cất hàng lên kệ.')
     try {
       const res = await api.wmsPro.generatePutawayFromDoc(Number(selectedInDocId))
       flash(true, res.msg)
@@ -259,15 +259,15 @@ export default function WmsExecutionPage() {
       const fn = kind === 'xlsx' ? exportTableXlsx : exportTablePdf
       if (tab === 'fefo') {
         await fn({
-          title: 'Danh sách Giữ chỗ Tồn kho FEFO (Stock Reservation)',
+          title: 'Danh sách Giữ chỗ Tồn kho Hết hạn trước xuất trước',
           fileName: `fefo-giu-cho.${kind}`,
-          rows: reservations.map(r => ({ 'Mã giữ chỗ': r.reservationNo, 'Tham chiếu': `${r.refType} · ${r.refNo}`, 'Kho': r.warehouseCode, 'Mã hàng': r.productCode, 'Tên hàng': r.productName, 'Lô FEFO': r.productLotNo, 'HSD': fmtDate(r.expiredDate), 'SL giữ': r.qtyReserved, 'Trạng thái': r.status }))
+          rows: reservations.map(r => ({ 'Mã giữ chỗ': r.reservationNo, 'Tham chiếu': `${r.refType} · ${r.refNo}`, 'Kho': r.warehouseCode, 'Mã hàng': r.productCode, 'Tên hàng': r.productName, 'Lô hàng': r.productLotNo, 'HSD': fmtDate(r.expiredDate), 'SL giữ': r.qtyReserved, 'Trạng thái': r.status }))
         })
       } else if (tab === 'putaway') {
         await fn({
-          title: 'Danh sách Tác vụ Cất hàng lên kệ (Bin Putaway)',
+          title: 'Danh sách Tác vụ Cất hàng lên kệ',
           fileName: `bin-putaway.${kind}`,
-          rows: putaways.map(p => ({ 'Mã tác vụ': p.taskNo, 'Phiếu nhập': p.docCode, 'Kho': p.warehouseCode, 'Hàng hóa': `${p.productCode} · ${p.productName}`, 'Lô': p.productLotNo || '—', 'SL': p.qty, 'Bin đề xuất': p.suggestedBinCode, 'Bin thực tế': p.actualBinCode || '—', 'Trạng thái': p.status }))
+          rows: putaways.map(p => ({ 'Mã tác vụ': p.taskNo, 'Phiếu nhập': p.docCode, 'Kho': p.warehouseCode, 'Hàng hóa': `${p.productCode} · ${p.productName}`, 'Lô': p.productLotNo || '—', 'SL': p.qty, 'Kệ đề xuất': p.suggestedBinCode, 'Kệ thực tế': p.actualBinCode || '—', 'Trạng thái': p.status }))
         })
       } else if (tab === 'cycle') {
         await fn({
@@ -277,9 +277,9 @@ export default function WmsExecutionPage() {
         })
       } else if (tab === 'wave') {
         await fn({
-          title: 'Tổng hợp Wave Soạn hàng – Đóng gói – Giao vận',
+          title: 'Tổng hợp Phiếu lấy hàng gộp – Đóng gói – Giao vận',
           fileName: `pick-pack-ship-waves.${kind}`,
-          rows: waves.map(w => ({ 'Số Wave': w.waveNo, 'Kho': w.warehouseCode, 'Trạng thái': w.status, 'Số đơn': w.totalOrders, 'Tổng SL': w.totalQty, 'Đã soạn': w.pickedQty, 'ĐVVC': w.carrierName || '—', 'Mã vận đơn': w.trackingNo || '—', 'Người nhận POD': w.podSignedBy || '—' }))
+          rows: waves.map(w => ({ 'Số phiếu lấy hàng gộp': w.waveNo, 'Kho': w.warehouseCode, 'Trạng thái': w.status, 'Số đơn': w.totalOrders, 'Tổng SL': w.totalQty, 'Đã soạn': w.pickedQty, 'ĐVVC': w.carrierName || '—', 'Mã vận đơn': w.trackingNo || '—', 'Người xác nhận đã giao hàng': w.podSignedBy || '—' }))
         })
       }
     } catch (ex) { flash(false, ex.message) }
@@ -299,9 +299,9 @@ export default function WmsExecutionPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h1 className="card-title">Điều hành Kho Chuyên sâu (FEFO · Putaway · Kiểm kê · Wave · BI)</h1>
+            <h1 className="card-title">Điều hành Kho Chuyên sâu (Hết hạn trước xuất trước · Cất hàng lên kệ · Kiểm kê · Phiếu lấy hàng gộp · Phân tích)</h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Quản trị vòng đời hàng hóa theo Hạn dùng FEFO, vị trí Bin kệ, phê duyệt chênh lệch kiểm kê 4 bước và phân tích Vòng quay / Tuổi tồn kho.
+              Quản trị vòng đời hàng hóa theo Hạn dùng (Hết hạn trước xuất trước), vị trí kệ, phê duyệt chênh lệch kiểm kê 4 bước và phân tích Vòng quay / Tuổi tồn kho.
             </div>
           </div>
           <div className="row">
@@ -358,14 +358,14 @@ export default function WmsExecutionPage() {
                 <label>Số tham chiếu</label>
                 <input placeholder="VD: SO-2026-09" value={fefoForm.refNo} onChange={e => setFefoForm({ ...fefoForm, refNo: e.target.value })} />
               </div>
-              <button type="button" className="btn ghost sm" onClick={runPreviewFefo}>Mô phỏng FEFO</button>
-              <button type="submit" className="btn sm">Giữ chỗ Tồn FEFO</button>
+              <button type="button" className="btn ghost sm" onClick={runPreviewFefo}>Mô phỏng Hết hạn trước xuất trước</button>
+              <button type="submit" className="btn sm">Giữ chỗ Tồn kho</button>
             </form>
 
             {fefoPreview && (
               <div className="card" style={{ background: 'var(--surface-subtle)', marginBottom: 14 }}>
                 <div className="section-h" style={{ marginTop: 0 }}>
-                  <span>Kết quả Mô phỏng FEFO — {fefoPreview.productCode} ({fefoPreview.productName})</span>
+                  <span>Kết quả Mô phỏng Hết hạn trước xuất trước — {fefoPreview.productCode} ({fefoPreview.productName})</span>
                   <span>
                     Yêu cầu: <b>{fmtNum(fefoPreview.requestedQty)}</b> · Phân bổ được: <b>{fmtNum(fefoPreview.allocatedTotal)}</b>
                     {fefoPreview.shortfallQty > 0 && <span className="badge danger" style={{ marginLeft: 8 }}>Thiếu {fmtNum(fefoPreview.shortfallQty)}</span>}
@@ -378,7 +378,7 @@ export default function WmsExecutionPage() {
                         <th>Vị trí Bin</th>
                         <th>Số Lô</th>
                         <th>Ngày SX</th>
-                        <th>Hạn dùng (FEFO)</th>
+                        <th>Hạn dùng</th>
                         <th className="right">Còn hạn (ngày)</th>
                         <th className="right">Khả dụng Lô</th>
                         <th className="right">Đề xuất lấy</th>
@@ -400,7 +400,7 @@ export default function WmsExecutionPage() {
                           <td className="right tnum"><b>{fmtNum(s.allocatedQty)}</b></td>
                           <td>
                             <span className={`badge ${s.isExpired ? 'danger' : (s.daysToExpiry !== null && s.daysToExpiry <= 60 ? 'warning' : 'success')}`}>
-                              {s.isExpired ? 'Hết hạn (Chặn FEFO)' : (s.daysToExpiry !== null && s.daysToExpiry <= 60 ? 'Cận hạn — Ưu tiên xuất' : 'Đạt chuẩn FEFO')}
+                              {s.isExpired ? 'Hết hạn (Chặn xuất)' : (s.daysToExpiry !== null && s.daysToExpiry <= 60 ? 'Cận hạn — Ưu tiên xuất' : 'Đạt chuẩn xuất kho')}
                             </span>
                           </td>
                         </tr>
@@ -419,7 +419,7 @@ export default function WmsExecutionPage() {
                     <th>Tham chiếu</th>
                     <th>Kho</th>
                     <th>Hàng hóa</th>
-                    <th>Lô FEFO</th>
+                    <th>Lô hàng</th>
                     <th>HSD</th>
                     <th className="right">SL giữ</th>
                     <th>Hết hiệu lực</th>
@@ -467,29 +467,29 @@ export default function WmsExecutionPage() {
                   ))}
                 </select>
               </div>
-              <button type="button" className="btn sm" onClick={doGeneratePutaway}>+ Tạo tác vụ Bin Putaway</button>
+              <button type="button" className="btn sm" onClick={doGeneratePutaway}>+ Tạo tác vụ Cất hàng lên kệ</button>
             </div>
 
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Mã Putaway</th>
+                    <th>Mã cất hàng</th>
                     <th>Phiếu Nhập</th>
                     <th>Kho</th>
                     <th>Hàng hóa</th>
                     <th>Lô / Serial</th>
                     <th className="right">SL</th>
                     <th>Vùng</th>
-                    <th>Bin đề xuất</th>
-                    <th>Bin thực tế</th>
+                    <th>Kệ đề xuất</th>
+                    <th>Kệ thực tế</th>
                     <th>Trạng thái</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
                   {busy && <SkeletonRows cols={11} rows={4} />}
-                  {!busy && pagedSlice(putaways).length === 0 && <tr><td colSpan={11} className="center muted" style={{ padding: 18 }}>Chưa có tác vụ Putaway.</td></tr>}
+                  {!busy && pagedSlice(putaways).length === 0 && <tr><td colSpan={11} className="center muted" style={{ padding: 18 }}>Chưa có tác vụ cất hàng lên kệ.</td></tr>}
                   {!busy && pagedSlice(putaways).map(t => (
                     <tr key={t.id}>
                       <td className="mono"><b>{t.taskNo}</b></td>
@@ -579,13 +579,13 @@ export default function WmsExecutionPage() {
         {tab === 'wave' && (
           <div>
             <div className="toolbar" style={{ marginBottom: 12 }}>
-              <button type="button" className="btn sm" onClick={() => setShowNewWave(true)}>+ Tạo Wave Soạn hàng mới</button>
+              <button type="button" className="btn sm" onClick={() => setShowNewWave(true)}>+ Tạo Phiếu lấy hàng gộp mới</button>
             </div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Số Wave</th>
+                    <th>Số phiếu lấy hàng gộp</th>
                     <th>Kho</th>
                     <th>Trạng thái</th>
                     <th className="right">Số đơn</th>
@@ -593,13 +593,13 @@ export default function WmsExecutionPage() {
                     <th className="right">Đã lấy</th>
                     <th>Kiện</th>
                     <th>ĐVVC / Vận đơn</th>
-                    <th>Người nhận POD</th>
+                    <th>Người xác nhận đã giao hàng</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
                   {busy && <SkeletonRows cols={10} rows={4} />}
-                  {!busy && pagedSlice(waves).length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 18 }}>Chưa có Wave soạn hàng.</td></tr>}
+                  {!busy && pagedSlice(waves).length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 18 }}>Chưa có phiếu lấy hàng gộp.</td></tr>}
                   {!busy && pagedSlice(waves).map(w => (
                     <tr key={w.id} className="clickable" onClick={() => setActiveWave(w)}>
                       <td className="mono"><b>{w.waveNo}</b></td>
@@ -612,7 +612,7 @@ export default function WmsExecutionPage() {
                       <td>{w.carrierName || '—'} {w.trackingNo ? <div className="mono muted" style={{ fontSize: 11 }}>{w.trackingNo}</div> : null}</td>
                       <td>{w.podSignedBy || '—'}</td>
                       <td onClick={e => e.stopPropagation()}>
-                        <button type="button" className="btn ghost xs" onClick={() => setActiveWave(w)}>Xử lý Wave</button>
+                        <button type="button" className="btn ghost xs" onClick={() => setActiveWave(w)}>Xử lý phiếu</button>
                       </td>
                     </tr>
                   ))}
@@ -702,17 +702,17 @@ export default function WmsExecutionPage() {
       {/* Modal xác nhận Bin Putaway */}
       {binPrompt && (
         <Modal
-          title={`Xác nhận Cất hàng lên Bin — ${binPrompt.taskNo}`}
+          title={`Xác nhận Cất hàng lên kệ —${binPrompt.taskNo}`}
           onClose={() => setBinPrompt(null)}
           footer={
             <>
               <button type="button" className="btn gray" onClick={() => setBinPrompt(null)}>Hủy</button>
-              <button type="button" className="btn success" onClick={doConfirmPutaway}>Xác nhận Putaway</button>
+              <button type="button" className="btn success" onClick={doConfirmPutaway}>Xác nhận Cất hàng lên kệ</button>
             </>
           }
         >
           <p className="muted">Sản phẩm: <b>{binPrompt.productCode} · {binPrompt.productName}</b> (SL: {fmtNum(binPrompt.qty)})</p>
-          <label>Mã vị trí Bin thực tế</label>
+          <label>Mã vị trí kệ thực tế</label>
           <input value={actualBin} onChange={e => setActualBin(e.target.value)} autoFocus />
         </Modal>
       )}
@@ -766,7 +766,7 @@ export default function WmsExecutionPage() {
       {/* Drawer xử lý Wave Pick-Pack-Ship */}
       {activeWave && (
         <DetailDrawer
-          title={`Điều hành Wave ${activeWave.waveNo}`}
+          title={`Điều hành Phiếu lấy hàng gộp ${activeWave.waveNo}`}
           subtitle={`Kho ${activeWave.warehouseCode} · ĐVVC: ${activeWave.carrierName || 'Chưa chỉ định'}`}
           badge={<StatusBadge value={activeWave.status} />}
           onClose={() => setActiveWave(null)}
@@ -776,7 +776,7 @@ export default function WmsExecutionPage() {
                 <button type="button" className="btn sm" onClick={async () => {
                   try { const r = await api.wmsPro.releasePickWave(activeWave.id); flash(true, r.msg); await loadTabData('wave') }
                   catch (e) { flash(false, e.message) }
-                }}>1. Phát hành Wave (Release)</button>
+                }}>1. Phát hành phiếu lấy hàng gộp</button>
               )}
               {(activeWave.status === 'RELEASED' || activeWave.status === 'PICKING') && (
                 <button type="button" className="btn sm" onClick={() => { setPackModal(activeWave); setPackInput({ cartonNo: `CTN-${activeWave.waveNo}-01`, ssccCode: '' }) }}>
@@ -790,15 +790,15 @@ export default function WmsExecutionPage() {
               )}
               {activeWave.status === 'SHIPPED' && (
                 <button type="button" className="btn success sm" onClick={() => { setPodModal(activeWave); setPodSigner('Đại lý nhận hàng') }}>
-                  5. Xác nhận POD
+                  5. Xác nhận đã giao hàng
                 </button>
               )}
               <button type="button" className="btn gray" onClick={() => setActiveWave(null)}>Đóng</button>
             </>
           }
         >
-          <WorkflowStepper steps={['Tạo Wave', 'Phát hành', 'Đang soạn', 'Đã đóng gói', 'Đang giao', 'Đã nhận POD']} currentIdx={waveStepIdx(activeWave.status)} />
-          <div className="section-h">Danh sách tuyến lấy hàng theo Lô FEFO ({(activeWave.tasks || []).length} dòng)</div>
+          <WorkflowStepper steps={['Tạo phiếu', 'Phát hành', 'Đang soạn', 'Đã đóng gói', 'Đang giao', 'Đã giao hàng']} currentIdx={waveStepIdx(activeWave.status)} />
+          <div className="section-h">Danh sách tuyến lấy hàng theo Hết hạn trước xuất trước ({(activeWave.tasks || []).length} dòng)</div>
           <div className="table-wrap">
             <table>
               <thead>
@@ -806,7 +806,7 @@ export default function WmsExecutionPage() {
                   <th>Đơn hàng</th>
                   <th>Hàng hóa</th>
                   <th>Bin</th>
-                  <th>Lô FEFO</th>
+                  <th>Lô hàng</th>
                   <th className="right">Yêu cầu</th>
                   <th className="right">Đã lấy</th>
                   <th>Thùng / SSCC</th>
@@ -844,18 +844,18 @@ export default function WmsExecutionPage() {
       {/* Modal tạo Pick Wave */}
       {showNewWave && (
         <Modal
-          title="Tạo Wave Soạn hàng FEFO mới"
+          title="Tạo Phiếu lấy hàng gộp mới"
           onClose={() => setShowNewWave(false)}
           footer={
             <>
               <button type="button" className="btn gray" onClick={() => setShowNewWave(false)}>Hủy</button>
-              <button type="submit" form="new-wave-form" className="btn">Tạo Wave</button>
+              <button type="submit" form="new-wave-form" className="btn">Tạo phiếu</button>
             </>
           }
         >
           <form id="new-wave-form" onSubmit={doCreateWave} className="form-grid">
             <div>
-              <label>Kho xuất Wave</label>
+              <label>Kho xuất hàng</label>
               <select value={waveDraft.warehouseId} onChange={e => setWaveDraft({ ...waveDraft, warehouseId: e.target.value })}>
                 {warehouses.map(w => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
               </select>
@@ -888,7 +888,7 @@ export default function WmsExecutionPage() {
 
       {/* Modal đóng gói SSCC */}
       {packModal && (
-        <Modal title={`Đóng gói Wave ${packModal.waveNo}`} onClose={() => setPackModal(null)} footer={<>
+        <Modal title={`Đóng gói Phiếu lấy hàng gộp ${packModal.waveNo}`} onClose={() => setPackModal(null)} footer={<>
           <button type="button" className="btn gray" onClick={() => setPackModal(null)}>Hủy</button>
           <button type="button" className="btn" onClick={async () => {
             try { const r = await api.wmsPro.packPickWave(packModal.id, packInput); flash(true, r.msg); setPackModal(null); await loadTabData('wave') }
@@ -904,7 +904,7 @@ export default function WmsExecutionPage() {
 
       {/* Modal bàn giao ĐVVC */}
       {shipModal && (
-        <Modal title={`Bàn giao vận chuyển Wave ${shipModal.waveNo}`} onClose={() => setShipModal(null)} footer={<>
+        <Modal title={`Bàn giao vận chuyển Phiếu lấy hàng gộp ${shipModal.waveNo}`} onClose={() => setShipModal(null)} footer={<>
           <button type="button" className="btn gray" onClick={() => setShipModal(null)}>Hủy</button>
           <button type="button" className="btn warning" onClick={async () => {
             try { const r = await api.wmsPro.shipPickWave(shipModal.id, shipInput); flash(true, r.msg); setShipModal(null); await loadTabData('wave') }
@@ -921,14 +921,14 @@ export default function WmsExecutionPage() {
 
       {/* Modal POD */}
       {podModal && (
-        <Modal title={`Xác nhận Giao hàng (POD) — ${podModal.waveNo}`} onClose={() => setPodModal(null)} footer={<>
+        <Modal title={`Xác nhận đã giao hàng — ${podModal.waveNo}`} onClose={() => setPodModal(null)} footer={<>
           <button type="button" className="btn gray" onClick={() => setPodModal(null)}>Hủy</button>
           <button type="button" className="btn success" onClick={async () => {
             try { const r = await api.wmsPro.deliverPickWave(podModal.id, podSigner); flash(true, r.msg); setPodModal(null); await loadTabData('wave') }
             catch (e) { flash(false, e.message) }
-          }}>Hoàn tất Giao nhận (POD)</button>
+          }}>Hoàn tất Giao nhận</button>
         </>}>
-          <label>Người ký nhận POD tại điểm giao</label>
+          <label>Người ký xác nhận đã giao hàng tại điểm giao</label>
           <input value={podSigner} onChange={e => setPodSigner(e.target.value)} autoFocus />
         </Modal>
       )}

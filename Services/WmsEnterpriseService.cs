@@ -811,6 +811,10 @@ public class WmsEnterpriseService(AppDbContext db, IWmsService wms, IWave3Servic
         if (wave.Status != "PACKED")
             return new(false, $"Cần đóng gói (PACKED) trước khi bàn giao ĐVVC. Hiện tại: {wave.Status}.");
 
+        // Một transaction: sổ lô + StockDoc xuất kho + trạng thái Wave cùng commit/rollback
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync() : null;
+
         wave.CarrierName = string.IsNullOrWhiteSpace(req.CarrierName) ? (wave.CarrierName ?? "Viettel Post") : req.CarrierName.Trim();
         wave.VehiclePlate = req.VehiclePlate?.Trim();
         wave.TrackingNo = string.IsNullOrWhiteSpace(req.TrackingNo) ? $"TRK-{DateTime.UtcNow:yyMMddHHmm}" : req.TrackingNo.Trim();
@@ -833,7 +837,33 @@ public class WmsEnterpriseService(AppDbContext db, IWmsService wms, IWave3Servic
             }
         }
 
+        // Ghi StockDoc xuất kho tương ứng (sổ cái tồn) cùng transaction với sổ lô
+        // (Task đã gắn StockDocId có phiếu riêng → bỏ qua để tránh trừ đôi sổ cái)
+        var agg = wave.Tasks
+            .Where(t => t.StockDocId == null)
+            .GroupBy(t => t.ProductId)
+            .Select(g => (productId: g.Key,
+                          qty: (int)Math.Round(g.Sum(t => t.QtyPicked > 0 ? t.QtyPicked : t.QtyRequested), MidpointRounding.AwayFromZero)))
+            .Where(x => x.qty > 0)
+            .ToList();
+        if (agg.Count > 0)
+        {
+            var prodIds = agg.Select(a => a.productId).ToList();
+            var costMap = await db.Products.Where(p => prodIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.CostPrice);
+            var docLines = agg.Select(a => (a.productId, a.qty, costMap.GetValueOrDefault(a.productId), (string?)null)).ToList();
+            var outId = await wms.CreateDocAsync(new StockDoc
+            {
+                Type = DocType.Out, FromWarehouseId = wave.WarehouseId, InvType = "PICKWAVE",
+                RefType = "PICKWAVE", RefNo = wave.WaveNo, RefNoSys = wave.WaveNo,
+                Note = $"Xuất kho theo Pick Wave {wave.WaveNo} (ĐVVC {wave.CarrierName}, vận đơn {wave.TrackingNo})",
+                CreatedBy = actor, ApprovedBy = actor, Date = DateTime.Now
+            }, docLines);
+            var (okPost, postMsg) = await wms.PostDocAsync(outId);
+            if (!okPost) return new(false, $"Không thể ghi sổ xuất kho cho Wave {wave.WaveNo}: {postMsg}");
+        }
+
         await db.SaveChangesAsync();
+        if (tx != null) await tx.CommitAsync();
         return new(true, $"Đã bàn giao vận chuyển Wave {wave.WaveNo} (Mã vận đơn {wave.TrackingNo}).");
     }
 

@@ -84,9 +84,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         }
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(o =>
+{
+    // Mặc định khóa toàn bộ endpoint; chỉ AllowAnonymous tường minh được mở.
+    o.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
 builder.Services.AddFleetObs();
-builder.Services.AddControllers();
+builder.Services.AddControllers(o =>
+{
+    o.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter(
+        new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()));
+});
 
 var app = builder.Build();
 
@@ -175,16 +183,24 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseDefaultFiles();
-app.UseStaticFiles();
-app.MapGet("/healthz", () => "ok");
+app.UseStaticFiles();   // static chạy trước auth middleware của endpoint → không bị FallbackPolicy chặn
+app.MapGet("/healthz", () => "ok").AllowAnonymous();
+app.MapGet("/health", () => "ok").AllowAnonymous();
 
 // API tồn kho (MiniDMS kiểm tra tồn trước khi bán)
 app.MapGet("/api/balance", async (int? warehouseId, IWmsService svc) =>
     Results.Ok((await svc.BalancesAsync(warehouseId)).Select(b => new { b.Warehouse, b.ProductCode, b.ProductName, b.Uom, b.Qty })));
 
 // API tích hợp: MiniDMS giao đơn → xuất kho theo mã SP (chung mã danh mục PIM). Best-effort.
-app.MapPost("/api/ext/issue", async (IssueDto dto, IWmsService svc, MiniWMS.Data.AppDbContext db) =>
+app.MapPost("/api/ext/issue", async (HttpContext http, IssueDto dto, IWmsService svc, MiniWMS.Data.AppDbContext db) =>
 {
+    // Bắt buộc: người dùng đã xác thực HOẶC X-Api-Key hợp lệ khớp Org trong DB (tuyệt đối không mở ẩn danh).
+    if (http.User.Identity?.IsAuthenticated != true)
+    {
+        var apiKey = http.Request.Headers["X-Api-Key"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(apiKey) || !await db.Orgs.IgnoreQueryFilters().AnyAsync(o => o.ApiKey == apiKey))
+            return Results.Json(new { ok = false, error = "Yêu cầu xác thực hoặc X-Api-Key hợp lệ." }, statusCode: 401);
+    }
     var wh = await db.Warehouses.OrderBy(w => w.Id).FirstOrDefaultAsync();
     if (wh == null) return Results.BadRequest(new { ok = false, error = "Chưa có kho." });
     var lines = new List<(int, int, decimal, string?)>();

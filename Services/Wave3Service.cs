@@ -1239,13 +1239,17 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             return new(false, "Còn dòng hàng hóa chưa kiểm kê thực tế (FlagAudit = 0). Vui lòng xác nhận Đã kiểm trên màn Thực hiện kiểm kê.",
                 "ErridnInventory.InvF_InvAudit_Finish_InvF_InvAuditDtlTbl_ExistFlagAudit");
 
+        // Toàn bộ kiểm kê (phiếu IN/OUT điều chỉnh, lô, serial, trạng thái) trong 1 transaction — lỗi giữa chừng sẽ rollback
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync() : null;
+
         var now = DateTime.Now;
         var inLines = new List<(int productId, int qty, decimal unitPrice, string? lot)>();
         var outLines = new List<(int productId, int qty, decimal unitPrice, string? lot)>();
 
         foreach (var l in audit.Lines)
         {
-            var diff = (int)Math.Round(l.QtyActual - l.QtyInit);
+            var diff = (int)Math.Round(l.QtyActual - l.QtyInit, MidpointRounding.AwayFromZero);
             if (diff > 0) inLines.Add((l.ProductId, diff, l.UpAudit > 0 ? l.UpAudit : l.Product.CostPrice, null));
             else if (diff < 0) outLines.Add((l.ProductId, -diff, l.UpAudit > 0 ? l.UpAudit : l.Product.CostPrice, null));
             l.StatusDtl = "FINISH";
@@ -1399,6 +1403,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         audit.FinishedAt = now; audit.FinishedBy = actor;
         audit.LogLuAt = now; audit.LogLuBy = actor;
         await db.SaveChangesAsync();
+        if (tx != null) await tx.CommitAsync();
         return new(true, $"Đã hoàn thành kiểm kê {audit.Code} (FINISH) và cân bằng tồn kho.");
     }
 
