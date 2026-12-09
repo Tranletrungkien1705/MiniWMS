@@ -665,10 +665,12 @@ function TransactionalDocModal({ mod, mode, initialRow, editKey, onClose, onSave
       }
 
       if (mode === 'create') {
-        await api.create(mod.createPath || mod.path, payload)
+        const cp = mod.createPath || mod.path
+        await api.create(cp, cp.endsWith('/add-multi') ? [payload] : payload)
         onSaved(`Đã tạo mới ${mod.title} thành công!`)
       } else {
-        await api.update(mod.updatePath || mod.path, editKey, payload)
+        if ((mod.updatePath || '').endsWith('/upd-multi')) await api.costPriceUpdMulti([{ ...payload, id: Number(editKey) || editKey }])
+        else await api.update(mod.updatePath || mod.path, editKey, payload)
         onSaved(`Đã cập nhật ${mod.title} (${editKey}) thành công!`)
       }
     } catch (ex) { setErr(ex.message) }
@@ -991,10 +993,12 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
       }
 
       if (mode === 'create') {
-        await api.create(mod.createPath || mod.path, payload)
+        const cp = mod.createPath || mod.path
+        await api.create(cp, cp.endsWith('/add-multi') ? [payload] : payload)
         onSaved(`Đã thêm mới ${mod.title} thành công!`)
       } else {
-        await api.update(mod.updatePath || mod.path, editKey, payload)
+        if ((mod.updatePath || '').endsWith('/upd-multi')) await api.costPriceUpdMulti([{ ...payload, id: Number(editKey) || editKey }])
+        else await api.update(mod.updatePath || mod.path, editKey, payload)
         onSaved(`Đã cập nhật ${mod.title} (${editKey}) thành công!`)
       }
     } catch (ex) { setErr(ex.message) }
