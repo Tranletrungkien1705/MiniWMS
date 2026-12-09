@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, downloadExportFile, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 const emptyLine = () => ({
   productId: '',
@@ -55,6 +56,22 @@ export default function InvInPage() {
     'Trạng thái': r.ifInvInStatus || ''
   }))
 
+  useVinaPageExport({
+    title: 'Danh sách Phiếu Nhập kho',
+    onExportExcel: () => exportTableXlsx({
+      title: 'Danh sách Phiếu Nhập kho',
+      subtitle: `Tổng số phiếu: ${rows.length}`,
+      fileName: 'phieu-nhap-kho.xlsx',
+      rows: invInExportRows
+    }),
+    onExportPdf: () => exportTablePdf({
+      title: 'Danh sách Phiếu Nhập kho',
+      subtitle: `Tổng số phiếu: ${rows.length}`,
+      fileName: 'phieu-nhap-kho.pdf',
+      rows: invInExportRows
+    })
+  }, [rows])
+
   const runExport = async (fn) => {
     try { await fn() } catch (e) { flash(false, e.message) }
   }
@@ -69,18 +86,6 @@ export default function InvInPage() {
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('phieu-nhap-kho.csv', rows)}>Xuất CSV</button>
-            <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
-              title: 'Danh sách Phiếu Nhập kho',
-              subtitle: `Tổng số phiếu: ${rows.length}`,
-              fileName: 'phieu-nhap-kho.xlsx',
-              rows: invInExportRows
-            }))}>Xuất Excel Nhập kho (.xlsx)</button>
-            <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
-              title: 'Danh sách Phiếu Nhập kho',
-              subtitle: `Tổng số phiếu: ${rows.length}`,
-              fileName: 'phieu-nhap-kho.pdf',
-              rows: invInExportRows
-            }))}>Tải PDF</button>
             <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Phiếu Nhập kho</button>
           </div>
         </div>

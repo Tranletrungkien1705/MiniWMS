@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, exportTablePdf, exportTableXlsx, fmtMoney, fmtNum } from '../api'
 import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 const EMPTY_FORM = {
   iF_TempPrintNo: '',
@@ -250,6 +251,12 @@ export default function InvFTempPrintPage() {
     }
   }
 
+  useVinaPageExport({
+    title: 'Danh mục Mẫu in Chứng từ Kho (InvF_TempPrint)',
+    onExportExcel: () => exportTemplates('xlsx'),
+    onExportPdf: () => exportTemplates('pdf')
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -260,12 +267,6 @@ export default function InvFTempPrintPage() {
           </div>
         </div>
         <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => exportTemplates('xlsx')}>
-            Xuất Excel (.xlsx)
-          </button>
-          <button type="button" className="btn ghost sm" onClick={() => exportTemplates('pdf')}>
-            In Danh sách PDF
-          </button>
           <button
             type="button"
             className="btn sm"

@@ -6,6 +6,7 @@ import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { SCREENS_CATALOG_185 } from '../data/screensCatalog185'
 import { Flash, Pager } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 export default function AllScreensPage() {
   const nav = useNavigate()
@@ -64,7 +65,41 @@ export default function AllScreensPage() {
   const pagedScreens = filteredScreens.slice((page - 1) * pageSize, page * pageSize)
   const pagedReports = filteredReports.slice((page - 1) * pageSize, page * pageSize)
 
-  const exportScreens = async (kind) => {
+  const exportActiveTab = async (kind) => {
+    const fn = kind === 'xlsx' ? exportTableXlsx : exportTablePdf
+    if (tab === 'masters') {
+      const rows = filteredMasters.map((m, idx) => ({
+        'STT': idx + 1,
+        'Mã Master': m.code,
+        'Tên danh mục': m.title,
+        'Nguồn đối chiếu': m.legacySource || '—',
+        'API Endpoint': `/api/v1${m.listPath || m.path}`,
+        'Số bản ghi': counts[m.id] ?? 0
+      }))
+      await fn({
+        title: `Danh mục ${masters.length} Bảng Master — SkyCIC WMS Pro`,
+        subtitle: `Tổng số bảng Master: ${rows.length}`,
+        fileName: `danh-muc-master-wms.${kind}`,
+        rows
+      })
+      return
+    }
+    if (tab === 'reports') {
+      const rows = filteredReports.map((r, idx) => ({
+        'STT': idx + 1,
+        'Mã BC': r.code,
+        'Tên báo cáo': r.title,
+        'Nhóm': r.category || '',
+        'API Endpoint': `/api/v1${r.path}`
+      }))
+      await fn({
+        title: `Danh mục ${REPORTS_CATALOG.length} Báo cáo Quản trị WMS`,
+        subtitle: `Tổng số báo cáo: ${rows.length}`,
+        fileName: `danh-muc-bao-cao-wms.${kind}`,
+        rows
+      })
+      return
+    }
     const rows = filteredScreens.map((s, idx) => ({
       'STT': idx + 1,
       'Thư mục gốc': s.folder,
@@ -76,16 +111,21 @@ export default function AllScreensPage() {
       'API kết nối': s.apiEndpoint,
       'Nguồn đối chiếu': s.provenance,
     }))
-    const fn = kind === 'xlsx' ? exportTableXlsx : exportTablePdf
-    try {
-      await fn({
-        title: 'Danh mục 185 Màn hình Chuyển đổi 1:1 — SkyCIC WMS Pro',
-        subtitle: `Tổng số: ${rows.length} màn hình across ${folders.length} thư mục`,
-        fileName: `danh-muc-185-man-hinh.${kind}`,
-        rows
-      })
-    } catch (e) { setErr(e.message) }
+    await fn({
+      title: `Danh mục ${SCREENS_CATALOG_185.length} Màn hình Chuyển đổi 1:1 — SkyCIC WMS Pro`,
+      subtitle: `Tổng số: ${rows.length} màn hình across ${folders.length} thư mục`,
+      fileName: `danh-muc-185-man-hinh.${kind}`,
+      rows
+    })
   }
+
+  useVinaPageExport({
+    title: tab === 'masters'
+      ? `Danh mục Master (${masters.length} bảng)`
+      : (tab === 'reports' ? `Báo cáo Quản trị (${REPORTS_CATALOG.length})` : `${SCREENS_CATALOG_185.length} Màn hình 1:1`),
+    onExportExcel: () => exportActiveTab('xlsx'),
+    onExportPdf: () => exportActiveTab('pdf')
+  }, [tab, filteredMasters, filteredScreens, filteredReports, counts])
 
   return (
     <div className="card">
@@ -99,12 +139,6 @@ export default function AllScreensPage() {
         <div className="row">
           <button type="button" className="btn ghost sm" onClick={() => nav('/execution')}>
             <Icon name="truck" size={14} /> Điều hành FEFO / Wave
-          </button>
-          <button type="button" className="btn ghost sm" onClick={() => exportScreens('xlsx')}>
-            Xuất Excel (.xlsx)
-          </button>
-          <button type="button" className="btn ghost sm" onClick={() => exportScreens('pdf')}>
-            In / Tải PDF
           </button>
         </div>
       </div>

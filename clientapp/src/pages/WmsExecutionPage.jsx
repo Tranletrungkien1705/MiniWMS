@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, downloadExportFile, exportTablePdf, exportTableXlsx, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 const TABS = [
   { id: 'fefo', label: '1. Phân bổ Lô FEFO & Giữ chỗ' },
@@ -284,6 +285,12 @@ export default function WmsExecutionPage() {
     } catch (ex) { flash(false, ex.message) }
   }
 
+  useVinaPageExport({
+    title: TABS.find(t => t.id === tab)?.label || 'Điều hành Kho Chuyên sâu',
+    onExportExcel: () => exportCurrentTab('xlsx'),
+    onExportPdf: () => exportCurrentTab('pdf')
+  }, [tab, reservations, putaways, cycleCounts, waves, biWhId, biQ])
+
   const pagedSlice = (arr) => arr.slice((page - 1) * pageSize, page * pageSize)
   const biItems = biData?.items || []
 
@@ -298,12 +305,6 @@ export default function WmsExecutionPage() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" onClick={() => exportCurrentTab('xlsx')}>
-              <Icon name="order" size={14} /> Xuất Excel (.xlsx)
-            </button>
-            <button type="button" className="btn ghost sm" onClick={() => exportCurrentTab('pdf')}>
-              <Icon name="printer" size={14} /> In / Tải PDF
-            </button>
             <button type="button" className="btn gray sm" onClick={() => loadTabData(tab)}>
               {busy ? 'Đang tải...' : 'Làm mới'}
             </button>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, downloadExportFile, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Pager, PickerField, formatFieldLabel } from '../components/UiKit'
 import { Icon } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 export default function InventoryStockPage() {
   const nav = useNavigate()
@@ -85,6 +86,41 @@ export default function InventoryStockPage() {
     }
   })
 
+  useVinaPageExport(
+    tab === 'balances'
+      ? {
+          title: 'Báo cáo Tồn kho hiện tại',
+          onExportExcel: () => exportTableXlsx({
+            title: 'Báo cáo Tồn kho hiện tại',
+            subtitle: `Tổng SL: ${fmtNum(totalQty)} · Tổng giá trị: ${fmtMoney(totalValue)}`,
+            fileName: 'ton-kho-hien-tai.xlsx',
+            rows: balanceExportRows
+          }),
+          onExportPdf: () => exportTablePdf({
+            title: 'Báo cáo Tồn kho hiện tại',
+            subtitle: `Tổng SL: ${fmtNum(totalQty)} · Tổng giá trị: ${fmtMoney(totalValue)}`,
+            fileName: 'bao-cao-ton-kho.pdf',
+            rows: balanceExportRows
+          })
+        }
+      : {
+          title: `Thẻ kho — ${cardFilter.ProductCodeUser || 'Tất cả'}`,
+          onExportExcel: () => exportTableXlsx({
+            title: `Thẻ kho — ${cardFilter.ProductCodeUser || 'Tất cả'}`,
+            subtitle: `Tồn đầu kỳ: ${fmtNum(cardRes?.openingBalance)} · Tồn cuối kỳ: ${fmtNum(cardRes?.closingBalance)}`,
+            fileName: 'the-kho.xlsx',
+            rows: cardExportRows
+          }),
+          onExportPdf: () => exportTablePdf({
+            title: `Thẻ kho — ${cardFilter.ProductCodeUser || 'Tất cả'}`,
+            subtitle: `Tồn đầu kỳ: ${fmtNum(cardRes?.openingBalance)} · Tồn cuối kỳ: ${fmtNum(cardRes?.closingBalance)}`,
+            fileName: 'the-kho.pdf',
+            rows: cardExportRows
+          })
+        },
+    [tab, filteredBalances, cardRes, cardFilter.ProductCodeUser, totalQty, totalValue]
+  )
+
   return (
     <div className="card">
       <div className="card-header">
@@ -96,39 +132,13 @@ export default function InventoryStockPage() {
           {tab === 'balances' && (
             <>
               <button className="btn ghost sm" onClick={() => exportRowsToCsv('ton-kho.csv', filteredBalances)}>Xuất CSV Tồn kho</button>
-              <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
-                title: 'Báo cáo Tồn kho hiện tại',
-                subtitle: `Tổng SL: ${fmtNum(totalQty)} · Tổng giá trị: ${fmtMoney(totalValue)}`,
-                fileName: 'ton-kho-hien-tai.xlsx',
-                rows: balanceExportRows
-              }))}>Xuất Excel Tồn kho (.xlsx)</button>
-              <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
-                title: 'Báo cáo Tồn kho hiện tại',
-                subtitle: `Tổng SL: ${fmtNum(totalQty)} · Tổng giá trị: ${fmtMoney(totalValue)}`,
-                fileName: 'bao-cao-ton-kho.pdf',
-                rows: balanceExportRows
-              }))}>Tải Báo cáo Tồn kho (.pdf)</button>
               <button className="btn ghost sm" onClick={() => runExport(() => downloadExportFile('/api/v1/export/inventory.xlsx', 'MiniWMS-TonKho-TongHop.xlsx'))}>
                 Workbook Tổng hợp (.xlsx)
               </button>
             </>
           )}
           {tab === 'card' && cardRes?.items && (
-            <>
-              <button className="btn ghost sm" onClick={() => exportRowsToCsv('the-kho.csv', cardRes.items)}>Xuất CSV Thẻ kho</button>
-              <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
-                title: `Thẻ kho — ${cardFilter.ProductCodeUser || 'Tất cả'}`,
-                subtitle: `Tồn đầu kỳ: ${fmtNum(cardRes.openingBalance)} · Tồn cuối kỳ: ${fmtNum(cardRes.closingBalance)}`,
-                fileName: 'the-kho.xlsx',
-                rows: cardExportRows
-              }))}>Xuất Excel (.xlsx)</button>
-              <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
-                title: `Thẻ kho — ${cardFilter.ProductCodeUser || 'Tất cả'}`,
-                subtitle: `Tồn đầu kỳ: ${fmtNum(cardRes.openingBalance)} · Tồn cuối kỳ: ${fmtNum(cardRes.closingBalance)}`,
-                fileName: 'the-kho.pdf',
-                rows: cardExportRows
-              }))}>Tải PDF</button>
-            </>
+            <button className="btn ghost sm" onClick={() => exportRowsToCsv('the-kho.csv', cardRes.items)}>Xuất CSV Thẻ kho</button>
           )}
         </div>
       </div>

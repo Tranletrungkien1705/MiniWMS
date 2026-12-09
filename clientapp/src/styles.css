@@ -1,8 +1,8 @@
 /* ============================================================================
-   SkyCIC WMS Pro — Enterprise 2-Level Layout (Emerald Logistics)
-   - Solid Emerald Top Navbar (56px) with 5 clear top-level module tabs
-   - Clean Light White Collapsible Left Sub-Sidebar (236px) showing ONLY active module items
-   - Spacious Crisp Workspace (#f6f8fb) + Executive Cards, SVG Charts, Workflow Stepper
+   SkyCIC WMS Pro — Single Collapsible Sidebar Layout (Emerald Logistics)
+   - Clean Emerald Topbar (56px) with Brand + Breadcrumb Context + Export/SSO Actions
+   - Single Collapsible Left Sidebar (252px, collapsed 58px) with ALL workflow & Master groups
+   - Mobile Slide-Over Drawer (<= 1024px) & clean 390x844 responsive layout
    ============================================================================ */
 
 :root {
@@ -69,18 +69,37 @@ body {
 .wms-brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
 .wms-brand-sub { font-size: 10.5px; color: rgba(255,255,255,0.8); font-weight: 500; }
 
-.wms-top-tabs { display: flex; align-items: stretch; gap: 4px; height: 100%; overflow-x: auto; flex: 1; padding: 0 8px; }
-.wms-top-tab {
-  border: none; background: transparent; color: rgba(255,255,255,0.85);
-  padding: 0 14px; font-family: inherit; font-size: 13.5px; font-weight: 600;
-  cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
-  position: relative; transition: color .14s, background .14s;
+.wms-top-context {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  overflow: hidden;
 }
-.wms-top-tab:hover { color: #fff; background: rgba(255,255,255,0.12); }
-.wms-top-tab.active { color: #fff; font-weight: 700; }
-.wms-top-tab.active::after {
-  content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px;
-  background: #ffffff; border-radius: 3px 3px 0 0;
+.wms-top-crumb-group {
+  font-size: 12px;
+  color: rgba(255,255,255,0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wms-top-crumb-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wms-topbar .vc-hamburger-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+}
+.wms-topbar .vc-hamburger-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .wms-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -95,13 +114,36 @@ body {
 
 .wms-body { display: flex; flex: 1; min-height: calc(100vh - 56px); }
 
-/* Clean Light White Sub-Sidebar */
+/* Clean Light White Single Sidebar */
 .wms-sidebar {
-  width: 236px; min-width: 236px; background: #ffffff; border-right: 1px solid var(--border);
+  width: 256px; min-width: 256px; background: #ffffff; border-right: 1px solid var(--border);
   display: flex; flex-direction: column; position: sticky; top: 56px; height: calc(100vh - 56px);
   transition: width .18s ease, min-width .18s ease; z-index: 20;
 }
 .wms-sidebar.collapsed { width: 58px; min-width: 58px; }
+.wms-sidebar-group-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px 8px 5px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand);
+  cursor: pointer;
+  text-align: left;
+  border-top: 1px solid #f1f5f9;
+}
+.wms-sidebar-group-btn:first-child { margin-top: 0; border-top: none; }
+.wms-sidebar-group-btn:hover { background: #f8fafc; border-radius: 6px; }
+.wms-sidebar.collapsed .wms-sidebar-group-btn { display: none; }
 .wms-sidebar-head {
   padding: 12px 14px; border-bottom: 1px solid #f1f5f9;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -312,20 +354,23 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .cmd-item:hover { background: var(--brand-soft); color: var(--brand); }
 
 @media (max-width: 1024px) {
-  .wms-topbar { padding: 0 12px; gap: 8px; flex-wrap: wrap; height: auto; min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
+  .wms-topbar { padding: 6px 12px; gap: 8px; flex-wrap: nowrap; height: 54px; min-height: 54px; }
   .wms-brand-sub { display: none; }
-  .wms-top-tabs { order: 3; flex: 1 0 100%; padding: 4px 0 2px; border-top: 1px solid rgba(255,255,255,0.14); }
-  .wms-top-tab { padding: 6px 10px; font-size: 12.5px; }
+  .wms-top-context { display: none; }
   .wms-sidebar {
-    position: fixed; top: 0; left: 0; bottom: 0; width: min(290px, 84vw); min-width: 0; height: 100dvh;
+    position: fixed; top: 0; left: 0; bottom: 0; width: min(296px, 84vw); min-width: 0; height: 100dvh;
     z-index: 1200; transform: translateX(-100%); transition: transform 0.22s ease; box-shadow: var(--shadow-lg);
   }
-  .wms-sidebar.collapsed { width: min(290px, 84vw); min-width: 0; }
+  .wms-sidebar.collapsed { width: min(296px, 84vw); min-width: 0; }
   .wms-sidebar.mobile-open { transform: translateX(0); }
   .wms-collapse-btn { display: none; }
+  .wms-sidebar .vc-sidebar-close { display: inline-flex; align-items: center; justify-content: center; }
 }
 
 @media (max-width: 768px) {
+  .wms-topbar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
+  .wms-top-right { gap: 6px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .wms-top-btn { padding: 5px 8px; font-size: 11.5px; }
   .wms-top-right .wms-kbd { display: none; }
   .wms-subbar { padding: 10px 12px; gap: 8px; }
   .wms-subbar .row { width: 100%; }
@@ -341,6 +386,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 @media (max-width: 480px) {
   .kpi-grid { grid-template-columns: 1fr; }
+  .wms-top-right { width: 100%; justify-content: flex-start; }
 }
 
 @media print {

@@ -6,6 +6,7 @@ import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, extractList, fmt
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { DetailDrawer, Flash, Pager, PickerField, formatFieldLabel } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 function detectRptPicker(name = '') {
   const n = name.toLowerCase()
@@ -77,10 +78,28 @@ export default function ReportsHubPage() {
     [rows, page, pageSize]
   )
 
-  const runExport = async (fn) => {
-    setErr('')
-    try { await fn() } catch (e) { setErr(e.message) }
-  }
+  useVinaPageExport(
+    active
+      ? {
+          title: active.title,
+          onExportExcel: () => exportTableXlsx({
+            title: active.title,
+            subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
+            fileName: `${active.id}.xlsx`,
+            columns: cols,
+            rows
+          }),
+          onExportPdf: () => exportTablePdf({
+            title: active.title,
+            subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
+            fileName: `${active.id}.pdf`,
+            columns: cols,
+            rows
+          })
+        }
+      : null,
+    [active?.id, cols, rows]
+  )
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '305px 1fr', gap: 16, alignItems: 'start' }}>
@@ -126,23 +145,7 @@ export default function ReportsHubPage() {
                 <button className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
                 <button className="btn ghost sm" onClick={() => window.print()}><Icon name="printer" size={14} /> In báo cáo</button>
                 {rows.length > 0 && (
-                  <>
-                    <button className="btn ghost sm" onClick={() => exportRowsToCsv(`${active.id}.csv`, rows, cols)}>Xuất CSV</button>
-                    <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
-                      title: active.title,
-                      subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
-                      fileName: `${active.id}.xlsx`,
-                      columns: cols,
-                      rows
-                    }))}>Xuất Excel (.xlsx)</button>
-                    <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
-                      title: active.title,
-                      subtitle: `Mã báo cáo: ${active.code} · Tổng dòng: ${rows.length}`,
-                      fileName: `${active.id}.pdf`,
-                      columns: cols,
-                      rows
-                    }))}>Tải PDF</button>
-                  </>
+                  <button className="btn ghost sm" onClick={() => exportRowsToCsv(`${active.id}.csv`, rows, cols)}>Xuất CSV</button>
                 )}
               </div>
             </div>

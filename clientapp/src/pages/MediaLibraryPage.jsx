@@ -2,9 +2,10 @@
  * MediaLibraryPage.jsx — Thư viện Tệp, Hình ảnh & Chứng từ Kho.
  */
 import React, { useEffect, useState } from 'react'
-import { api, fmtDateTime } from '../api'
+import { api, exportTablePdf, exportTableXlsx, fmtDateTime } from '../api'
 import { DetailDrawer, Flash, Modal, Pager } from '../components/UiKit'
 import { Icon, SkeletonRows } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 /**
  * Định dạng kích thước tệp tin dễ đọc (B / KB / MB).
@@ -168,6 +169,36 @@ export default function MediaLibraryPage() {
   }
 
   useEffect(() => { load(activeFolder, q, page, pageSize) }, [activeFolder, page, pageSize])
+
+  const mediaExportRows = rows.map(r => ({
+    'Tên tệp tài liệu': r.fileName || '',
+    'Thư mục': r.folder || '',
+    'Loại đối tượng': r.refEntity || '—',
+    'Tham chiếu': r.refCode || '—',
+    'Định dạng': r.contentType || '',
+    'Dung lượng': fmtSize(r.sizeBytes),
+    'Người tải': r.createdBy || '—',
+    'Ngày tải': fmtDateTime(r.createdAt),
+    'Ghi chú': r.remark || ''
+  }))
+
+  useVinaPageExport({
+    title: 'Thư viện Chứng từ & Tài liệu Kho',
+    onExportExcel: () => exportTableXlsx({
+      title: 'Thư viện Chứng từ & Tài liệu Kho',
+      subtitle: `Thư mục: ${activeFolder} · Số tệp: ${rows.length}`,
+      fileName: 'thu-vien-chung-tu-kho.xlsx',
+      columns: ['Tên tệp tài liệu', 'Thư mục', 'Loại đối tượng', 'Tham chiếu', 'Định dạng', 'Dung lượng', 'Người tải', 'Ngày tải', 'Ghi chú'],
+      rows: mediaExportRows
+    }),
+    onExportPdf: () => exportTablePdf({
+      title: 'Thư viện Chứng từ & Tài liệu Kho',
+      subtitle: `Thư mục: ${activeFolder} · Số tệp: ${rows.length}`,
+      fileName: 'thu-vien-chung-tu-kho.pdf',
+      columns: ['Tên tệp tài liệu', 'Thư mục', 'Loại đối tượng', 'Tham chiếu', 'Định dạng', 'Dung lượng', 'Người tải', 'Ngày tải', 'Ghi chú'],
+      rows: mediaExportRows
+    })
+  }, [rows, activeFolder])
 
   const remove = async (row) => {
     if (!window.confirm(`Xóa tệp '${row.fileName}' khỏi thư viện?`)) return

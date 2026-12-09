@@ -124,7 +124,14 @@ public sealed class ManagedPdfWriter : IDisposable
         lock (FontLock)
         {
             if (_fontResolverInitialized) return;
-            GlobalFontSettings.FontResolver ??= new SystemTrueTypeFontResolver();
+            try
+            {
+                GlobalFontSettings.FontResolver = new SystemTrueTypeFontResolver();
+            }
+            catch (InvalidOperationException)
+            {
+                // Keep existing locked font resolver.
+            }
             _fontResolverInitialized = true;
         }
     }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 const emptyLine = () => ({
   productId: '',
@@ -50,9 +51,21 @@ export default function InvMoveOrdPage() {
     'Trạng thái': r.status || ''
   }))
 
-  const runExport = async (fn) => {
-    try { await fn() } catch (e) { flash(false, e.message) }
-  }
+  useVinaPageExport({
+    title: 'Danh sách Lệnh Điều chuyển kho',
+    onExportExcel: () => exportTableXlsx({
+      title: 'Danh sách Lệnh Điều chuyển kho',
+      subtitle: `Tổng số lệnh: ${rows.length}`,
+      fileName: 'dieu-chuyen-kho.xlsx',
+      rows: moveExportRows
+    }),
+    onExportPdf: () => exportTablePdf({
+      title: 'Danh sách Lệnh Điều chuyển kho',
+      subtitle: `Tổng số lệnh: ${rows.length}`,
+      fileName: 'dieu-chuyen-kho.pdf',
+      rows: moveExportRows
+    })
+  }, [rows])
 
   return (
     <div>
@@ -64,18 +77,6 @@ export default function InvMoveOrdPage() {
           </div>
           <div className="row">
             <button className="btn ghost sm" onClick={() => exportRowsToCsv('chuyen-kho.csv', rows)}>Xuất CSV</button>
-            <button className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
-              title: 'Danh sách Lệnh Điều chuyển kho',
-              subtitle: `Tổng số lệnh: ${rows.length}`,
-              fileName: 'dieu-chuyen-kho.xlsx',
-              rows: moveExportRows
-            }))}>Xuất Excel (.xlsx)</button>
-            <button className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
-              title: 'Danh sách Lệnh Điều chuyển kho',
-              subtitle: `Tổng số lệnh: ${rows.length}`,
-              fileName: 'dieu-chuyen-kho.pdf',
-              rows: moveExportRows
-            }))}>Tải PDF</button>
             <button className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Lệnh Chuyển kho</button>
           </div>
         </div>

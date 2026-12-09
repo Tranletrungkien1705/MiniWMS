@@ -14,6 +14,7 @@ import {
   getPropCI
 } from '../components/UiKit'
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui/index.js'
 
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
@@ -208,16 +209,30 @@ export default function GenericModulePage() {
       )
     : []
 
-  const runExport = async (fn) => {
-    try { await fn() } catch (e) { flash(false, e.message) }
-  }
-
   const genericExportCols = cols.map(c => formatFieldLabel(c))
   const genericExportRows = rows.map(row => {
     const obj = {}
     cols.forEach((c, idx) => { obj[genericExportCols[idx]] = row[c] })
     return obj
   })
+
+  useVinaPageExport({
+    title: mod.title,
+    onExportExcel: () => exportTableXlsx({
+      title: mod.title,
+      subtitle: mod.subtitle || mod.group || '',
+      fileName: `${mod.id}.xlsx`,
+      columns: genericExportCols,
+      rows: genericExportRows
+    }),
+    onExportPdf: () => exportTablePdf({
+      title: mod.title,
+      subtitle: mod.subtitle || mod.group || '',
+      fileName: `${mod.id}.pdf`,
+      columns: genericExportCols,
+      rows: genericExportRows
+    })
+  }, [mod.id, mod.title, cols, rows])
 
   return (
     <div className="card">
@@ -230,23 +245,9 @@ export default function GenericModulePage() {
           {rows.length > 0 && (
             <>
               <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows, cols)}>Xuất CSV</button>
-              <button type="button" className="btn ghost sm" onClick={() => runExport(() => exportTableXlsx({
-                title: mod.title,
-                subtitle: mod.subtitle || mod.group || '',
-                fileName: `${mod.id}.xlsx`,
-                columns: genericExportCols,
-                rows: genericExportRows
-              }))}>Xuất Excel (.xlsx)</button>
               <button type="button" className="btn ghost sm" onClick={() => window.print()}>
                 <Icon name="printer" size={14} /> In bảng
               </button>
-              <button type="button" className="btn ghost sm" onClick={() => runExport(() => exportTablePdf({
-                title: mod.title,
-                subtitle: mod.subtitle || mod.group || '',
-                fileName: `${mod.id}.pdf`,
-                columns: genericExportCols,
-                rows: genericExportRows
-              }))}>In / Tải PDF</button>
             </>
           )}
           {mod.id === 'mst-products' && (

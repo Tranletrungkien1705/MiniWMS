@@ -3,7 +3,7 @@
  * Bao gồm: Icon SVG nét mảnh (Lucide-style), Biểu đồ SVG (EnterpriseBarChart, EnterpriseDonutChart),
  * WorkflowStepper, CommandPalette (Ctrl+K), và SkeletonRows.
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 /**
  * Biểu tượng vector nét mảnh (16px) theo chuẩn SaaS doanh nghiệp.
@@ -151,6 +151,7 @@ export function WorkflowStepper({ steps = ['Nháp', 'Chờ duyệt', 'Đã ghi s
  * @returns {JSX.Element|null}
  */
 export function CommandPalette({ open, onClose, items = [], onNavigate }) {
+  const downOnBackdrop = useRef(false)
   const [q, setQ] = useState('')
   useEffect(() => { if (!open) setQ('') }, [open])
   const filtered = useMemo(() => {
@@ -161,7 +162,14 @@ export function CommandPalette({ open, onClose, items = [], onNavigate }) {
 
   if (!open) return null
   return (
-    <div className="modal-bg top" onClick={onClose}>
+    <div
+      className="modal-bg top"
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose()
+        downOnBackdrop.current = false
+      }}
+    >
       <div className="modal cmd-modal" onClick={e => e.stopPropagation()}>
         <input autoFocus className="cmd-input" value={q} onChange={e => setQ(e.target.value)}
           placeholder="Tìm nhanh phân hệ, chứng từ, báo cáo... (Esc để đóng)" />

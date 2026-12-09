@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { lookups } from '../api'
 
 export function Flash({ msg, onClose }) {
@@ -44,6 +44,7 @@ export function StatusBadge({ value }) {
 }
 
 export function Modal({ title, onClose, size = '', top = false, footer, children }) {
+  const downOnBackdrop = useRef(false)
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -51,7 +52,14 @@ export function Modal({ title, onClose, size = '', top = false, footer, children
   }, [onClose])
 
   return (
-    <div className={`modal-bg ${top ? 'top' : ''}`} onClick={onClose}>
+    <div
+      className={`modal-bg ${top ? 'top' : ''}`}
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose()
+        downOnBackdrop.current = false
+      }}
+    >
       <div className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
@@ -65,6 +73,7 @@ export function Modal({ title, onClose, size = '', top = false, footer, children
 }
 
 export function DetailDrawer({ open = true, title, subtitle, badge, size = '', onClose, footer, children }) {
+  const downOnBackdrop = useRef(false)
   useEffect(() => {
     if (!open) return
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -74,7 +83,14 @@ export function DetailDrawer({ open = true, title, subtitle, badge, size = '', o
 
   if (!open) return null
   return (
-    <div className="drawer-bg" onClick={onClose}>
+    <div
+      className="drawer-bg"
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose()
+        downOnBackdrop.current = false
+      }}
+    >
       <aside className={`drawer ${size}`} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
         <div className="drawer-head">
           <div>

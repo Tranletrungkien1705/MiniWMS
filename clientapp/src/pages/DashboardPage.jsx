@@ -10,7 +10,7 @@ import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { DetailDrawer, Flash, formatFieldLabel } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
-import { VinaWorkflowMap } from '../vinacore-ui/index.js'
+import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui/index.js'
 
 /**
  * Trang Tổng quan Điều hành Kho vận (Dashboard).
@@ -28,20 +28,13 @@ export default function DashboardPage() {
   const [outDocs, setOutDocs] = useState([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
-  const [exporting, setExporting] = useState('')
   const [selectedLowStock, setSelectedLowStock] = useState(null)
 
-  const handleExport = async (kind) => {
-    setErr(''); setExporting(kind)
-    try {
-      if (kind === 'xlsx') {
-        await downloadExportFile('/api/v1/export/inventory.xlsx', 'MiniWMS-TonKho-TongHop.xlsx')
-      } else {
-        await downloadExportFile('/api/v1/export/inventory.pdf', 'MiniWMS-TonKho-TongHop.pdf')
-      }
-    } catch (e) { setErr(e.message) }
-    finally { setExporting('') }
-  }
+  useVinaPageExport({
+    title: 'Tổng quan Điều hành & Tồn kho Tổng hợp',
+    onExportExcel: () => downloadExportFile('/api/v1/export/inventory.xlsx', 'MiniWMS-TonKho-TongHop.xlsx'),
+    onExportPdf: () => downloadExportFile('/api/v1/export/inventory.pdf', 'MiniWMS-TonKho-TongHop.pdf'),
+  }, [])
 
   const load = async () => {
     setLoading(true); setErr('')
@@ -222,12 +215,6 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" disabled={!!exporting} onClick={() => handleExport('xlsx')}>
-              <Icon name="order" size={14} /> {exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-            </button>
-            <button type="button" className="btn ghost sm" disabled={!!exporting} onClick={() => handleExport('pdf')}>
-              <Icon name="printer" size={14} /> {exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
-            </button>
             <button className="btn sm" onClick={() => nav('/inv-in')}>+ Tạo Phiếu Nhập kho</button>
             <button className="btn ghost sm" onClick={() => nav('/inv-out')}>+ Tạo Phiếu Xuất kho</button>
             <button className="btn ghost sm" onClick={() => nav('/move-ord')}>Điều chuyển kho</button>
