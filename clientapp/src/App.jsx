@@ -6,7 +6,6 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { api } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { Flash, Modal } from './components/UiKit'
@@ -41,78 +40,13 @@ function groupIcon(group = '', id = '') {
 }
 
 /**
- * Hộp thoại đăng nhập (ưu tiên MiniSSO tập trung, kèm tùy chọn tài khoản demo nội bộ — không chứa NĐ 13).
- * @param {{ session: any, onStartSsoLogin: ()=>void, onClose: ()=>void, onLoggedIn: (u:any)=>void }} props
- * @returns {JSX.Element}
+ * Chỉ các màn hình dạng bảng / báo cáo / chứng từ mới được hiển thị nút Xuất Excel / PDF.
+ * @param {string} pathname
+ * @returns {boolean}
  */
-function LoginModal({ session, onStartSsoLogin, onClose, onLoggedIn }) {
-  const [userCode, setUserCode] = useState('kien.nguyen@hyundai.vn')
-  const [password, setPassword] = useState('Skycic@123')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
-
-  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'
-
-  const submit = async (e) => {
-    e.preventDefault(); setErr('')
-    setBusy(true)
-    try {
-      const res = await api.login({ userCodeLogin: userCode.trim(), passwordLogin: password, rememberMe: true })
-      const rawData = res.data || res
-      const u = { ...rawData, roles: res.roles || rawData.roles || ['Thủ kho'] }
-      localStorage.setItem('miniwms_user', JSON.stringify(u))
-      onLoggedIn(u)
-      onClose()
-    } catch (ex) { setErr(ex.message) }
-    finally { setBusy(false) }
-  }
-
-  return (
-    <Modal
-      title="Đăng nhập SkyCIC WMS Pro"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
-          <button type="submit" form="wms-login-form" className="btn ghost" disabled={busy}>
-            {busy ? 'Đang xác thực...' : 'Đăng nhập tài khoản nội bộ'}
-          </button>
-        </>
-      }
-    >
-      <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--brand-soft)', border: '1px solid var(--brand-border)', marginBottom: 14 }}>
-        <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--brand)', marginBottom: 6 }}>
-          Đăng nhập Tập trung Hệ sinh thái VinaCore (MiniSSO OIDC)
-        </div>
-        <div className="muted" style={{ marginBottom: 10 }}>
-          Khuyến nghị sử dụng tài khoản MiniSSO để đồng bộ phiên và quyền hạn trên toàn bộ 39 ứng dụng.
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button type="button" className="btn sm" onClick={onStartSsoLogin}>
-            Đăng nhập tập trung qua MiniSSO
-          </button>
-          <a href={ssoRegisterUrl} className="btn ghost sm" style={{ textDecoration: 'none' }}>
-            Đăng ký tài khoản mới
-          </a>
-        </div>
-      </div>
-
-      <form id="wms-login-form" onSubmit={submit}>
-        {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
-        <div style={{ marginBottom: 10 }}>
-          <label>Tài khoản nội bộ (Email / Mã nhân viên)</label>
-          <input value={userCode} onChange={e => setUserCode(e.target.value)} required autoFocus />
-        </div>
-        <div style={{ marginBottom: 10 }}>
-          <label>Mật khẩu</label>
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)} required />
-        </div>
-        <div className="muted" style={{ fontSize: 12 }}>
-          Tài khoản demo nội bộ: <span className="mono">kien.nguyen@hyundai.vn</span> (Admin) / <span className="mono">lan.tran@hyundai.vn</span> (Thủ kho) · Mật khẩu: <span className="mono">Skycic@123</span>
-        </div>
-      </form>
-    </Modal>
-  )
+function isExportScreen(pathname) {
+  if (pathname.startsWith('/catalog/')) return true
+  return ['/inv-in', '/inv-out', '/move-ord', '/inv-audit', '/stock', '/reports', '/all-screens'].includes(pathname)
 }
 
 function SessionModal({ session, onClose, onLogout }) {
@@ -145,9 +79,12 @@ function SessionModal({ session, onClose, onLogout }) {
 
 function Shell() {
   const [navQuery, setNavQuery] = useState('')
-  const [collapsed, setCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [closedGroups, setClosedGroups] = useState({})
+  const [openGroups, setOpenGroups] = useState({ overview: true })
+  const [ssoError, setSsoError] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get('sso_error') || '' } catch { return '' }
+  })
   const [cmdOpen, setCmdOpen] = useState(false)
   const [session, setSession] = useState({
     authenticated: false,
@@ -161,10 +98,6 @@ function Shell() {
     ssoRegisterUrl: 'https://minisso.onrender.com/register',
     ssoPortalUrl: 'https://minisso.onrender.com/portal',
   })
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('miniwms_user') || 'null') } catch { return null }
-  })
-  const [showLogin, setShowLogin] = useState(false)
   const [showSessionModal, setShowSessionModal] = useState(false)
   const [flashMsg, setFlashMsg] = useState(null)
   const [exportBusy, setExportBusy] = useState('')
@@ -187,12 +120,19 @@ function Shell() {
     const params = new URLSearchParams(window.location.search)
     const ssoErr = params.get('sso_error')
     if (ssoErr) {
-      flash(false, `Đăng nhập tập trung MiniSSO chưa hoàn tất (${ssoErr}). Vui lòng bấm Đăng nhập MiniSSO để thử lại.`)
+      setSsoError(ssoErr)
       params.delete('sso_error')
       const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`
       window.history.replaceState({}, '', clean)
     }
-  }, [flash])
+  }, [])
+
+  useEffect(() => {
+    if (session.checked && !session.authenticated && !ssoError) {
+      const base = session?.ssoLoginUrl || '/api/auth/sso/login'
+      window.location.assign(`${base}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+    }
+  }, [session.checked, session.authenticated, session.ssoLoginUrl, ssoError])
 
   useEffect(() => {
     fetch('/api/auth/session', { credentials: 'same-origin' })
@@ -352,10 +292,14 @@ function Shell() {
     const full = `${loc.pathname}${loc.search || ''}`
     for (const g of navGroups) {
       const hit = g.items.find(it => it.to === full) || g.items.find(it => it.to.split('?')[0] === loc.pathname)
-      if (hit) return { group: g.label, label: hit.label }
+      if (hit) return { group: g.label, label: hit.label, key: g.key }
     }
-    return { group: 'SkyCIC WMS Pro', label: 'Tổng quan Điều hành' }
+    return { group: 'SkyCIC WMS Pro', label: 'Tổng quan Điều hành', key: 'overview' }
   }, [loc.pathname, loc.search, navGroups])
+
+  useEffect(() => {
+    setOpenGroups(prev => (prev[breadcrumb.key] ? prev : { ...prev, [breadcrumb.key]: true }))
+  }, [breadcrumb.key, loc.pathname, loc.search])
 
   const totalSidebarItems = useMemo(
     () => navGroups.reduce((s, g) => s + g.items.length, 0),
@@ -364,7 +308,6 @@ function Shell() {
 
   const handleLogout = async () => {
     localStorage.removeItem('miniwms_user')
-    setUser(null)
     fetch('/api/v1/account/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {})
     let ssoLogoutUrl = null
     if (session?.authenticated) {
@@ -374,12 +317,11 @@ function Shell() {
         ssoLogoutUrl = data?.ssoLogoutUrl || null
       } catch {}
     }
-    setSession(prev => ({ ...prev, authenticated: false, checked: true, name: null, email: null, tenant: null, roles: [] }))
     if (ssoLogoutUrl) {
       window.location.assign(ssoLogoutUrl)
-    } else {
-      flash(true, 'Đã đăng xuất khỏi phiên làm việc.')
+      return
     }
+    setSession(prev => ({ ...prev, authenticated: false, checked: true, name: null, email: null, tenant: null, roles: [] }))
   }
 
   const handleScreenExport = async (kind) => {
@@ -401,21 +343,47 @@ function Shell() {
   }
 
   const toggleGroup = (key) => {
-    setClosedGroups(prev => ({ ...prev, [key]: !prev[key] }))
+    setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }))
   }
 
   const activeUserLabel = session?.authenticated
     ? `${session.tenant ? `[${session.tenant}] ` : ''}${session.name || session.email || 'Tài khoản'}`
-    : (user ? (user.userName || user.userCode) : null)
+    : null
 
   const activeRoleLabel = session?.authenticated
     ? ((session.roles || []).join(', ') || 'Thủ kho')
-    : (user ? (user.roles?.join(', ') || 'Thủ kho') : 'Guest (Đăng nhập để dùng đầy đủ)')
+    : 'Guest'
 
   const ssoPortalUrl = session?.ssoPortalUrl || 'https://minisso.onrender.com/portal'
+  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'
+
+  if (!session.checked || (!session.authenticated && !ssoError)) {
+    return (
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#e2e8f0', padding: 24, textAlign: 'center' }}>
+        <div style={{ fontSize: 15, fontWeight: 600 }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
+      </div>
+    )
+  }
+
+  if (!session.authenticated) {
+    return (
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 24 }}>
+        <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', marginBottom: 0 }}>
+          <h2 className="card-title" style={{ marginBottom: 8 }}>SkyCIC WMS Pro</h2>
+          <div className="muted" style={{ marginBottom: 14 }}>
+            Đăng nhập tập trung MiniSSO chưa hoàn tất ({ssoError}). Vui lòng thử lại.
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
+            <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
+            <a href={ssoRegisterUrl} className="btn ghost" style={{ textDecoration: 'none' }}>Đăng ký tài khoản mới</a>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className="wms-shell">
+    <div className={`wms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="wms-topbar">
         <button
           type="button"
@@ -425,6 +393,16 @@ function Shell() {
           aria-expanded={mobileNavOpen}
         >
           ☰
+        </button>
+        <button
+          type="button"
+          className="wms-top-btn wms-sidebar-toggle"
+          onClick={() => setSidebarCollapsed(v => !v)}
+          title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+          aria-label={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+          aria-pressed={sidebarCollapsed}
+        >
+          {sidebarCollapsed ? '☰' : '⇄'}
         </button>
         <Link to="/" className="wms-brand" onClick={() => setMobileNavOpen(false)}>
           <div className="wms-brand-mark">SW</div>
@@ -446,39 +424,17 @@ function Shell() {
             <span>Tìm nhanh</span>
             <span className="wms-kbd">Ctrl+K</span>
           </button>
-          <a
-            href={ssoPortalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
             className="wms-top-btn"
+            onClick={() => setShowSessionModal(true)}
+            title={activeUserLabel}
           >
-            <Icon name="users" size={14} />
-            <span>Cổng VinaCore</span>
-          </a>
-          {activeUserLabel ? (
-            <>
-              <button
-                type="button"
-                className="wms-top-btn"
-                onClick={() => (session?.authenticated ? setShowSessionModal(true) : setShowLogin(true))}
-                title={activeUserLabel}
-              >
-                <span>{activeUserLabel}</span>
-              </button>
-              <button type="button" className="wms-top-btn" onClick={handleLogout}>
-                <span>Đăng xuất</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="wms-top-btn" onClick={startSsoLogin}>
-                <span>Đăng nhập MiniSSO</span>
-              </button>
-              <button type="button" className="wms-top-btn" onClick={() => setShowLogin(true)}>
-                <span>Demo</span>
-              </button>
-            </>
-          )}
+            <span>{activeUserLabel}</span>
+          </button>
+          <button type="button" className="wms-top-btn" onClick={handleLogout}>
+            <span>Đăng xuất</span>
+          </button>
         </div>
       </header>
 
@@ -490,19 +446,10 @@ function Shell() {
             aria-hidden="true"
           />
         )}
-        <aside className={`wms-sidebar ${collapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`}>
+        <aside className={`wms-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`}>
           <div className="wms-sidebar-head">
             <span className="wms-sidebar-title">Điều hướng Kho &amp; Master</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button
-                type="button"
-                className="wms-collapse-btn"
-                onClick={() => setCollapsed(v => !v)}
-                title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-                aria-label={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-              >
-                {collapsed ? '»' : '«'}
-              </button>
               <button
                 type="button"
                 className="vc-sidebar-close"
@@ -535,7 +482,7 @@ function Shell() {
                   )
                 : group.items
               if (visibleItems.length === 0) return null
-              const isOpen = kw ? true : !closedGroups[group.key]
+              const isOpen = kw ? true : !!openGroups[group.key]
               let groupLastSection = ''
               return (
                 <div key={group.key}>
@@ -548,8 +495,8 @@ function Shell() {
                     <span>{group.label} ({visibleItems.length})</span>
                     <span>{isOpen ? '▾' : '▸'}</span>
                   </button>
-                  {(isOpen || collapsed) && visibleItems.map(it => {
-                    const showSection = it.section && it.section !== groupLastSection && !collapsed
+                  {isOpen && visibleItems.map(it => {
+                    const showSection = it.section && it.section !== groupLastSection
                     if (it.section) groupLastSection = it.section
                     return (
                       <React.Fragment key={`${group.key}::${it.to}`}>
@@ -595,24 +542,28 @@ function Shell() {
               <strong>{breadcrumb.label}</strong>
             </div>
             <div className="row">
-              <button
-                type="button"
-                className="btn ghost sm"
-                disabled={!!exportBusy || !exportConfig?.onExportExcel}
-                title={`Xuất Excel (.xlsx) · ${exportConfig?.title || breadcrumb.label}`}
-                onClick={() => handleScreenExport('xlsx')}
-              >
-                <Icon name="order" size={14} /> {exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-              </button>
-              <button
-                type="button"
-                className="btn ghost sm"
-                disabled={!!exportBusy || !exportConfig?.onExportPdf}
-                title={`In / Tải PDF · ${exportConfig?.title || breadcrumb.label}`}
-                onClick={() => handleScreenExport('pdf')}
-              >
-                <Icon name="printer" size={14} /> {exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
-              </button>
+              {isExportScreen(loc.pathname) && exportConfig?.onExportExcel && (
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  disabled={!!exportBusy}
+                  title={`Xuất Excel (.xlsx) · ${exportConfig?.title || breadcrumb.label}`}
+                  onClick={() => handleScreenExport('xlsx')}
+                >
+                  <Icon name="order" size={14} /> {exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+                </button>
+              )}
+              {isExportScreen(loc.pathname) && exportConfig?.onExportPdf && (
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  disabled={!!exportBusy}
+                  title={`In / Tải PDF · ${exportConfig?.title || breadcrumb.label}`}
+                  onClick={() => handleScreenExport('pdf')}
+                >
+                  <Icon name="printer" size={14} /> {exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
+                </button>
+              )}
               <NavLink to="/inv-in" className="btn ghost sm">+ Nhập kho</NavLink>
               <NavLink to="/inv-out" className="btn ghost sm">+ Xuất kho</NavLink>
               <NavLink to="/reports" className="btn sm">{REPORTS_CATALOG.length} Báo cáo</NavLink>
@@ -627,10 +578,9 @@ function Shell() {
       </div>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} items={allNavItems} onNavigate={p => nav(p)} />
-      {showLogin && <LoginModal session={session} onStartSsoLogin={startSsoLogin} onClose={() => setShowLogin(false)} onLoggedIn={setUser} />}
       {showSessionModal && <SessionModal session={session} onClose={() => setShowSessionModal(false)} onLogout={handleLogout} />}
       <VinaCopilotDrawer
-        key={session?.email || user?.userCode || 'guest'}
+        key={session?.email || 'guest'}
         botName="WmsCopilot"
         providerLabel="Gemini 3.5 Flash"
         roleLabel={activeRoleLabel}
