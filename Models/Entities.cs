@@ -78,6 +78,7 @@ public class Product : IOrgOwned
     public string? Remark { get; set; }                          // Remark: Mô tả / ghi chú hàng hóa
     public string? Gtin { get; set; }                            // GTIN: Mã GTIN
     public string? SsccType { get; set; }                        // SSCCType: Loại mã SSCC
+    public string? ImageUrl { get; set; }                        // ImageUrl: Ảnh đại diện vật tư (/api/v1/media/{id} lưu bền vững trong DB)
     public string? ProductImagePathList { get; set; }            // ProductImagePathList: Danh sách ảnh hàng hóa (JSON/csv)
     public string? ProductFilePathList { get; set; }             // ProductFilePathList: Danh sách file đính kèm (JSON/csv)
     public string? ListOfPrdDynamicFieldValue { get; set; }      // ListOfPrdDynamicFieldValue: Giá trị thông tin bổ sung (JSON)
@@ -96,6 +97,17 @@ public class Product : IOrgOwned
     public string? UpdatedBy { get; set; }                       // LUBy: Người cập nhật cuối
     public DateTime? LogLuAt { get; set; }                       // LogLUDTimeUTC: Thời gian log cuối
     public string? LogLuBy { get; set; }                         // LogLUBy: Người log cuối
+}
+
+/// <summary>Ảnh lưu bền vững trong DB (Base64). Không theo OrgId vì GET /api/v1/media/{id} là anonymous (id = GUID khó đoán).</summary>
+public class MediaAsset
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string OwnerType { get; set; } = "";
+    public string OwnerId { get; set; } = "";
+    public string ContentType { get; set; } = "image/png";
+    public string Base64Data { get; set; } = "";
+    public string UpdatedAtUtc { get; set; } = DateTime.UtcNow.ToString("o");
 }
 
 /// <summary>

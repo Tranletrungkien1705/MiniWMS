@@ -14,7 +14,7 @@ import {
   getPropCI
 } from '../components/UiKit'
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
-import { useVinaPageExport } from '../vinacore-ui/index.js'
+import { useVinaPageExport, VinaAvatar, VinaImageUploader } from '../vinacore-ui/index.js'
 
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
@@ -124,11 +124,12 @@ export default function GenericModulePage() {
       return Object.keys(rows[0]).filter(k => {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
-        return !['orgId', 'logLuAt', 'logLuBy', 'codeGuid', 'networkId'].includes(k)
+        return !['orgId', 'logLuAt', 'logLuBy', 'codeGuid', 'networkId', 'imageUrl'].includes(k)
       })
     }
-    return mod.fields.map(f => f.name)
+    return mod.fields.map(f => f.name).filter(n => n !== 'imageUrl')
   }, [rows, mod])
+  const hasImageCol = mod.fields.some(f => f.type === 'image')
 
   const getRowKey = (row) => {
     if (!row) return ''
@@ -318,13 +319,14 @@ export default function GenericModulePage() {
         <table>
           <thead>
             <tr>
+              {hasImageCol && <th>Ảnh</th>}
               {cols.map(c => <th key={c}>{formatFieldLabel(c)}</th>)}
               <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <SkeletonRows cols={cols.length + 1} rows={5} />}
-            {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
+            {loading && <SkeletonRows cols={cols.length + 1 + (hasImageCol ? 1 : 0)} rows={5} />}
+            {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1 + (hasImageCol ? 1 : 0)} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => {
               const st = getDocStatus(row, mod)
               const rowCanAction = !st || st === 'PENDING' || st === 'DRAFT'
@@ -336,6 +338,9 @@ export default function GenericModulePage() {
                   onClick={() => openDetailDrawer(row)}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetailDrawer(row) } }}
                 >
+                  {hasImageCol && (
+                    <td><VinaAvatar src={row.imageUrl} name={row.productCode || row.productName} shape="rounded" size={38} /></td>
+                  )}
                   {cols.map(c => {
                     const val = row[c]
                     if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
@@ -1025,6 +1030,20 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
           {mod.fields.map(f => {
             const ptype = detectPickerType(f.name)
             const isKeyEdit = mode === 'edit' && f.name.toLowerCase() === mod.keyParam.toLowerCase()
+            if (f.type === 'image') {
+              return (
+                <div key={f.name} style={{ gridColumn: '1 / -1' }}>
+                  <VinaImageUploader
+                    label={f.label}
+                    value={form[f.name]}
+                    uploadEndpoint="/api/v1/media/upload"
+                    ownerType="wms_item"
+                    ownerId={editKey || ''}
+                    onChange={url => setForm(prev => ({ ...prev, [f.name]: url }))}
+                  />
+                </div>
+              )
+            }
             if (f.type === 'checkbox') {
               return (
                 <div key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 18 }}>

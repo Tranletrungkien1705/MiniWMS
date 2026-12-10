@@ -11,6 +11,7 @@ public partial class AppDbContext : DbContext
     public DbSet<Org> Orgs => Set<Org>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<StockDoc> Docs => Set<StockDoc>();
     public DbSet<StockDocLine> DocLines => Set<StockDocLine>();
     public DbSet<InvReturnSup> InvReturnSups => Set<InvReturnSup>();

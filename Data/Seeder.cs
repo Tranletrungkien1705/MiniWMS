@@ -1852,6 +1852,39 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+
+        await SeedProductImagesAsync(db);
+    }
+
+    /// <summary>Gán ảnh SVG vật tư kho (lưu trong MediaAssets) cho mã hàng chưa có ImageUrl. Idempotent.</summary>
+    private static async Task SeedProductImagesAsync(AppDbContext db)
+    {
+        var todo = await db.Products.IgnoreQueryFilters().Where(p => p.ImageUrl == null || p.ImageUrl == "").ToListAsync();
+        if (todo.Count == 0) return;
+        var now = DateTime.UtcNow.ToString("o");
+        foreach (var p in todo)
+        {
+            var id = Guid.NewGuid().ToString("N");
+            db.MediaAssets.Add(new MediaAsset
+            {
+                Id = id, OwnerType = "wms_item", OwnerId = p.Id.ToString(), ContentType = "image/svg+xml",
+                Base64Data = Convert.ToBase64String(Encoding.UTF8.GetBytes(BuildItemSvg(p.Code, p.Category))), UpdatedAtUtc = now
+            });
+            p.ImageUrl = "/api/v1/media/" + id;
+        }
+        await db.SaveChangesAsync();
+    }
+
+    // Hộp hàng kho (carton) màu theo nhóm; nhãn = mã hàng. Mã/nhóm được XML-escape vì chèn vào SVG.
+    private static string BuildItemSvg(string code, string? category)
+    {
+        string[] palette = { "#0f766e", "#1d4ed8", "#b45309", "#7c3aed", "#be123c", "#047857", "#0369a1" };
+        var color = palette[(int)((uint)(category ?? code).GetHashCode() % palette.Length)];
+        var label = System.Security.SecurityElement.Escape(code.Length > 14 ? code[..14] : code);
+        return $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' rx='12' fill='#f1f5f9'/>" +
+               $"<path d='M48 16 82 32v34L48 82 14 66V32z' fill='{color}'/><path d='M48 16 82 32 48 48 14 32z' fill='#ffffff' fill-opacity='.28'/>" +
+               $"<path d='M48 48v34' stroke='#ffffff' stroke-opacity='.5' stroke-width='3'/><rect x='34' y='52' width='20' height='8' rx='2' fill='#ffffff' fill-opacity='.85'/>" +
+               $"<text x='48' y='92' font-family='Arial' font-size='8' font-weight='700' text-anchor='middle' fill='#334155'>{label}</text></svg>";
     }
 
     /// <summary>
@@ -1864,6 +1897,14 @@ public static class Seeder
 
         var createTables = new[]
         {
+            @"CREATE TABLE IF NOT EXISTS ""MediaAssets"" (
+                ""Id"" TEXT NOT NULL CONSTRAINT ""PK_MediaAssets"" PRIMARY KEY,
+                ""OwnerType"" TEXT NOT NULL DEFAULT '',
+                ""OwnerId"" TEXT NOT NULL DEFAULT '',
+                ""ContentType"" TEXT NOT NULL DEFAULT 'image/png',
+                ""Base64Data"" TEXT NOT NULL DEFAULT '',
+                ""UpdatedAtUtc"" TEXT NOT NULL DEFAULT ''
+            )",
             @"CREATE TABLE IF NOT EXISTS ""InvReturnSups"" (
                 ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_InvReturnSups"" PRIMARY KEY AUTOINCREMENT,
                 ""OrgId"" TEXT NOT NULL,
@@ -3106,6 +3147,7 @@ public static class Seeder
             ("ProductOrigin", "TEXT NULL"), ("ProductMnfUrl", "TEXT NULL"),
             ("ProductIntro", "TEXT NULL"), ("ProductUserGuide", "TEXT NULL"), ("ProductDrawing", "TEXT NULL"), ("Remark", "TEXT NULL"),
             ("Gtin", "TEXT NULL"), ("SsccType", "TEXT NULL"),
+            ("ImageUrl", "TEXT NULL"),
             ("ProductImagePathList", "TEXT NULL"), ("ProductFilePathList", "TEXT NULL"),
             ("ListOfPrdDynamicFieldValue", "TEXT NULL"), ("ListAttribute", "TEXT NULL"),
             ("CustomField1", "TEXT NULL"), ("CustomField2", "TEXT NULL"), ("CustomField3", "TEXT NULL"),
@@ -3236,6 +3278,8 @@ public static class Seeder
         Add("Products", "ProductOrigin", "text"); Add("Products", "ProductMnfUrl", "text");
         Add("Products", "ProductIntro", "text"); Add("Products", "ProductUserGuide", "text"); Add("Products", "ProductDrawing", "text"); Add("Products", "Remark", "text");
         Add("Products", "Gtin", "text"); Add("Products", "SsccType", "text");
+        Add("Products", "ImageUrl", "text");
+        sql.Add($"CREATE TABLE IF NOT EXISTS {S}.\"MediaAssets\" (\"Id\" text PRIMARY KEY, \"OwnerType\" text NOT NULL DEFAULT '', \"OwnerId\" text NOT NULL DEFAULT '', \"ContentType\" text NOT NULL DEFAULT 'image/png', \"Base64Data\" text NOT NULL DEFAULT '', \"UpdatedAtUtc\" text NOT NULL DEFAULT '')");
         Add("Products", "ProductImagePathList", "text"); Add("Products", "ProductFilePathList", "text");
         Add("Products", "ListOfPrdDynamicFieldValue", "text"); Add("Products", "ListAttribute", "text");
         Add("Products", "CustomField1", "text"); Add("Products", "CustomField2", "text"); Add("Products", "CustomField3", "text");

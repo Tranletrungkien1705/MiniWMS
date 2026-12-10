@@ -755,6 +755,7 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
         entity.Remark = input.Remark?.Trim();
         entity.Gtin = input.Gtin?.Trim();
         entity.SsccType = input.SsccType?.Trim();
+        entity.ImageUrl = input.ImageUrl?.Trim();
         entity.ProductImagePathList = input.ProductImagePathList?.Trim();
         entity.ProductFilePathList = input.ProductFilePathList?.Trim();
         entity.ListOfPrdDynamicFieldValue = input.ListOfPrdDynamicFieldValue?.Trim();

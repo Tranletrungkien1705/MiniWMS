@@ -269,6 +269,7 @@ export const CATALOG_REGISTRY = [
       { name: 'qtyMinSt', label: 'Tồn tối thiểu', type: 'number', defaultVal: 10 },
       { name: 'qtyMaxSt', label: 'Tồn tối đa', type: 'number', defaultVal: 200 },
       { name: 'productBarCode', label: 'Mã vạch', type: 'text' },
+      { name: 'imageUrl', label: 'Ảnh vật tư', type: 'image' },
       { name: 'flagLot', label: 'Quản lý Lô', type: 'checkbox', defaultVal: false },
       { name: 'flagSerial', label: 'Quản lý Serial', type: 'checkbox', defaultVal: false },
       { name: 'flagActive', label: 'Đang kinh doanh', type: 'checkbox', defaultVal: true },

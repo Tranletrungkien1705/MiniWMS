@@ -259,7 +259,7 @@ public class Wave2ApiController(IWave2Service w2, IWmsService wms) : ControllerB
         productStd = p.ProductStd, productExpiry = p.ProductExpiry, productQuyCach = p.ProductQuyCach,
         productOrigin = p.ProductOrigin, productMnfUrl = p.ProductMnfUrl,
         productIntro = p.ProductIntro, productUserGuide = p.ProductUserGuide, productDrawing = p.ProductDrawing,
-        remark = p.Remark, gtin = p.Gtin, ssccType = p.SsccType,
+        remark = p.Remark, gtin = p.Gtin, ssccType = p.SsccType, imageUrl = p.ImageUrl,
         productImagePathList = p.ProductImagePathList, productFilePathList = p.ProductFilePathList,
         listOfPrdDynamicFieldValue = p.ListOfPrdDynamicFieldValue, listAttribute = p.ListAttribute,
         customField1 = p.CustomField1, customField2 = p.CustomField2, customField3 = p.CustomField3,
@@ -323,7 +323,7 @@ public class Wave2ApiController(IWave2Service w2, IWmsService wms) : ControllerB
         ProductStd = r.ProductStd, ProductExpiry = r.ProductExpiry, ProductQuyCach = r.ProductQuyCach,
         ProductOrigin = r.ProductOrigin, ProductMnfUrl = r.ProductMnfUrl,
         ProductIntro = r.ProductIntro, ProductUserGuide = r.ProductUserGuide, ProductDrawing = r.ProductDrawing,
-        Remark = r.Remark, Gtin = r.Gtin, SsccType = r.SsccType,
+        Remark = r.Remark, Gtin = r.Gtin, SsccType = r.SsccType, ImageUrl = r.ImageUrl,
         ProductImagePathList = r.ProductImagePathList, ProductFilePathList = r.ProductFilePathList,
         ListOfPrdDynamicFieldValue = r.ListOfPrdDynamicFieldValue, ListAttribute = r.ListAttribute,
         CustomField1 = r.CustomField1, CustomField2 = r.CustomField2, CustomField3 = r.CustomField3,
@@ -439,6 +439,7 @@ public class MstProductSaveReq
     public string? Remark { get; set; }
     public string? Gtin { get; set; }
     public string? SsccType { get; set; }
+    public string? ImageUrl { get; set; }
     public string? ProductImagePathList { get; set; }
     public string? ProductFilePathList { get; set; }
     public string? ListOfPrdDynamicFieldValue { get; set; }

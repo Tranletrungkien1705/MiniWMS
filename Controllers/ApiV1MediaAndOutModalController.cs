@@ -48,6 +48,7 @@ public class ApiV1MediaController(IMediaLibraryService media) : ControllerBase
 
     /// <summary>Tải tệp tin vật lý lên từ trình duyệt (multipart/form-data, tối đa 5MB).</summary>
     [HttpPost("upload")]
+    [Consumes("multipart/form-data")] // JSON upload ảnh vật tư nằm ở MediaController
     [RequestSizeLimit(5 * 1024 * 1024)]
     public async Task<IActionResult> Upload(IFormFile? file, [FromForm] string? folder, [FromForm] string? refEntity, [FromForm] string? refCode, [FromForm] string? remark)
     {
