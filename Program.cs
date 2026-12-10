@@ -54,6 +54,7 @@ builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
 builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
 builder.Services.AddScoped<IWmsClosingService, WmsClosingService>();
 builder.Services.AddScoped<WmsExportService>();
+builder.Services.AddHostedService<MediaGarbageCollectorService>();
 builder.Services.AddMiniWmsVinaPlatform(conn);
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
 {
