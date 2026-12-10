@@ -174,7 +174,7 @@ export default function DashboardPage() {
         stepNo: 6,
         phase: 'finance',
         title: 'Kiểm kê, Định giá vốn & Chứng từ',
-        subtitle: 'Kiểm kê kho định kỳ, duyệt chênh lệch Cycle-Count & tính giá vốn bình quân.',
+        subtitle: 'Kiểm kê kho định kỳ, duyệt chênh lệch kiểm kê & tính giá vốn bình quân.',
         role: 'Kế toán',
         count: cycles.length,
         countLabel: cyclePending > 0 ? `(${cyclePending} chờ duyệt)` : 'phiếu kiểm kê',
@@ -185,8 +185,8 @@ export default function DashboardPage() {
         id: 'wms-b7',
         stepNo: 7,
         phase: 'done',
-        title: '27 Báo cáo NXT & Phân tích ABC-XYZ',
-        subtitle: 'Trung tâm 27 báo cáo Nhập–Xuất–Tồn, tuổi tồn FEFO & phân tích ABC-XYZ.',
+        title: '27 Báo cáo Nhập–Xuất–Tồn & Phân nhóm tồn kho',
+        subtitle: 'Trung tâm 27 báo cáo Nhập–Xuất–Tồn, tuổi tồn theo hạn sử dụng & phân nhóm tồn kho.',
         role: 'Quản lý',
         count: REPORTS_CATALOG.length,
         countLabel: 'báo cáo BI',
@@ -199,7 +199,7 @@ export default function DashboardPage() {
   return (
     <div>
       <VinaWorkflowMap
-        title="Bản đồ Luồng Kho vận SkyCIC WMS — 7 Bước Chuẩn"
+        title="Bản đồ Luồng Kho vận — 7 Bước Chuẩn"
         subtitle="Lọc theo vai trò (Mua hàng, Thủ kho, Kho vận, Kế toán, Quản lý) hoặc bấm trực tiếp vào bất kỳ bước nào để xử lý ngay."
         steps={workflowSteps}
         activeStepId="wms-b3"
@@ -209,7 +209,7 @@ export default function DashboardPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h1 className="card-title">Trung tâm Điều hành Kho vận — SkyCIC WMS Pro</h1>
+            <h1 className="card-title">Trung tâm Điều hành Kho vận</h1>
             <div className="muted" style={{ marginTop: 4 }}>
               Điều phối Nhập – Xuất – Chuyển kho – Kiểm kê đa điểm toàn quốc với đối soát tồn kho tức thời.
             </div>

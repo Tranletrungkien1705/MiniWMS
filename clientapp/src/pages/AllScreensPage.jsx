@@ -77,7 +77,7 @@ export default function AllScreensPage() {
         'Số bản ghi': counts[m.id] ?? 0
       }))
       await fn({
-        title: `Danh mục ${masters.length} Bảng Master — SkyCIC WMS Pro`,
+        title: `Danh mục ${masters.length} Bảng dữ liệu chuẩn — Kho vận`,
         subtitle: `Tổng số bảng Master: ${rows.length}`,
         fileName: `danh-muc-master-wms.${kind}`,
         rows
@@ -112,7 +112,7 @@ export default function AllScreensPage() {
       'Nguồn đối chiếu': s.provenance,
     }))
     await fn({
-      title: `Danh mục ${SCREENS_CATALOG_185.length} Màn hình Chuyển đổi 1:1 — SkyCIC WMS Pro`,
+      title: `Danh mục ${SCREENS_CATALOG_185.length} Màn hình Kho vận`,
       subtitle: `Tổng số: ${rows.length} màn hình across ${folders.length} thư mục`,
       fileName: `danh-muc-185-man-hinh.${kind}`,
       rows
