@@ -10,7 +10,7 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { Flash, Modal } from './components/UiKit'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
-import { VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/index.js'
+import { VinaAppRail, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/index.js'
 import DashboardPage from './pages/DashboardPage'
 import InvInPage from './pages/InvInPage'
 import InvOutPage from './pages/InvOutPage'
@@ -383,7 +383,9 @@ function Shell() {
   }
 
   return (
-    <div className={`wms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
+      <VinaAppRail activeKey="WMS" />
+    <div className={`wms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} style={{ flex: 1, minWidth: 0 }}>
       <header className="wms-topbar">
         <button
           type="button"
@@ -414,7 +416,7 @@ function Shell() {
 
         <div className="wms-top-context">
           <span className="wms-top-crumb-group">{breadcrumb.group}</span>
-          <span style={{ color: 'rgba(255,255,255,0.45)' }}>/</span>
+          <span style={{ color: '#94a3b8' }}>/</span>
           <span className="wms-top-crumb-label">{breadcrumb.label}</span>
         </div>
 
@@ -593,6 +595,7 @@ function Shell() {
           'Tạo phiếu nhập kho nháp 10 cái lọc dầu'
         ]}
       />
+    </div>
     </div>
   )
 }

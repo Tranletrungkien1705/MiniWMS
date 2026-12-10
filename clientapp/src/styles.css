@@ -55,19 +55,19 @@ body {
 .wms-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; background: var(--bg); overflow-x: hidden; }
 
 .wms-topbar {
-  height: 56px; background: var(--brand); color: #fff;
+  height: 56px; background: #ffffff; color: #0e223d; border-bottom: 1px solid #e2e8f0;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 0 20px; position: sticky; top: 0; z-index: 40;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: none;
 }
-.wms-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; flex-shrink: 0; }
+.wms-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0e223d; flex-shrink: 0; }
 .wms-brand-mark {
-  width: 34px; height: 34px; border-radius: 9px; background: rgba(255,255,255,0.18);
-  border: 1px solid rgba(255,255,255,0.28); display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 9px; background: #00703c;
+  border: 1px solid #00703c; display: grid; place-items: center;
   font-weight: 800; font-size: 14px; color: #fff;
 }
 .wms-brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
-.wms-brand-sub { font-size: 10.5px; color: rgba(255,255,255,0.8); font-weight: 500; }
+.wms-brand-sub { font-size: 10.5px; color: #64748b; font-weight: 500; }
 
 .wms-top-context {
   flex: 1;
@@ -80,7 +80,7 @@ body {
 }
 .wms-top-crumb-group {
   font-size: 12px;
-  color: rgba(255,255,255,0.75);
+  color: #64748b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -88,29 +88,29 @@ body {
 .wms-top-crumb-label {
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
+  color: #0e223d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .wms-topbar .vc-hamburger-btn {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  color: #ffffff;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #00703c;
 }
 .wms-topbar .vc-hamburger-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: #f0fdf4;
 }
 
 .wms-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .wms-top-btn {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
-  border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12);
-  color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  border-radius: 8px; border: 1px solid #e2e8f0; background: #ffffff;
+  color: #0e223d; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
   text-decoration: none; transition: background .14s; white-space: nowrap;
 }
-.wms-top-btn:hover { background: rgba(255,255,255,0.22); }
-.wms-kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,0.22); color: #fff; }
+.wms-top-btn:hover { background: #f0fdf4; border-color: #00703c; color: #00703c; }
+.wms-kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #e2e8f0; color: #0e223d; }
 
 .wms-body { display: flex; flex: 1; min-height: calc(100vh - 56px); }
 
