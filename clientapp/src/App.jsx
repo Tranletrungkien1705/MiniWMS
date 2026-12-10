@@ -53,7 +53,7 @@ function SessionModal({ session, onClose, onLogout }) {
   const ssoAuthority = session?.ssoAuthority || 'https://minisso.onrender.com'
   return (
     <Modal
-      title="Tài khoản & Tổ chức (MiniSSO Tập trung)"
+      title="Tài khoản & Tổ chức"
       onClose={onClose}
       footer={
         <>
@@ -68,7 +68,7 @@ function SessionModal({ session, onClose, onLogout }) {
       }
     >
       <div className="dl">
-        <div className="dl-item"><span className="k">Tổ chức (Tenant)</span><span className="v"><b>{session?.tenant || 'VinaCore'}</b></span></div>
+        <div className="dl-item"><span className="k">Tổ chức</span><span className="v"><b>{session?.tenant || 'VinaCore'}</b></span></div>
         <div className="dl-item"><span className="k">Người dùng</span><span className="v">{session?.name || '—'}</span></div>
         <div className="dl-item"><span className="k">Email</span><span className="v">{session?.email || '—'}</span></div>
         <div className="dl-item"><span className="k">Vai trò</span><span className="v mono">{(session?.roles || []).join(', ') || 'User'}</span></div>
@@ -81,7 +81,7 @@ function Shell() {
   const [navQuery, setNavQuery] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState({ overview: true })
+  const [openGroups, setOpenGroups] = useState({})
   const [ssoError, setSsoError] = useState(() => {
     try { return new URLSearchParams(window.location.search).get('sso_error') || '' } catch { return '' }
   })
@@ -169,30 +169,30 @@ function Shell() {
     return [
       {
         key: 'overview',
-        label: 'Luồng Kho (4 Tầng)',
+        label: 'Quy trình kho',
         icon: 'dashboard',
         defaultTo: '/',
         items: [
-          { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
-          { to: '/inv-in', label: 'B1. Kế hoạch PO & Phiếu Nhập', icon: 'in', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
-          { to: '/execution?tab=putaway', label: 'B2. Kiểm tra chất lượng đầu vào & Cất hàng lên kệ', icon: 'warehouse', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
-          { to: '/catalog/inv-return-sup', label: 'Trả hàng Nhà cung cấp', icon: 'out', section: 'Tầng 1 · Đầu vào PO & Nhập kho (B1–B2)' },
+          { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Bước 1 · Nhập kho' },
+          { to: '/inv-in', label: 'Kế hoạch mua hàng & Phiếu nhập', icon: 'in', section: 'Bước 1 · Nhập kho' },
+          { to: '/execution?tab=putaway', label: 'Kiểm tra chất lượng & Cất hàng lên kệ', icon: 'warehouse', section: 'Bước 1 · Nhập kho' },
+          { to: '/catalog/inv-return-sup', label: 'Trả hàng Nhà cung cấp', icon: 'out', section: 'Bước 1 · Nhập kho' },
 
-          { to: '/stock', label: 'B3. Tồn kho Thực tế & Thẻ kho', icon: 'warehouse', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
-          { to: '/execution?tab=fefo', label: 'B3. Phân bổ Hết hạn trước xuất trước & Giữ chỗ', icon: 'layers', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
-          { to: '/move-ord', label: 'B3. Lệnh Chuyển kho Nội bộ', icon: 'truck', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
-          { to: '/execution?tab=wave', label: 'B4. Phiếu lấy hàng gộp & Soạn hàng', icon: 'order', section: 'Tầng 2 · Hết hạn trước xuất trước, Chuyển kho & Phiếu lấy hàng gộp (B3–B4)' },
+          { to: '/stock', label: 'Tồn kho thực tế & Thẻ kho', icon: 'warehouse', section: 'Bước 2 · Tồn kho, chuyển kho & lấy hàng' },
+          { to: '/execution?tab=fefo', label: 'Phân bổ hàng theo hạn dùng & Giữ chỗ', icon: 'layers', section: 'Bước 2 · Tồn kho, chuyển kho & lấy hàng' },
+          { to: '/move-ord', label: 'Lệnh chuyển kho nội bộ', icon: 'truck', section: 'Bước 2 · Tồn kho, chuyển kho & lấy hàng' },
+          { to: '/execution?tab=wave', label: 'Phiếu lấy hàng gộp & Soạn hàng', icon: 'order', section: 'Bước 2 · Tồn kho, chuyển kho & lấy hàng' },
 
-          { to: '/inv-out', label: 'B5. Đóng gói Carton & Xuất kho', icon: 'out', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
-          { to: '/inv-audit', label: 'B6. Kiểm kê Kho Định kỳ', icon: 'clipboard', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
-          { to: '/execution?tab=cycle', label: 'B6. Duyệt Chênh lệch Cycle-Count', icon: 'shield', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
-          { to: '/catalog/cost-price-hist', label: 'B6. Định giá vốn Bình quân', icon: 'finance', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
-          { to: '/inv-temp-print', label: 'Mẫu in Kho (InvF_TempPrint)', icon: 'printer', section: 'Tầng 3 · Xuất kho, Kiểm kê & Giá vốn (B5–B6)' },
+          { to: '/inv-out', label: 'Đóng gói & Xuất kho', icon: 'out', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/execution?tab=cycle', label: 'Duyệt chênh lệch kiểm kê', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/catalog/cost-price-hist', label: 'Giá vốn bình quân', icon: 'finance', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/inv-temp-print', label: 'Mẫu in phiếu kho', icon: 'printer', section: 'Bước 3 · Xuất kho & kiểm kê' },
 
-          { to: '/reports', label: `B7. ${REPORTS_CATALOG.length} Báo cáo NXT`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
-          { to: '/execution?tab=bi', label: 'B7. BI Tuổi tồn & ABC-XYZ', icon: 'finance', section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
-          { to: '/catalog/mst-products', label: 'Danh mục Master Hàng hóa', icon: 'layers', section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
-          { to: '/all-screens', label: 'Tất cả Màn hình 1:1', icon: 'layers', count: 185, section: 'Tầng 4 · Báo cáo BI & Master (B7)' },
+          { to: '/reports', label: `${REPORTS_CATALOG.length} Báo cáo nhập-xuất-tồn`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Bước 4 · Báo cáo & danh mục' },
+          { to: '/execution?tab=bi', label: 'Phân tích tuổi tồn & nhóm hàng', icon: 'finance', section: 'Bước 4 · Báo cáo & danh mục' },
+          { to: '/catalog/mst-products', label: 'Danh mục Hàng hóa', icon: 'layers', section: 'Bước 4 · Báo cáo & danh mục' },
+          { to: '/all-screens', label: 'Tất cả màn hình', icon: 'layers', count: 185, section: 'Bước 4 · Báo cáo & danh mục' },
         ]
       },
       {
@@ -203,7 +203,7 @@ function Shell() {
         items: [
           { to: '/inv-in', label: 'Phiếu Nhập kho', icon: 'in', section: 'Chứng từ chính' },
           { to: '/inv-out', label: 'Phiếu Xuất kho', icon: 'out', section: 'Chứng từ chính' },
-          { to: '/inv-temp-print', label: 'Mẫu in Kho (InvF_TempPrint)', icon: 'printer', section: 'Mẫu in & Máy chủ' },
+          { to: '/inv-temp-print', label: 'Mẫu in phiếu kho', icon: 'printer', section: 'Mẫu in & Máy chủ' },
           ...inoutCatalog.map(it => ({ ...it, section: 'Trả hàng & Thành phẩm' })),
         ]
       },
@@ -213,20 +213,20 @@ function Shell() {
         icon: 'truck',
         defaultTo: '/execution',
         items: [
-          { to: '/execution', label: 'Hết hạn trước xuất trước, Cất hàng lên kệ, Kiểm kê & Phiếu lấy hàng gộp', icon: 'truck', section: 'Thực thi Kho Enterprise' },
+          { to: '/execution', label: 'Xuất theo hạn dùng, Cất hàng lên kệ, Kiểm kê & Lấy hàng gộp', icon: 'truck', section: 'Thực thi kho' },
           { to: '/move-ord', label: 'Chuyển kho nội bộ', icon: 'truck', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Luân chuyển & Kiểm kê' },
-          { to: '/inv-temp-print', label: 'Mẫu in & Máy chủ Server', icon: 'printer', section: 'In ấn & Đồng bộ' },
+          { to: '/inv-temp-print', label: 'Mẫu in & Máy chủ in', icon: 'printer', section: 'In ấn & Đồng bộ' },
           ...transferCatalog.map(it => ({ ...it, section: 'Nghiệp vụ liên quan' })),
         ]
       },
       {
         key: 'catalog',
-        label: 'Danh mục Master',
+        label: 'Danh mục dùng chung',
         icon: 'layers',
         defaultTo: '/catalog/mst-products',
         items: [
-          { to: '/all-screens', label: 'Tất cả Màn hình 1:1', icon: 'layers', count: 185, section: 'Tổng hợp 1:1 & Media' },
+          { to: '/all-screens', label: 'Tất cả màn hình', icon: 'layers', count: 185, section: 'Tổng hợp 1:1 & Media' },
           { to: '/media', label: 'Thư viện Media & Chứng từ', icon: 'folder', section: 'Tổng hợp 1:1 & Media' },
           ...masterCatalog,
         ]
@@ -296,10 +296,6 @@ function Shell() {
     }
     return { group: 'SkyCIC WMS Pro', label: 'Tổng quan Điều hành', key: 'overview' }
   }, [loc.pathname, loc.search, navGroups])
-
-  useEffect(() => {
-    setOpenGroups(prev => (prev[breadcrumb.key] ? prev : { ...prev, [breadcrumb.key]: true }))
-  }, [breadcrumb.key, loc.pathname, loc.search])
 
   const totalSidebarItems = useMemo(
     () => navGroups.reduce((s, g) => s + g.items.length, 0),
@@ -410,7 +406,7 @@ function Shell() {
           <div className="wms-brand-mark">SW</div>
           <div>
             <div className="wms-brand-name">SkyCIC WMS Pro</div>
-            <div className="wms-brand-sub">Quản trị Kho Vận Doanh nghiệp</div>
+            <div className="wms-brand-sub">Quản lý kho vận</div>
           </div>
         </Link>
 
@@ -450,7 +446,7 @@ function Shell() {
         )}
         <aside className={`wms-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`}>
           <div className="wms-sidebar-head">
-            <span className="wms-sidebar-title">Điều hướng Kho &amp; Master</span>
+            <span className="wms-sidebar-title">Menu chức năng</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <button
                 type="button"
@@ -466,7 +462,7 @@ function Shell() {
 
           <div className="wms-sidebar-search">
             <input
-              placeholder="Lọc màn hình & Master..."
+              placeholder="Tìm màn hình..."
               value={navQuery}
               onChange={e => setNavQuery(e.target.value)}
             />

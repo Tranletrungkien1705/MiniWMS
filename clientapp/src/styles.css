@@ -127,14 +127,15 @@ body {
   width: 100%;
   border: none;
   background: transparent;
-  padding: 10px 8px 5px;
+  min-height: 40px;
+  padding: 8px 10px;
   margin-top: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -390,3 +391,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .content-body, .content { padding: 0 !important; max-width: none !important; }
   .card { border: none !important; box-shadow: none !important; }
 }
+
+tr.clickable { cursor: pointer; }
+.wms-sidebar-group-btn > span:last-child { font-size: 18px; min-width: 28px; text-align: center; }

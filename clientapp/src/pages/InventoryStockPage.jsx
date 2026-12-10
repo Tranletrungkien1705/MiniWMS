@@ -189,7 +189,7 @@ export default function InventoryStockPage() {
                 {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
                 {!loading && filteredBalances.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Không có dữ liệu tồn kho.</td></tr>}
                 {!loading && pagedBalances.map((b, i) => (
-                  <tr key={i} className="clickable" onClick={() => setSelectedBalance(b)} style={b.low ? { background: '#fff5f5' } : undefined}>
+                  <tr key={i} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setSelectedBalance(b)} onDoubleClick={() => setSelectedBalance(b)} style={b.low ? { background: '#fff5f5' } : undefined}>
                     <td>{b.warehouse}</td>
                     <td className="mono"><b>{b.productCode}</b></td>
                     <td>
@@ -281,7 +281,7 @@ export default function InventoryStockPage() {
                   const qtyOut = Number(r.ouT_TotalQty ?? r.out_TotalQty ?? r.qtyOut ?? 0) + Number(r.returnsuP_TotalQty ?? 0) + Number(r.auditouT_TotalQty ?? 0)
                   const bal = r.totalQtyInv ?? r.qtyTrans ?? 0
                   return (
-                    <tr key={i} className="clickable" onClick={() => setSelectedCardRow(r)}>
+                    <tr key={i} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setSelectedCardRow(r)} onDoubleClick={() => setSelectedCardRow(r)}>
                       <td className="mono"><b>{r.docNo}</b></td>
                       <td>{fmtDateTime(r.apprDTimeUTC || r.dateDoc)}</td>
                       <td><span className="pill">{r.inventoryActionDesc || r.inventoryAction}</span></td>

@@ -297,7 +297,7 @@ export default function DashboardPage() {
                 <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Tất cả mặt hàng đều đạt định mức an toàn.</td></tr>
               )}
               {lowStockRows.slice(0, 10).map((b, i) => (
-                <tr key={i} className="clickable" onClick={() => setSelectedLowStock(b)} style={{ background: '#fff5f5' }}>
+                <tr key={i} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setSelectedLowStock(b)} onDoubleClick={() => setSelectedLowStock(b)} style={{ background: '#fff5f5' }}>
                   <td>{b.warehouse}</td>
                   <td className="mono"><b>{b.productCode}</b></td>
                   <td>{b.productName} <span className="badge danger">Dưới định mức</span></td>

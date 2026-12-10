@@ -59,6 +59,7 @@ export default function WmsExecutionPage() {
   const [packInput, setPackInput] = useState({ cartonNo: '', ssccCode: '' })
   const [shipModal, setShipModal] = useState(null)
   const [shipInput, setShipInput] = useState({ carrierName: 'Viettel Post', vehiclePlate: '29C-88912', trackingNo: '' })
+  const [detailRow, setDetailRow] = useState(null)
   const [podModal, setPodModal] = useState(null)
   const [podSigner, setPodSigner] = useState('')
 
@@ -431,7 +432,7 @@ export default function WmsExecutionPage() {
                   {busy && <SkeletonRows cols={10} rows={4} />}
                   {!busy && pagedSlice(reservations).length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 18 }}>Chưa có phiếu giữ chỗ tồn kho nào.</td></tr>}
                   {!busy && pagedSlice(reservations).map(r => (
-                    <tr key={r.id}>
+                    <tr key={r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Giữ chỗ ${r.reservationNo}`, row: r })}>
                       <td className="mono"><b>{r.reservationNo}</b></td>
                       <td><span className="pill">{r.refType}</span> <span className="mono">{r.refNo}</span></td>
                       <td className="mono">{r.warehouseCode}</td>
@@ -491,7 +492,7 @@ export default function WmsExecutionPage() {
                   {busy && <SkeletonRows cols={11} rows={4} />}
                   {!busy && pagedSlice(putaways).length === 0 && <tr><td colSpan={11} className="center muted" style={{ padding: 18 }}>Chưa có tác vụ cất hàng lên kệ.</td></tr>}
                   {!busy && pagedSlice(putaways).map(t => (
-                    <tr key={t.id}>
+                    <tr key={t.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Tác vụ cất hàng ${t.taskNo}`, row: t })}>
                       <td className="mono"><b>{t.taskNo}</b></td>
                       <td className="mono">{t.docCode}</td>
                       <td className="mono">{t.warehouseCode}</td>
@@ -540,7 +541,7 @@ export default function WmsExecutionPage() {
                   {busy && <SkeletonRows cols={9} rows={4} />}
                   {!busy && pagedSlice(cycleCounts).length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 18 }}>Chưa có phiếu kiểm kê.</td></tr>}
                   {!busy && pagedSlice(cycleCounts).map(c => (
-                    <tr key={c.id}>
+                    <tr key={c.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Phiếu kiểm kê ${c.code}`, row: c })}>
                       <td className="mono"><b>{c.code}</b></td>
                       <td><b>{c.warehouseCode}</b> · {c.warehouseName}</td>
                       <td><StatusBadge value={c.cycleStatus} /></td>
@@ -601,7 +602,7 @@ export default function WmsExecutionPage() {
                   {busy && <SkeletonRows cols={10} rows={4} />}
                   {!busy && pagedSlice(waves).length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 18 }}>Chưa có phiếu lấy hàng gộp.</td></tr>}
                   {!busy && pagedSlice(waves).map(w => (
-                    <tr key={w.id} className="clickable" onClick={() => setActiveWave(w)}>
+                    <tr key={w.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setActiveWave(w)} onDoubleClick={() => setActiveWave(w)}>
                       <td className="mono"><b>{w.waveNo}</b></td>
                       <td className="mono">{w.warehouseCode}</td>
                       <td><StatusBadge value={w.status} /></td>
@@ -672,7 +673,7 @@ export default function WmsExecutionPage() {
                   {busy && <SkeletonRows cols={12} rows={5} />}
                   {!busy && pagedSlice(biItems).length === 0 && <tr><td colSpan={12} className="center muted" style={{ padding: 18 }}>Chưa có dữ liệu tồn kho.</td></tr>}
                   {!busy && pagedSlice(biItems).map((r, i) => (
-                    <tr key={`${r.warehouseId}_${r.productId}_${i}`}>
+                    <tr key={`${r.warehouseId}_${r.productId}_${i}`} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Tồn kho ${r.productCode}`, row: r })}>
                       <td className="mono">{r.warehouse}</td>
                       <td className="mono"><b>{r.productCode}</b></td>
                       <td>{r.productName}</td>
@@ -915,6 +916,16 @@ export default function WmsExecutionPage() {
             <div><label>Đơn vị vận chuyển</label><input value={shipInput.carrierName} onChange={e => setShipInput({ ...shipInput, carrierName: e.target.value })} /></div>
             <div><label>Biển số xe</label><input value={shipInput.vehiclePlate} onChange={e => setShipInput({ ...shipInput, vehiclePlate: e.target.value })} /></div>
             <div><label>Mã vận đơn Tracking</label><input value={shipInput.trackingNo} onChange={e => setShipInput({ ...shipInput, trackingNo: e.target.value })} placeholder="Tự sinh nếu để trống" /></div>
+          </div>
+        </Modal>
+      )}
+
+      {detailRow && (
+        <Modal title={detailRow.title} onClose={() => setDetailRow(null)} footer={<button type="button" className="btn gray" onClick={() => setDetailRow(null)}>Đóng</button>}>
+          <div className="dl">
+            {Object.entries(detailRow.row).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
+              <div className="dl-item" key={k}><span className="k">{k}</span><span className="v">{v === null || v === '' ? '—' : String(v)}</span></div>
+            ))}
           </div>
         </Modal>
       )}

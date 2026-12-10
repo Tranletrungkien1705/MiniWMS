@@ -194,7 +194,7 @@ export default function AllScreensPage() {
               </thead>
               <tbody>
                 {pagedMasters.map((m, idx) => (
-                  <tr key={m.id} className="clickable" onClick={() => nav(`/catalog/${m.id}`)}>
+                  <tr key={m.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => nav(`/catalog/${m.id}`)} onDoubleClick={() => nav(`/catalog/${m.id}`)}>
                     <td>{(page - 1) * pageSize + idx + 1}</td>
                     <td className="mono"><b>{m.code}</b></td>
                     <td>{m.title}</td>
@@ -237,7 +237,7 @@ export default function AllScreensPage() {
               </thead>
               <tbody>
                 {pagedScreens.map((s, idx) => (
-                  <tr key={`${s.folder}_${s.file}_${idx}`} className="clickable" onClick={() => nav(s.spaRoute)}>
+                  <tr key={`${s.folder}_${s.file}_${idx}`} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => nav(s.spaRoute)} onDoubleClick={() => nav(s.spaRoute)}>
                     <td>{(page - 1) * pageSize + idx + 1}</td>
                     <td className="mono"><b>{s.folder}</b></td>
                     <td className="mono">{s.provenance}</td>
@@ -279,7 +279,7 @@ export default function AllScreensPage() {
               </thead>
               <tbody>
                 {pagedReports.map((r, idx) => (
-                  <tr key={r.id} className="clickable" onClick={() => nav('/reports')}>
+                  <tr key={r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => nav('/reports')} onDoubleClick={() => nav('/reports')}>
                     <td>{(page - 1) * pageSize + idx + 1}</td>
                     <td className="mono"><b>{r.code}</b></td>
                     <td>{r.title}</td>

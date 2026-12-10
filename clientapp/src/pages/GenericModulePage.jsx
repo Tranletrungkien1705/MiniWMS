@@ -334,7 +334,9 @@ export default function GenericModulePage() {
                 <tr
                   key={getRowKey(row) + '_' + idx}
                   className="clickable"
+                  title="Nhấp đúp để xem chi tiết"
                   tabIndex={0}
+                  onDoubleClick={() => openDetailDrawer(row)}
                   onClick={() => openDetailDrawer(row)}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetailDrawer(row) } }}
                 >

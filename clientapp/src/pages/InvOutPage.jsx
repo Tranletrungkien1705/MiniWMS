@@ -140,7 +140,7 @@ export default function InvOutPage() {
               {loading && <SkeletonRows cols={9} rows={5} />}
               {!loading && rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có phiếu xuất kho.</td></tr>}
               {!loading && rows.map(r => (
-                <tr key={r.id} className="clickable" onClick={() => setOpenId(r.id)}>
+                <tr key={r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setOpenId(r.id)} onDoubleClick={() => setOpenId(r.id)}>
                   <td className="mono"><b>{r.ifInvOutNo}</b></td>
                   <td><span className="pill">{r.invOutType || '—'}</span></td>
                   <td><b>{r.invCodeOut}</b> · {r.invNameOut}</td>

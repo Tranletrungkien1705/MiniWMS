@@ -119,7 +119,7 @@ export default function InvMoveOrdPage() {
               {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Chưa có lệnh điều chuyển.</td></tr>}
               {!loading && rows.map(r => (
-                <tr key={r.id} className="clickable" onClick={() => setOpenId(r.id)}>
+                <tr key={r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setOpenId(r.id)} onDoubleClick={() => setOpenId(r.id)}>
                   <td className="mono"><b>{r.ifMoNo}</b></td>
                   <td><span className="pill">{r.moveOrdType}</span></td>
                   <td><b>{r.fromWarehouseCode}</b> · {r.fromWarehouseName}</td>

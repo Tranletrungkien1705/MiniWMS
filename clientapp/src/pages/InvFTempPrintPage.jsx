@@ -336,6 +336,8 @@ export default function InvFTempPrintPage() {
                     className={`clickable ${selectedId === r.id ? 'active-row' : ''}`}
                     style={selectedId === r.id ? { background: '#f0fdfa' } : undefined}
                     onClick={() => selectTemplate(r)}
+                    title="Nhấp đúp để xem chi tiết"
+                    onDoubleClick={() => selectTemplate(r)}
                   >
                     <td className="mono"><b>{r.iF_TempPrintNo}</b></td>
                     <td>{r.iF_TempPrintName}</td>

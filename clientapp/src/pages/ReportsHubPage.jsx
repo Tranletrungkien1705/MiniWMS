@@ -236,7 +236,7 @@ export default function ReportsHubPage() {
                     <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 24 }}>Không có dữ liệu phù hợp bộ lọc.</td></tr>
                   )}
                   {!loading && pagedRows.map((row, i) => (
-                    <tr key={i} className="clickable" onClick={() => setSelectedRow(row)}>
+                    <tr key={i} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setSelectedRow(row)} onDoubleClick={() => setSelectedRow(row)}>
                       {cols.map(c => {
                         const v = row[c]
                         return <td key={c}>{v === null || v === undefined ? '—' : String(v)}</td>

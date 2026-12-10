@@ -107,7 +107,7 @@ export default function InvAuditPage() {
               {loading && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Chưa có phiếu kiểm kê.</td></tr>}
               {!loading && rows.map(r => (
-                <tr key={r.id} className="clickable" onClick={() => setOpenId(r.id)}>
+                <tr key={r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setOpenId(r.id)} onDoubleClick={() => setOpenId(r.id)}>
                   <td className="mono"><b>{r.ifInvAudNo}</b></td>
                   <td><b>{r.invCodeAudit}</b> · {r.invNameAudit}</td>
                   <td className="right">{fmtNum(r.lineCount)}</td>

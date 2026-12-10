@@ -288,7 +288,7 @@ export default function MediaLibraryPage() {
                     <tr><td colSpan={6} className="center muted" style={{ padding: 24 }}>Chưa có tài liệu nào trong thư mục này.</td></tr>
                   )}
                   {!loading && rows.map(r => (
-                    <tr key={r.id} className="clickable" onClick={() => setPreview(r)}>
+                    <tr key={r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setPreview(r)} onDoubleClick={() => setPreview(r)}>
                       <td>
                         <b>{r.fileName}</b>
                         <div className="muted" style={{ fontSize: 11.5 }}>{r.remark || r.contentType}</div>
