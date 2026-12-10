@@ -138,6 +138,17 @@ else
 app.UseForwardedHeaders();
 app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "miniwms");
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
+    {
+        ctx.Response.Redirect("/" + ctx.Request.QueryString.Value, permanent: true);
+        return;
+    }
+    await next();
+});
+app.UseDefaultFiles();
+app.UseStaticFiles();   // static chạy trước UseAuthorization → không bị FallbackPolicy chặn 401
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -173,17 +184,6 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-app.Use(async (ctx, next) =>
-{
-    if (ctx.Request.Path.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
-    {
-        ctx.Response.Redirect("/" + ctx.Request.QueryString.Value, permanent: true);
-        return;
-    }
-    await next();
-});
-app.UseDefaultFiles();
-app.UseStaticFiles();   // static chạy trước auth middleware của endpoint → không bị FallbackPolicy chặn
 app.MapGet("/healthz", () => "ok").AllowAnonymous();
 app.MapGet("/health", () => "ok").AllowAnonymous();
 
@@ -274,7 +274,7 @@ app.MapExportEndpoints();
 app.MapMasterCatalogEndpoints();
 app.UseVinaCorePlatform();
 app.MapControllers();
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Run();
 
 record RegisterOrgDto(string Name);
