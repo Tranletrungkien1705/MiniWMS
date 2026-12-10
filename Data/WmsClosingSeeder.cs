@@ -247,7 +247,7 @@ public static class WmsClosingSeeder
                     NNTPhone = "024-3880-6688",
                     NNTFax = "024-3880-6689",
                     NNTEmail = "kho@skycic-wms.vn",
-                    NNTWebsite = "https://miniwms.onrender.com",
+                    NNTWebsite = Environment.GetEnvironmentVariable("PUBLIC_BASE_URL")?.Trim() ?? "",
                     NNTBankName = "Vietcombank Chi nhánh Thăng Long",
                     NNTAccNo = "0451000288999",
                     WatermarkText = "BAN CHINH",

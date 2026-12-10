@@ -27,8 +27,9 @@ public interface IWmsService
 
 public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsService
 {
-    private static string TraceUrl => Environment.GetEnvironmentVariable("TRACE_URL") ?? "https://minitrace.onrender.com";
-    private static string StampUrl => Environment.GetEnvironmentVariable("STAMP_URL") ?? "https://ministamp.onrender.com";
+    // Bắt buộc cấu hình qua biến môi trường; rỗng = bỏ qua đồng bộ (best-effort), không fallback domain cứng.
+    private static string TraceUrl => (Environment.GetEnvironmentVariable("TRACE_URL") ?? "").Trim().TrimEnd('/');
+    private static string StampUrl => (Environment.GetEnvironmentVariable("STAMP_URL") ?? "").Trim().TrimEnd('/');
 
     // Nhập kho → phát nguyên lô tem chính hãng cho từng mặt hàng (MiniStamp). Best-effort.
     private async Task IssueStampsAsync(StockDoc doc)
@@ -36,6 +37,7 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
         if (doc.Type != DocType.In) return;
         var line = doc.Lines.FirstOrDefault();
         if (line?.Product == null || line.Quantity <= 0) return;
+        if (string.IsNullOrEmpty(StampUrl)) return; // chưa cấu hình STAMP_URL
         try
         {
             var http = httpFactory.CreateClient(); http.Timeout = TimeSpan.FromSeconds(15);
@@ -58,6 +60,7 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
     {
         var line = doc.Lines.FirstOrDefault();
         if (line?.Product == null) return;
+        if (string.IsNullOrEmpty(TraceUrl)) return; // chưa cấu hình TRACE_URL
         var stage = doc.Type == DocType.In ? 3 : 4;   // Warehoused / Shipped
         var wh = (doc.Type == DocType.In ? doc.ToWarehouse : doc.FromWarehouse)?.Name ?? "Kho";
         var note = $"{Ui.DocTypeBadge(doc.Type).text} · {doc.TotalQty} đơn vị" + (doc.Lines.Count > 1 ? $" · {doc.Lines.Count} mặt hàng" : "");
@@ -84,7 +87,8 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
     // Đồng bộ danh mục từ MiniPIM (nguồn master data) — upsert theo Code.
     public async Task<(int added, int updated, int total)> ImportFromPimAsync()
     {
-        var pimUrl = (Environment.GetEnvironmentVariable("PIM_URL") ?? "https://minipim.onrender.com").TrimEnd('/');
+        var pimUrl = (Environment.GetEnvironmentVariable("PIM_URL") ?? "").Trim().TrimEnd('/');
+        if (string.IsNullOrEmpty(pimUrl)) throw new InvalidOperationException("Chưa cấu hình địa chỉ MiniPIM (biến môi trường PIM_URL).");
         var http = httpFactory.CreateClient(); http.Timeout = TimeSpan.FromSeconds(20);
         var items = await http.GetFromJsonAsync<List<PimProduct>>($"{pimUrl}/api/products") ?? [];
         int added = 0, updated = 0;

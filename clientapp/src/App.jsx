@@ -10,7 +10,7 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { Flash, Modal } from './components/UiKit'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
-import { VinaAppRail, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/index.js'
+import { VinaAppRail, VinaLanguageSwitcher, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/index.js'
 import DashboardPage from './pages/DashboardPage'
 import InvInPage from './pages/InvInPage'
 import InvOutPage from './pages/InvOutPage'
@@ -50,16 +50,32 @@ function isExportScreen(pathname) {
 }
 
 function SessionModal({ session, onClose, onLogout }) {
-  const ssoAuthority = session?.ssoAuthority || 'https://minisso.onrender.com'
+  const ssoAuthority = session?.ssoAuthority || ''
+  const [consentPending, setConsentPending] = useState(false)
+  useEffect(() => {
+    if (!ssoAuthority) return
+    let alive = true
+    fetch(`${ssoAuthority}/api/v1/consent/status`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (!alive || !d) return
+        const accepted = d.accepted === true || d.hasConsent === true || d.status === 'accepted'
+        setConsentPending(!accepted)
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [ssoAuthority])
   return (
     <Modal
       title="Tài khoản & Tổ chức"
       onClose={onClose}
       footer={
         <>
-          <a href={`${ssoAuthority}/privacy-consent`} target="_blank" rel="noreferrer" className="btn ghost sm" style={{ textDecoration: 'none' }}>
-            Quản trị tài khoản &amp; NĐ 13
-          </a>
+          {ssoAuthority && consentPending && (
+            <a href={`${ssoAuthority}/privacy-consent`} target="_blank" rel="noreferrer" className="btn ghost sm" style={{ textDecoration: 'none' }}>
+              Xác nhận đồng ý xử lý dữ liệu (NĐ 13)
+            </a>
+          )}
           <button type="button" className="btn danger sm" onClick={() => { onClose(); onLogout() }}>
             Đăng xuất SSO
           </button>
@@ -93,10 +109,10 @@ function Shell() {
     email: null,
     tenant: null,
     roles: [],
-    ssoAuthority: 'https://minisso.onrender.com',
+    ssoAuthority: '',
     ssoLoginUrl: '/api/auth/sso/login',
-    ssoRegisterUrl: 'https://minisso.onrender.com/register',
-    ssoPortalUrl: 'https://minisso.onrender.com/portal',
+    ssoRegisterUrl: '',
+    ssoPortalUrl: '',
   })
   const [showSessionModal, setShowSessionModal] = useState(false)
   const [flashMsg, setFlashMsg] = useState(null)
@@ -350,8 +366,8 @@ function Shell() {
     ? ((session.roles || []).join(', ') || 'Thủ kho')
     : 'Guest'
 
-  const ssoPortalUrl = session?.ssoPortalUrl || 'https://minisso.onrender.com/portal'
-  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'
+  const ssoPortalUrl = session?.ssoPortalUrl || ''
+  const ssoRegisterUrl = session?.ssoRegisterUrl || ''
 
   if (!session.checked || (!session.authenticated && !ssoError)) {
     return (
@@ -371,7 +387,7 @@ function Shell() {
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
             <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
-            <a href={ssoRegisterUrl} className="btn ghost" style={{ textDecoration: 'none' }}>Đăng ký tài khoản mới</a>
+            {ssoRegisterUrl && <a href={ssoRegisterUrl} className="btn ghost" style={{ textDecoration: 'none' }}>Đăng ký tài khoản mới</a>}
           </div>
         </div>
       </div>
@@ -417,6 +433,7 @@ function Shell() {
         </div>
 
         <div className="wms-top-right">
+          <VinaLanguageSwitcher />
           <button type="button" className="wms-top-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)">
             <Icon name="search" size={14} />
             <span>Tìm nhanh</span>
@@ -525,9 +542,11 @@ function Shell() {
           </nav>
 
           <div className="wms-sidebar-foot">
-            <a href={ssoPortalUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
-              ← Cổng 39 App
-            </a>
+            {ssoPortalUrl && (
+              <a href={ssoPortalUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
+                ← Cổng 39 App
+              </a>
+            )}
             <span>{totalSidebarItems} màn hình</span>
           </div>
         </aside>
