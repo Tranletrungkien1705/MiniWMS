@@ -44,7 +44,14 @@ public static class WmsClosingSeeder
             [
                 $"CREATE TABLE IF NOT EXISTS {S}.\"MstTempPrintTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"TempPrintType\" text NOT NULL DEFAULT '', \"TempPrintName\" text NOT NULL DEFAULT '', \"DefaultPaperSize\" text NOT NULL DEFAULT 'A4', \"PlaceholdersCsv\" text NOT NULL DEFAULT '', \"Description\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text)",
                 $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstTempPrintTypes_OrgId_TempPrintType\" ON {S}.\"MstTempPrintTypes\" (\"OrgId\", \"TempPrintType\")",
-                $"CREATE TABLE IF NOT EXISTS {S}.\"InvFTempPrints\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"IF_TempPrintNo\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"OrgIDCode\" text, \"TempPrintType\" text NOT NULL DEFAULT 'PHIEU_NHAP', \"IF_TempPrintName\" text NOT NULL DEFAULT '', \"PaperSize\" text NOT NULL DEFAULT 'A4', \"Orientation\" text NOT NULL DEFAULT 'PORTRAIT', \"LogoFilePath\" text, \"BackgroundFilePath\" text, \"TempPrintBody\" text NOT NULL DEFAULT '', \"PlaceholdersCsv\" text NOT NULL DEFAULT '', \"NNTName\" text, \"NNTAddress\" text, \"NNTPhone\" text, \"NNTFax\" text, \"NNTEmail\" text, \"NNTWebsite\" text, \"NNTBankName\" text, \"NNTAccNo\" text, \"WatermarkText\" text, \"IsDefault\" boolean NOT NULL DEFAULT false, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" text, \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text)",
+                $"CREATE TABLE IF NOT EXISTS {S}.\"InvFTempPrints\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"IF_TempPrintNo\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"OrgIDCode\" text, \"TempPrintType\" text NOT NULL DEFAULT 'PHIEU_NHAP', \"IF_TempPrintName\" text NOT NULL DEFAULT '', \"PaperSize\" text NOT NULL DEFAULT 'A4', \"Orientation\" text NOT NULL DEFAULT 'PORTRAIT', \"LogoFilePath\" text, \"BackgroundFilePath\" text, \"TempPrintBody\" text NOT NULL DEFAULT '', \"PlaceholdersCsv\" text NOT NULL DEFAULT '', \"NNTName\" text, \"NNTAddress\" text, \"NNTPhone\" text, \"NNTFax\" text, \"NNTEmail\" text, \"NNTWebsite\" text, \"NNTBankName\" text, \"NNTAccNo\" text, \"WatermarkText\" text, \"HeaderTitle\" text, \"ShowLogo\" boolean NOT NULL DEFAULT true, \"ShowQrBarcode\" boolean NOT NULL DEFAULT true, \"ShowSignatures\" boolean NOT NULL DEFAULT true, \"FooterNote\" text, \"ColumnsJson\" text, \"CustomBodyJson\" text, \"IsDefault\" boolean NOT NULL DEFAULT false, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" text, \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text)",
+                $"ALTER TABLE {S}.\"InvFTempPrints\" ADD COLUMN IF NOT EXISTS \"HeaderTitle\" text",
+                $"ALTER TABLE {S}.\"InvFTempPrints\" ADD COLUMN IF NOT EXISTS \"ShowLogo\" boolean NOT NULL DEFAULT true",
+                $"ALTER TABLE {S}.\"InvFTempPrints\" ADD COLUMN IF NOT EXISTS \"ShowQrBarcode\" boolean NOT NULL DEFAULT true",
+                $"ALTER TABLE {S}.\"InvFTempPrints\" ADD COLUMN IF NOT EXISTS \"ShowSignatures\" boolean NOT NULL DEFAULT true",
+                $"ALTER TABLE {S}.\"InvFTempPrints\" ADD COLUMN IF NOT EXISTS \"FooterNote\" text",
+                $"ALTER TABLE {S}.\"InvFTempPrints\" ADD COLUMN IF NOT EXISTS \"ColumnsJson\" text",
+                $"ALTER TABLE {S}.\"InvFTempPrints\" ADD COLUMN IF NOT EXISTS \"CustomBodyJson\" text",
                 $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_InvFTempPrints_OrgId_IF_TempPrintNo\" ON {S}.\"InvFTempPrints\" (\"OrgId\", \"IF_TempPrintNo\")",
                 $"CREATE TABLE IF NOT EXISTS {S}.\"MstDealers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '{def}', \"DLCode\" text NOT NULL DEFAULT '', \"DLCodeParent\" text, \"NetworkID\" text, \"DLBUCode\" text, \"DLBUPattern\" text, \"DLLevel\" integer NOT NULL DEFAULT 1, \"ProvinceCode\" text, \"DLName\" text NOT NULL DEFAULT '', \"DLType\" text NOT NULL DEFAULT 'DEALER', \"DLAddress\" text, \"DLPresentBy\" text, \"DLGovIDNumber\" text, \"DLEmail\" text, \"DLPhoneNo\" text, \"Remark\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"LogLUDTimeUTC\" timestamp, \"LogLUBy\" text)",
                 $"CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstDealers_OrgId_DLCode\" ON {S}.\"MstDealers\" (\"OrgId\", \"DLCode\")",
@@ -94,12 +101,26 @@ public static class WmsClosingSeeder
                 ""NNTBankName"" TEXT NULL,
                 ""NNTAccNo"" TEXT NULL,
                 ""WatermarkText"" TEXT NULL,
+                ""HeaderTitle"" TEXT NULL,
+                ""ShowLogo"" INTEGER NOT NULL DEFAULT 1,
+                ""ShowQrBarcode"" INTEGER NOT NULL DEFAULT 1,
+                ""ShowSignatures"" INTEGER NOT NULL DEFAULT 1,
+                ""FooterNote"" TEXT NULL,
+                ""ColumnsJson"" TEXT NULL,
+                ""CustomBodyJson"" TEXT NULL,
                 ""IsDefault"" INTEGER NOT NULL DEFAULT 0,
                 ""FlagActive"" INTEGER NOT NULL DEFAULT 1,
                 ""Remark"" TEXT NULL,
                 ""LogLUDTimeUTC"" TEXT NULL,
                 ""LogLUBy"" TEXT NULL
             )",
+            @"ALTER TABLE ""InvFTempPrints"" ADD COLUMN ""HeaderTitle"" TEXT NULL",
+            @"ALTER TABLE ""InvFTempPrints"" ADD COLUMN ""ShowLogo"" INTEGER NOT NULL DEFAULT 1",
+            @"ALTER TABLE ""InvFTempPrints"" ADD COLUMN ""ShowQrBarcode"" INTEGER NOT NULL DEFAULT 1",
+            @"ALTER TABLE ""InvFTempPrints"" ADD COLUMN ""ShowSignatures"" INTEGER NOT NULL DEFAULT 1",
+            @"ALTER TABLE ""InvFTempPrints"" ADD COLUMN ""FooterNote"" TEXT NULL",
+            @"ALTER TABLE ""InvFTempPrints"" ADD COLUMN ""ColumnsJson"" TEXT NULL",
+            @"ALTER TABLE ""InvFTempPrints"" ADD COLUMN ""CustomBodyJson"" TEXT NULL",
             @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvFTempPrints_OrgId_IF_TempPrintNo"" ON ""InvFTempPrints"" (""OrgId"", ""IF_TempPrintNo"")",
             @"CREATE TABLE IF NOT EXISTS ""MstDealers"" (
                 ""Id"" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -223,8 +244,30 @@ public static class WmsClosingSeeder
                     PlaceholdersCsv = "{{DocCode}},{{DocDate}},{{WarehouseName}},{{PartnerName}},{{RefNo}},{{TotalQty}},{{TotalAmount}},{{LinesTable}},{{Note}}",
                     Description = "Phiếu xuất trả hàng lỗi / không đạt KCS cho nhà cung cấp",
                     FlagActive = true, LogLUDTimeUTC = now, LogLUBy = "seed"
+                },
+                new MstTempPrintType
+                {
+                    TempPrintType = "TEM_BIN",
+                    TempPrintName = "Mẫu Tem Vị Trí Bin / Kệ Hàng (100x50mm)",
+                    DefaultPaperSize = "Label100x50",
+                    PlaceholdersCsv = "{{WarehouseName}},{{BinCode}},{{ZoneCode}},{{AisleRack}},{{MaxCapacity}},{{QrPayload}}",
+                    Description = "Tem mã vạch / QR dán trực tiếp lên kệ hàng, ô Bin phục vụ Putaway & Pick Wave",
+                    FlagActive = true, LogLUDTimeUTC = now, LogLUBy = "seed"
                 }
             );
+            await db.SaveChangesAsync();
+        }
+        else if (!await db.MstTempPrintTypes.AnyAsync(t => t.TempPrintType == "TEM_BIN"))
+        {
+            db.MstTempPrintTypes.Add(new MstTempPrintType
+            {
+                TempPrintType = "TEM_BIN",
+                TempPrintName = "Mẫu Tem Vị Trí Bin / Kệ Hàng (100x50mm)",
+                DefaultPaperSize = "Label100x50",
+                PlaceholdersCsv = "{{WarehouseName}},{{BinCode}},{{ZoneCode}},{{AisleRack}},{{MaxCapacity}},{{QrPayload}}",
+                Description = "Tem mã vạch / QR dán trực tiếp lên kệ hàng, ô Bin phục vụ Putaway & Pick Wave",
+                FlagActive = true, LogLUDTimeUTC = now, LogLUBy = "seed"
+            });
             await db.SaveChangesAsync();
         }
 
@@ -251,6 +294,13 @@ public static class WmsClosingSeeder
                     NNTBankName = "Vietcombank Chi nhánh Thăng Long",
                     NNTAccNo = "0451000288999",
                     WatermarkText = "BAN CHINH",
+                    HeaderTitle = "PHIẾU NHẬP KHO (MẪU 01-VT)",
+                    ShowLogo = true,
+                    ShowQrBarcode = true,
+                    ShowSignatures = true,
+                    FooterNote = "Phiếu nhập kho theo Thông tư 133/200 • Lưu tại Bộ phận Kho & Kế toán • SkyCIC WMS Pro",
+                    ColumnsJson = "[\"stt\",\"code\",\"name\",\"uom\",\"lotNo\",\"binCode\",\"qty\",\"unitPrice\",\"lineTotal\"]",
+                    CustomBodyJson = "{\"docFormCode\":\"Mẫu số 01-VT\",\"showVatSummary\":true,\"signatureLeft\":\"Thủ kho nhập\",\"signatureRight\":\"Người giao hàng / Phụ trách\"}",
                     IsDefault = true,
                     FlagActive = true,
                     Remark = "Mẫu mặc định in phiếu nhập kho A4",
@@ -275,6 +325,13 @@ public static class WmsClosingSeeder
                     NNTBankName = "Vietcombank Chi nhánh Thăng Long",
                     NNTAccNo = "0451000288999",
                     WatermarkText = "XUAT KHO",
+                    HeaderTitle = "PHIẾU XUẤT KHO (MẪU 02-VT)",
+                    ShowLogo = true,
+                    ShowQrBarcode = true,
+                    ShowSignatures = true,
+                    FooterNote = "Phiếu xuất kho kiêm biên bản bàn giao hàng hóa • SkyCIC WMS Pro",
+                    ColumnsJson = "[\"stt\",\"code\",\"name\",\"uom\",\"lotNo\",\"binCode\",\"qty\",\"unitPrice\",\"lineTotal\"]",
+                    CustomBodyJson = "{\"docFormCode\":\"Mẫu số 02-VT\",\"showVatSummary\":true,\"signatureLeft\":\"Thủ kho xuất\",\"signatureRight\":\"Người nhận hàng / Khách hàng\"}",
                     IsDefault = true,
                     FlagActive = true,
                     Remark = "Mẫu mặc định in phiếu xuất kho A4",
@@ -295,6 +352,13 @@ public static class WmsClosingSeeder
                     NNTName = "CÔNG TY PHỤ TÙNG & KHO VẬN SKYCIC",
                     NNTAddress = "KCN Bắc Thăng Long, Đông Anh, Hà Nội",
                     NNTPhone = "024-3880-6688",
+                    HeaderTitle = "LỆNH ĐIỀU CHUYỂN KHO NỘI BỘ",
+                    ShowLogo = true,
+                    ShowQrBarcode = true,
+                    ShowSignatures = true,
+                    FooterNote = "Chứng từ luân chuyển nội bộ giữa các kho chi nhánh • SkyCIC WMS Pro",
+                    ColumnsJson = "[\"stt\",\"code\",\"name\",\"uom\",\"lotNo\",\"qty\",\"unitPrice\",\"lineTotal\"]",
+                    CustomBodyJson = "{\"docFormCode\":\"Mẫu DCK-NB\",\"signatureLeft\":\"Thủ kho xuất\",\"signatureRight\":\"Thủ kho nhận\"}",
                     IsDefault = true,
                     FlagActive = true,
                     Remark = "Mẫu lệnh điều chuyển nội bộ giữa các chi nhánh",
@@ -315,6 +379,13 @@ public static class WmsClosingSeeder
                     NNTName = "SKYCIC WMS LOGISTICS",
                     NNTAddress = "Hệ thống Kho Phụ tùng Toàn quốc",
                     WatermarkText = "WMS QR",
+                    HeaderTitle = "TEM THÙNG CARTON & PALLET QR",
+                    ShowLogo = true,
+                    ShowQrBarcode = true,
+                    ShowSignatures = false,
+                    FooterNote = "Quét mã QR dán ngoài kiện hàng khi nhập/xuất kho • SkyCIC WMS Pro",
+                    ColumnsJson = "[\"stt\",\"code\",\"name\",\"uom\",\"lotNo\",\"qty\"]",
+                    CustomBodyJson = "{\"labelType\":\"CARTON_PALLET\",\"barcodeFormat\":\"QR+CODE128\"}",
                     IsDefault = true,
                     FlagActive = true,
                     Remark = "Tem dán thùng carton và pallet xuất/nhập kho",
@@ -335,14 +406,109 @@ public static class WmsClosingSeeder
                     NNTName = "CÔNG TY PHỤ TÙNG & KHO VẬN SKYCIC",
                     NNTAddress = "KCN Bắc Thăng Long, Đông Anh, Hà Nội",
                     NNTPhone = "024-3880-6688",
+                    HeaderTitle = "PHIẾU KIỂM KÊ HÀNG TỒN KHO",
+                    ShowLogo = true,
+                    ShowQrBarcode = true,
+                    ShowSignatures = true,
+                    FooterNote = "Biên bản kiểm kê có giá trị đối chiếu & điều chỉnh tồn kho thực tế • SkyCIC WMS Pro",
+                    ColumnsJson = "[\"stt\",\"code\",\"name\",\"uom\",\"binCode\",\"bookQty\",\"actualQty\",\"varianceQty\",\"note\"]",
+                    CustomBodyJson = "{\"docFormCode\":\"Mẫu 05-VT\",\"signatureLeft\":\"Trưởng ban kiểm kê\",\"signatureRight\":\"Thủ kho / Kế toán trưởng\"}",
                     IsDefault = true,
                     FlagActive = true,
                     Remark = "Biên bản kiểm kê kho chuẩn định kỳ",
                     LogLUDTimeUTC = now,
                     LogLUBy = "seed"
+                },
+                new InvFTempPrint
+                {
+                    IF_TempPrintNo = "TEM.BIN.STD01",
+                    NetworkID = "4221896000",
+                    OrgIDCode = "0100100100",
+                    TempPrintType = "TEM_BIN",
+                    IF_TempPrintName = "Tem Vị Trí Bin / Kệ Hàng (Label 100x50mm)",
+                    PaperSize = "Label100x50",
+                    Orientation = "LANDSCAPE",
+                    TempPrintBody = "TEM VỊ TRÍ KỆ HÀNG (BIN LOCATION)\nKho: {{WarehouseName}} | Khu vực: Zone A - Kệ Phụ Tùng\nMã Bin: A01-R02-L03 | Tải trọng: 500 kg\nMã QR/Barcode vị trí: {{QrPayload}}",
+                    PlaceholdersCsv = "{{WarehouseName}},{{DocCode}},{{QrPayload}}",
+                    NNTName = "CÔNG TY PHỤ TÙNG & KHO VẬN SKYCIC",
+                    NNTAddress = "KCN Bắc Thăng Long, Đông Anh, Hà Nội",
+                    NNTPhone = "024-3880-6688",
+                    WatermarkText = "BIN QR",
+                    HeaderTitle = "TEM VỊ TRÍ BIN / KỆ HÀNG KHO",
+                    ShowLogo = true,
+                    ShowQrBarcode = true,
+                    ShowSignatures = false,
+                    FooterNote = "Quét mã QR / Barcode vị trí Bin bằng máy quét PDA khi Putaway & Pick Wave • SkyCIC WMS Pro",
+                    ColumnsJson = "[\"binCode\",\"zone\",\"aisleRack\",\"capacity\",\"skuAssigned\",\"qrCode\"]",
+                    CustomBodyJson = "{\"labelSizeMm\":\"100x50\",\"barcodeType\":\"CODE128+QR\",\"showCapacityBadge\":true}",
+                    IsDefault = true,
+                    FlagActive = true,
+                    Remark = "Mẫu tem vị trí bin / kệ hàng mặc định chuẩn 100x50mm",
+                    LogLUDTimeUTC = now,
+                    LogLUBy = "seed"
                 }
             );
             await db.SaveChangesAsync();
+        }
+        else
+        {
+            if (!await db.InvFTempPrints.AnyAsync(t => t.TempPrintType == "TEM_BIN" || t.IF_TempPrintNo == "TEM.BIN.STD01"))
+            {
+                db.InvFTempPrints.Add(new InvFTempPrint
+                {
+                    IF_TempPrintNo = "TEM.BIN.STD01",
+                    NetworkID = "4221896000",
+                    OrgIDCode = "0100100100",
+                    TempPrintType = "TEM_BIN",
+                    IF_TempPrintName = "Tem Vị Trí Bin / Kệ Hàng (Label 100x50mm)",
+                    PaperSize = "Label100x50",
+                    Orientation = "LANDSCAPE",
+                    TempPrintBody = "TEM VỊ TRÍ KỆ HÀNG (BIN LOCATION)\nKho: {{WarehouseName}} | Khu vực: Zone A - Kệ Phụ Tùng\nMã Bin: A01-R02-L03 | Tải trọng: 500 kg\nMã QR/Barcode vị trí: {{QrPayload}}",
+                    PlaceholdersCsv = "{{WarehouseName}},{{DocCode}},{{QrPayload}}",
+                    NNTName = "CÔNG TY PHỤ TÙNG & KHO VẬN SKYCIC",
+                    NNTAddress = "KCN Bắc Thăng Long, Đông Anh, Hà Nội",
+                    NNTPhone = "024-3880-6688",
+                    WatermarkText = "BIN QR",
+                    HeaderTitle = "TEM VỊ TRÍ BIN / KỆ HÀNG KHO",
+                    ShowLogo = true,
+                    ShowQrBarcode = true,
+                    ShowSignatures = false,
+                    FooterNote = "Quét mã QR / Barcode vị trí Bin bằng máy quét PDA khi Putaway & Pick Wave • SkyCIC WMS Pro",
+                    ColumnsJson = "[\"binCode\",\"zone\",\"aisleRack\",\"capacity\",\"skuAssigned\",\"qrCode\"]",
+                    CustomBodyJson = "{\"labelSizeMm\":\"100x50\",\"barcodeType\":\"CODE128+QR\",\"showCapacityBadge\":true}",
+                    IsDefault = true,
+                    FlagActive = true,
+                    Remark = "Mẫu tem vị trí bin / kệ hàng mặc định chuẩn 100x50mm",
+                    LogLUDTimeUTC = now,
+                    LogLUBy = "seed"
+                });
+                await db.SaveChangesAsync();
+            }
+
+            var existingTpls = await db.InvFTempPrints.Where(x => x.HeaderTitle == null || x.ColumnsJson == null || x.FooterNote == null).ToListAsync();
+            if (existingTpls.Count > 0)
+            {
+                foreach (var t in existingTpls)
+                {
+                    t.HeaderTitle ??= t.TempPrintType switch
+                    {
+                        "PHIEU_NHAP" => "PHIẾU NHẬP KHO (MẪU 01-VT)",
+                        "PHIEU_XUAT" => "PHIẾU XUẤT KHO (MẪU 02-VT)",
+                        "PHIEU_KIEM_KE" => "PHIẾU KIỂM KÊ HÀNG TỒN KHO",
+                        "TEM_BIN" => "TEM VỊ TRÍ BIN / KỆ HÀNG KHO",
+                        "PHIEU_CHUYEN" => "LỆNH ĐIỀU CHUYỂN KHO NỘI BỘ",
+                        _ => t.IF_TempPrintName.ToUpperInvariant()
+                    };
+                    t.FooterNote ??= $"Mẫu in {t.IF_TempPrintNo} ({t.PaperSize}) • SkyCIC WMS Pro";
+                    t.ColumnsJson ??= t.TempPrintType switch
+                    {
+                        "PHIEU_KIEM_KE" => "[\"stt\",\"code\",\"name\",\"uom\",\"binCode\",\"bookQty\",\"actualQty\",\"varianceQty\",\"note\"]",
+                        "TEM_BIN" => "[\"binCode\",\"zone\",\"aisleRack\",\"capacity\",\"skuAssigned\",\"qrCode\"]",
+                        _ => "[\"stt\",\"code\",\"name\",\"uom\",\"lotNo\",\"binCode\",\"qty\",\"unitPrice\",\"lineTotal\"]"
+                    };
+                }
+                await db.SaveChangesAsync();
+            }
         }
 
         if (!await db.MstDealers.AnyAsync())

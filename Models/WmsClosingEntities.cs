@@ -40,6 +40,13 @@ public class InvFTempPrint : IOrgOwned
     public string? NNTBankName { get; set; }
     public string? NNTAccNo { get; set; }
     public string? WatermarkText { get; set; }
+    public string? HeaderTitle { get; set; }
+    public bool ShowLogo { get; set; } = true;
+    public bool ShowQrBarcode { get; set; } = true;
+    public bool ShowSignatures { get; set; } = true;
+    public string? FooterNote { get; set; }
+    public string? ColumnsJson { get; set; }
+    public string? CustomBodyJson { get; set; }
     public bool IsDefault { get; set; }
     public bool FlagActive { get; set; } = true;
     public string? Remark { get; set; }

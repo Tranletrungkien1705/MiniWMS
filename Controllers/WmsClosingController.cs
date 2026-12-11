@@ -70,6 +70,58 @@ public class WmsClosingController(IWmsClosingService svc) : ControllerBase
             : File(bytes, "application/pdf", $"MiniWMS-MauIn-{id}.pdf");
     }
 
+    // ── Print Template Designer (/api/v1/temp-print) ──
+
+    [HttpGet("temp-print")]
+    public async Task<IActionResult> ListTempPrintConfigs(
+        [FromQuery] string? q,
+        [FromQuery] string? docType,
+        [FromQuery] string? type,
+        [FromQuery] string? tempPrintType,
+        [FromQuery] bool? flagActive,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50)
+        => Ok(await svc.ListTempPrintConfigsAsync(q, docType ?? type ?? tempPrintType, flagActive, page, pageSize));
+
+    [HttpGet("temp-print/{id:int}")]
+    public async Task<IActionResult> GetTempPrintConfig(int id)
+    {
+        var item = await svc.GetTempPrintConfigAsync(id);
+        return item == null ? NotFound(new { error = "Không tìm thấy mẫu in kho." }) : Ok(item);
+    }
+
+    [HttpPost("temp-print")]
+    public async Task<IActionResult> CreateTempPrintConfig([FromBody] TempPrintConfigReq req)
+    {
+        var (ok, err, data) = await svc.CreateTempPrintConfigAsync(req, Actor);
+        return ok ? StatusCode(201, new { ok = true, data }) : BadRequest(new { ok = false, error = err });
+    }
+
+    [HttpPut("temp-print/{id:int}")]
+    public async Task<IActionResult> UpdateTempPrintConfig(int id, [FromBody] TempPrintConfigReq req)
+    {
+        var (ok, err, data) = await svc.UpdateTempPrintConfigAsync(id, req, Actor);
+        if (!ok) return err?.Contains("Không tìm thấy") == true ? NotFound(new { ok = false, error = err }) : BadRequest(new { ok = false, error = err });
+        return Ok(new { ok = true, data });
+    }
+
+    [HttpDelete("temp-print/{id:int}")]
+    public async Task<IActionResult> DeleteTempPrintConfig(int id)
+    {
+        var (ok, err, statusCode) = await svc.DeleteTempPrintConfigAsync(id);
+        if (!ok) return StatusCode(statusCode, new { ok = false, error = err });
+        return Ok(new { ok = true, msg = "Đã xóa mẫu in kho." });
+    }
+
+    [HttpGet("temp-print/{id:int}/preview-pdf")]
+    public async Task<IActionResult> PreviewTempPrintVinaPdf(int id, [FromQuery] int? docId = null, [FromQuery] string? docCode = null)
+    {
+        var bytes = await svc.RenderTempPrintPreviewVinaPdfAsync(id, docId, docCode);
+        return bytes == null
+            ? NotFound(new { error = $"Không tìm thấy mẫu in #{id}." })
+            : File(bytes, "application/pdf", $"MiniWMS-TempPrint-{id}-preview.pdf");
+    }
+
     // ── MasterServer ──
 
     [HttpPost("master-server/login")]

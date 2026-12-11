@@ -339,6 +339,62 @@ export const api = {
     remove: (id) => apiFetch(`/inv-temp-print/${id}`, { method: 'DELETE' }),
     preview: (id, b) => apiFetch(`/inv-temp-print/${id}/preview`, { method: 'POST', body: b || {} }),
     downloadPdf: (id, docId) => downloadExportFile(`/api/v1/inv-temp-print/${id}/pdf${qs({ docId })}`, `MiniWMS-MauIn-${id}.pdf`),
+    // Structured Print Template Designer API (/api/v1/temp-print)
+    listConfigs: (f) => apiFetch('/temp-print' + qs(f)),
+    getConfig: (id) => apiFetch(`/temp-print/${id}`),
+    createConfig: (b) => apiFetch('/temp-print', { method: 'POST', body: b }),
+    updateConfig: (id, b) => apiFetch(`/temp-print/${id}`, { method: 'PUT', body: b }),
+    removeConfig: (id) => apiFetch(`/temp-print/${id}`, { method: 'DELETE' }),
+    previewPdfUrl: (id, docId) => `/api/v1/temp-print/${id}/preview-pdf${qs({ docId })}`,
+    openPreviewPdf: async (id, title = 'Xem trước Mẫu in PDF', fileName = '', docId = null) => {
+      const url = `/api/v1/temp-print/${id}/preview-pdf${qs({ docId })}`
+      const res = await fetch(url, { method: 'GET', credentials: 'same-origin' })
+      if (!res.ok) {
+        const text = await res.text().catch(() => '')
+        let msg = text
+        try { const j = JSON.parse(text); msg = j?.error || j?.msg || msg } catch { /* ignore */ }
+        throw new Error(msg || `Lỗi xem trước PDF HTTP ${res.status}`)
+      }
+      const blob = await res.blob()
+      const blobUrl = URL.createObjectURL(blob)
+      const safeFile = fileName || parseDownloadFilename(res, `MiniWMS-TempPrint-${id}.pdf`)
+      if (typeof window !== 'undefined' && typeof window.__VINACORE_OPEN_PDF_PREVIEW__ === 'function') {
+        window.__VINACORE_OPEN_PDF_PREVIEW__({
+          url: blobUrl,
+          title: title || safeFile,
+          fileName: safeFile,
+          revokeOnClose: true
+        })
+        return
+      }
+      const a = document.createElement('a')
+      a.href = blobUrl
+      a.download = safeFile
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+    },
+    downloadPreviewPdfDirect: async (id, fileName = '', docId = null) => {
+      const url = `/api/v1/temp-print/${id}/preview-pdf${qs({ docId })}`
+      const res = await fetch(url, { method: 'GET', credentials: 'same-origin' })
+      if (!res.ok) {
+        const text = await res.text().catch(() => '')
+        let msg = text
+        try { const j = JSON.parse(text); msg = j?.error || j?.msg || msg } catch { /* ignore */ }
+        throw new Error(msg || `Lỗi tải PDF HTTP ${res.status}`)
+      }
+      const blob = await res.blob()
+      const blobUrl = URL.createObjectURL(blob)
+      const safeFile = fileName || parseDownloadFilename(res, `MiniWMS-TempPrint-${id}.pdf`)
+      const a = document.createElement('a')
+      a.href = blobUrl
+      a.download = safeFile
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+    }
   },
   masterServer: {
     health: () => apiFetch('/master-server/health'),
