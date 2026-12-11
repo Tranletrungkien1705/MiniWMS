@@ -58,8 +58,13 @@ export function exportRowsToCsv(filename, rows, columns = null) {
   URL.revokeObjectURL(a.href)
 }
 
-function triggerBlobDownload(blob, filename) {
+function triggerBlobDownload(blob, filename, title = '') {
   const url = URL.createObjectURL(blob)
+  const isPdf = /\.pdf(\?|$)/i.test(filename || '') || blob.type === 'application/pdf'
+  if (isPdf && typeof window !== 'undefined' && typeof window.__VINACORE_OPEN_PDF_PREVIEW__ === 'function') {
+    window.__VINACORE_OPEN_PDF_PREVIEW__({ url, title: title || filename, fileName: filename, revokeOnClose: true })
+    return
+  }
   const a = document.createElement('a')
   a.href = url
   a.download = filename
@@ -121,7 +126,7 @@ async function postExportFile(endpoint, payload, fallbackFilename) {
     throw new Error(msg || `Lỗi xuất tệp HTTP ${res.status}`)
   }
   const blob = await res.blob()
-  triggerBlobDownload(blob, parseDownloadFilename(res, fallbackFilename))
+  triggerBlobDownload(blob, parseDownloadFilename(res, fallbackFilename), payload?.title || '')
 }
 
 export function exportTableXlsx({ title = 'Dữ liệu', subtitle = '', fileName = 'xuat-du-lieu.xlsx', columns = null, rows = [] }) {

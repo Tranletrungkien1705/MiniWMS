@@ -523,18 +523,16 @@ export function VinaLanguageSwitcher({ style = null }) {
   if (list.length > 3) {
     return (
       <select
-        className="vc-lang-select"
         data-no-translate="true"
-        aria-label="Ngôn ngữ / Language"
+        aria-label="Chọn ngôn ngữ / Select language"
         value={lang}
         onChange={(e) => setLang(e.target.value)}
         style={{
-          border: '1px solid #e2e8f0',
-          borderRadius: 9,
-          background: '#ffffff',
+          border: '1px solid #cbd5e1',
+          borderRadius: 8,
+          background: '#f8fafc',
           color: '#0f172a',
-          height: 36,
-          padding: '0 8px',
+          padding: '4px 8px',
           fontSize: 12,
           fontWeight: 700,
           cursor: 'pointer',
@@ -550,18 +548,16 @@ export function VinaLanguageSwitcher({ style = null }) {
 
   return (
     <div
-      className="vc-lang-switch"
       data-no-translate="true"
       role="group"
-      aria-label="Ngôn ngữ / Language"
+      aria-label="Chuyển ngôn ngữ / Switch language"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        border: '1px solid #e2e8f0',
-        borderRadius: 9,
+        border: '1px solid #cbd5e1',
+        borderRadius: 8,
         overflow: 'hidden',
         background: '#f8fafc',
-        height: 36,
         fontSize: 12,
         fontWeight: 700,
         ...(style || {}),
@@ -571,15 +567,13 @@ export function VinaLanguageSwitcher({ style = null }) {
         <button
           key={code}
           type="button"
-          data-lang={code}
           onClick={() => setLang(code)}
           aria-pressed={lang === code}
           style={{
             border: 'none',
-            height: '100%',
-            padding: '0 10px',
+            padding: '5px 9px',
             cursor: 'pointer',
-            background: lang === code ? '#00703c' : 'transparent',
+            background: lang === code ? '#0f766e' : 'transparent',
             color: lang === code ? '#ffffff' : '#334155',
             fontWeight: 700,
             fontSize: 12,
