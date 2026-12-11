@@ -6,11 +6,48 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  BarChart3,
+  ChevronDown,
+  ChevronRight,
+  CircleDollarSign,
+  ClipboardCheck,
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  Layers,
+  LayoutDashboard,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Printer,
+  Search,
+  Settings,
+  ShieldCheck,
+  Truck,
+  User,
+  Users,
+  Warehouse,
+  X
+} from 'lucide-react'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { Flash, Modal } from './components/UiKit'
-import { CommandPalette, Icon } from './components/EnterprisePrimitives'
-import { VinaAppRail, VinaLanguageSwitcher, VinaCopilotDrawer, VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/index.js'
+import { CommandPalette } from './components/EnterprisePrimitives'
+import {
+  VinaAppSwitcherButton,
+  VinaNotifBell,
+  VinaRowDetailHost,
+  VinaLanguageSwitcher,
+  VinaCopilotDrawer,
+  VinaPageExportProvider,
+  useVinaPageExportContext
+} from './vinacore-ui/index.js'
 import DashboardPage from './pages/DashboardPage'
 import InvInPage from './pages/InvInPage'
 import InvOutPage from './pages/InvOutPage'
@@ -26,6 +63,31 @@ import InvFTempPrintPage from './pages/InvFTempPrintPage'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
+
+const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
+
+const NAV_ICON_MAP = {
+  dashboard: LayoutDashboard,
+  in: ArrowDownToLine,
+  out: ArrowUpFromLine,
+  warehouse: Warehouse,
+  layers: Layers,
+  truck: Truck,
+  order: FileText,
+  clipboard: ClipboardCheck,
+  shield: ShieldCheck,
+  finance: CircleDollarSign,
+  printer: Printer,
+  chart: BarChart3,
+  folder: FolderOpen,
+  users: Users,
+  settings: Settings,
+}
+
+function NavLucideIcon({ name = 'order', size = 18 }) {
+  const Comp = NAV_ICON_MAP[name] || FileText
+  return <Comp size={size} strokeWidth={1.85} aria-hidden="true" />
+}
 
 function groupIcon(group = '', id = '') {
   if (id === 'warehouses' || id === 'mst-inventories') return 'warehouse'
@@ -395,60 +457,65 @@ function Shell() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
-      <VinaAppRail activeKey="WMS" />
-    <div className={`wms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} style={{ flex: 1, minWidth: 0 }}>
+    <div className={`wms-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="wms-topbar">
-        <button
-          type="button"
-          className="vc-hamburger-btn"
-          onClick={() => setMobileNavOpen(v => !v)}
-          aria-label="Mở menu điều hướng"
-          aria-expanded={mobileNavOpen}
-        >
-          ☰
-        </button>
-        <button
-          type="button"
-          className="wms-top-btn wms-sidebar-toggle"
-          onClick={() => setSidebarCollapsed(v => !v)}
-          title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-          aria-label={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-          aria-pressed={sidebarCollapsed}
-        >
-          {sidebarCollapsed ? '☰' : '⇄'}
-        </button>
-        <Link to="/" className="wms-brand" onClick={() => setMobileNavOpen(false)}>
-          <div className="wms-brand-mark">SW</div>
-          <div>
-            <div className="wms-brand-name">SkyCIC WMS Pro</div>
-            <div className="wms-brand-sub">Quản lý kho vận</div>
-          </div>
-        </Link>
-
-        <div className="wms-top-context">
-          <span className="wms-top-crumb-group">{breadcrumb.group}</span>
-          <span style={{ color: '#94a3b8' }}>/</span>
-          <span className="wms-top-crumb-label">{breadcrumb.label}</span>
-        </div>
-
-        <div className="wms-top-right">
-          <VinaLanguageSwitcher />
-          <button type="button" className="wms-top-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)">
-            <Icon name="search" size={14} />
-            <span>Tìm nhanh</span>
-            <span className="wms-kbd">Ctrl+K</span>
+        <div className="wms-topbar-left">
+          <button
+            type="button"
+            className="vc-hamburger-btn"
+            onClick={() => setMobileNavOpen(v => !v)}
+            aria-label="Mở menu điều hướng"
+            aria-expanded={mobileNavOpen}
+          >
+            <Menu {...IC} />
           </button>
           <button
             type="button"
-            className="wms-top-btn"
+            className="wms-top-btn wms-sidebar-toggle"
+            onClick={() => setSidebarCollapsed(v => !v)}
+            title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+            aria-label={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+            aria-pressed={sidebarCollapsed}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen {...IC} /> : <PanelLeftClose {...IC} />}
+          </button>
+          <VinaAppSwitcherButton />
+          <Link to="/" className="wms-brand" onClick={() => setMobileNavOpen(false)}>
+            <div className="wms-brand-mark"><Warehouse {...IC} /></div>
+            <div className="wms-brand-text">
+              <div className="wms-brand-name">SkyCIC WMS Pro</div>
+              <div className="wms-brand-sub">Quản lý kho vận</div>
+            </div>
+          </Link>
+
+          <div className="wms-top-context">
+            <span className="wms-top-crumb-group">{breadcrumb.group}</span>
+            <span style={{ color: '#94a3b8' }}>/</span>
+            <span className="wms-top-crumb-label">{breadcrumb.label}</span>
+          </div>
+        </div>
+
+        <div className="wms-top-right">
+          <button type="button" className="wms-top-btn wms-search-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)" aria-label="Tìm nhanh chức năng">
+            <Search size={18} strokeWidth={1.85} aria-hidden="true" />
+            <span className="wms-btn-label">Tìm nhanh</span>
+            <span className="wms-kbd">Ctrl+K</span>
+          </button>
+          <VinaNotifBell />
+          <VinaLanguageSwitcher />
+          <button
+            type="button"
+            className="wms-top-btn wms-user-btn"
             onClick={() => setShowSessionModal(true)}
             title={activeUserLabel}
+            aria-label={activeUserLabel}
           >
-            <span>{activeUserLabel}</span>
+            <User size={18} strokeWidth={1.85} aria-hidden="true" />
+            <span className="wms-user-label">{activeUserLabel}</span>
           </button>
-          <button type="button" className="wms-top-btn" onClick={handleLogout}>
-            <span>Đăng xuất</span>
+          <button type="button" className="wms-top-btn wms-logout-btn" onClick={handleLogout} title="Đăng xuất" aria-label="Đăng xuất">
+            <LogOut size={18} strokeWidth={1.85} aria-hidden="true" />
+            <span className="wms-btn-label">Đăng xuất</span>
           </button>
         </div>
       </header>
@@ -472,7 +539,7 @@ function Shell() {
                 aria-label="Đóng menu"
                 style={{ background: '#f1f5f9', color: '#0f172a', border: '1px solid var(--border)' }}
               >
-                ✕
+                <X {...IC} />
               </button>
             </div>
           </div>
@@ -500,15 +567,21 @@ function Shell() {
               const isOpen = kw ? true : !!openGroups[group.key]
               let groupLastSection = ''
               return (
-                <div key={group.key}>
+                <div key={group.key} className="wms-sidebar-group">
                   <button
                     type="button"
                     className="wms-sidebar-group-btn"
                     onClick={() => toggleGroup(group.key)}
                     aria-expanded={isOpen}
                   >
-                    <span>{group.label} ({visibleItems.length})</span>
-                    <span>{isOpen ? '▾' : '▸'}</span>
+                    <span className="wms-sidebar-group-label">
+                      <span className="wms-sidebar-ico"><NavLucideIcon name={group.icon} size={18} /></span>
+                      <span className="wms-sidebar-group-text">{group.label}</span>
+                      <span className="wms-group-cnt">{visibleItems.length}</span>
+                    </span>
+                    <span className="wms-sidebar-group-chev" aria-hidden="true">
+                      {isOpen ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
+                    </span>
                   </button>
                   {isOpen && visibleItems.map(it => {
                     const showSection = it.section && it.section !== groupLastSection
@@ -523,7 +596,7 @@ function Shell() {
                           onClick={() => setMobileNavOpen(false)}
                           className={() => `wms-sublink ${matchesItem(it) ? 'active' : ''}`}
                         >
-                          <Icon name={it.icon || 'order'} size={15} />
+                          <span className="wms-sidebar-ico"><NavLucideIcon name={it.icon || 'order'} size={18} /></span>
                           <span className="wms-sublink-label">{it.label}</span>
                           {it.count !== undefined && <span className="nav-badge">{it.count}</span>}
                         </NavLink>
@@ -543,8 +616,9 @@ function Shell() {
 
           <div className="wms-sidebar-foot">
             {ssoPortalUrl && (
-              <a href={ssoPortalUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
-                ← Cổng 39 App
+              <a href={ssoPortalUrl} target="_blank" rel="noreferrer" className="wms-portal-link">
+                <LayoutGrid size={15} strokeWidth={1.85} aria-hidden="true" />
+                <span>Cổng Ứng dụng</span>
               </a>
             )}
             <span>{totalSidebarItems} màn hình</span>
@@ -567,7 +641,7 @@ function Shell() {
                   title={`Xuất Excel (.xlsx) · ${exportConfig?.title || breadcrumb.label}`}
                   onClick={() => handleScreenExport('xlsx')}
                 >
-                  <Icon name="order" size={14} /> {exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+                  <FileSpreadsheet size={16} strokeWidth={1.85} aria-hidden="true" /> {exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
                 </button>
               )}
               {isExportScreen(loc.pathname) && exportConfig?.onExportPdf && (
@@ -578,12 +652,12 @@ function Shell() {
                   title={`In / Tải PDF · ${exportConfig?.title || breadcrumb.label}`}
                   onClick={() => handleScreenExport('pdf')}
                 >
-                  <Icon name="printer" size={14} /> {exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
+                  <Printer size={16} strokeWidth={1.85} aria-hidden="true" /> {exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
                 </button>
               )}
-              <NavLink to="/inv-in" className="btn ghost sm">+ Nhập kho</NavLink>
-              <NavLink to="/inv-out" className="btn ghost sm">+ Xuất kho</NavLink>
-              <NavLink to="/reports" className="btn sm">{REPORTS_CATALOG.length} Báo cáo</NavLink>
+              <NavLink to="/inv-in" className="btn ghost sm"><Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Nhập kho</NavLink>
+              <NavLink to="/inv-out" className="btn ghost sm"><Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Xuất kho</NavLink>
+              <NavLink to="/reports" className="btn sm"><BarChart3 size={15} strokeWidth={1.85} aria-hidden="true" /> {REPORTS_CATALOG.length} Báo cáo</NavLink>
             </div>
           </div>
 
@@ -611,7 +685,6 @@ function Shell() {
         ]}
       />
     </div>
-    </div>
   )
 }
 
@@ -622,6 +695,7 @@ function Shell() {
 export default function App() {
   return (
     <VinaPageExportProvider>
+      <VinaRowDetailHost />
       <Routes>
         <Route element={<Shell />}>
           <Route path="/" element={<DashboardPage />} />
