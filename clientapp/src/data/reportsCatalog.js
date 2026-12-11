@@ -273,7 +273,7 @@ export const REPORTS_CATALOG = [
     id: 'invoice-summary-01',
     category: 'Hóa đơn & Chứng từ',
     code: 'BC-HD-01',
-    title: 'Bảng tổng hợp Hóa đơn phát hành (RptSv_01)',
+    title: 'Bảng tổng hợp Hóa đơn phát hành',
     path: '/reports/invoice-summary-01',
     filters: [
       { name: 'fromDate', label: 'Từ tháng/ngày', type: 'text' },

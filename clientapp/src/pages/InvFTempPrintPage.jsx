@@ -8,7 +8,7 @@ const DEFAULT_DOC_TYPES = [
   { code: 'PNK', tempPrintType: 'PHIEU_NHAP', label: 'Phiếu nhập kho (PNK)', defaultPaperSize: 'A4' },
   { code: 'PXK', tempPrintType: 'PHIEU_XUAT', label: 'Phiếu xuất kho (PXK)', defaultPaperSize: 'A4' },
   { code: 'PKK', tempPrintType: 'PHIEU_KIEM_KE', label: 'Phiếu kiểm kê kho (PKK)', defaultPaperSize: 'A4' },
-  { code: 'TEM_BIN', tempPrintType: 'TEM_BIN', label: 'Tem vị trí bin / kệ hàng (TEM_BIN)', defaultPaperSize: 'Label100x50' },
+  { code: 'TEM_BIN', tempPrintType: 'TEM_BIN', label: 'Tem vị trí bin / kệ hàng', defaultPaperSize: 'Label100x50' },
   { code: 'DCK', tempPrintType: 'PHIEU_CHUYEN', label: 'Lệnh điều chuyển nội bộ (DCK)', defaultPaperSize: 'A4' },
   { code: 'TEM_THUNG', tempPrintType: 'TEM_THUNG', label: 'Tem thùng / Pallet QR', defaultPaperSize: 'A6' }
 ]
@@ -443,7 +443,7 @@ export default function InvFTempPrintPage() {
     try {
       const fn = kind === 'xlsx' ? exportTableXlsx : exportTablePdf
       await fn({
-        title: 'Danh mục Thiết kế Mẫu in Kho (InvF_TempPrint)',
+        title: 'Danh mục Thiết kế Mẫu in Kho',
         subtitle: `Tổng số mẫu: ${expRows.length}`,
         fileName: `MiniWMS-InvFTempPrint.${kind}`,
         rows: expRows
@@ -454,7 +454,7 @@ export default function InvFTempPrintPage() {
   }
 
   useVinaPageExport({
-    title: 'Thiết kế Mẫu in Kho (InvF_TempPrint)',
+    title: 'Thiết kế Mẫu in Kho',
     onExportExcel: () => exportTemplates('xlsx'),
     onExportPdf: () => exportTemplates('pdf')
   }, [rows])
@@ -475,9 +475,9 @@ export default function InvFTempPrintPage() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h1 className="card-title">Thiết kế Mẫu in Kho (InvF_TempPrint)</h1>
+          <h1 className="card-title">Thiết kế Mẫu in Kho</h1>
           <div className="muted">
-            Cấu hình mẫu Phiếu nhập kho (PNK), Phiếu xuất kho (PXK), Phiếu kiểm kê (PKK) &amp; Tem vị trí Bin / Kệ hàng (TEM_BIN) — Xem trước PDF trực tiếp qua VinaPdfWriter
+            Cấu hình mẫu Phiếu nhập kho (PNK), Phiếu xuất kho (PXK), Phiếu kiểm kê (PKK) &amp; Tem vị trí Bin / Kệ hàng — Xem trước PDF trực tiếp qua VinaPdfWriter
           </div>
         </div>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -502,7 +502,7 @@ export default function InvFTempPrintPage() {
 
       <div className="tabs" style={{ marginBottom: 14 }}>
         <button type="button" className={`tab-btn ${tab === 'designer' ? 'active' : ''}`} onClick={() => setTab('designer')}>
-          1. Thiết kế Mẫu in Kho (InvF_TempPrint) ({total})
+          1. Thiết kế Mẫu in Kho ({total})
         </button>
         <button type="button" className={`tab-btn ${tab === 'server' ? 'active' : ''}`} onClick={() => setTab('server')}>
           2. MasterServer · ReportServer · Đồng bộ InvoiceTempGroup
@@ -677,11 +677,11 @@ export default function InvFTempPrintPage() {
                     <input value={form.watermarkText} onChange={e => setForm({ ...form, watermarkText: e.target.value })} placeholder="VD: BAN CHINH / BIN QR" />
                   </div>
                   <div style={{ gridColumn: '1 / -1' }}>
-                    <label>Tiêu đề phiếu (HeaderTitle) *</label>
+                    <label>Tiêu đề phiếu *</label>
                     <input value={form.headerTitle} onChange={e => setForm({ ...form, headerTitle: e.target.value })} required />
                   </div>
                   <div style={{ gridColumn: '1 / -1' }}>
-                    <label>Header công ty (CompanyHeader)</label>
+                    <label>Header công ty</label>
                     <input value={form.companyHeader} onChange={e => setForm({ ...form, companyHeader: e.target.value })} />
                   </div>
                   <div>
@@ -774,7 +774,7 @@ export default function InvFTempPrintPage() {
                 </div>
 
                 <div style={{ marginBottom: 10 }}>
-                  <label>Ghi chú chân trang (FooterNote)</label>
+                  <label>Ghi chú chân trang</label>
                   <input
                     value={form.footerNote}
                     onChange={e => setForm({ ...form, footerNote: e.target.value })}
@@ -803,7 +803,7 @@ export default function InvFTempPrintPage() {
                 )}
 
                 <div style={{ marginBottom: 10 }}>
-                  <label>Nội dung tùy biến (TempPrintBody)</label>
+                  <label>Nội dung tùy biến</label>
                   <textarea
                     rows={4}
                     className="mono"
@@ -957,7 +957,7 @@ export default function InvFTempPrintPage() {
               <div className="muted" style={{ fontSize: 12 }}>Mẫu in: {msHealth?.tempPrints ?? 0}</div>
             </div>
             <div className="card" style={{ margin: 0 }}>
-              <div className="muted">Sinh số Chứng từ (MasterServer)</div>
+              <div className="muted">Sinh số Chứng từ</div>
               <div className="row" style={{ gap: 6, marginTop: 6 }}>
                 <button type="button" className="btn xs" onClick={() => api.masterServer.nextSeq('IN').then(setSeqResult)}>Sinh số PN</button>
                 <button type="button" className="btn xs ghost" onClick={() => api.masterServer.nextSeq('OUT').then(setSeqResult)}>Sinh số PX</button>
@@ -990,7 +990,7 @@ export default function InvFTempPrintPage() {
           <div className="card" style={{ margin: 0 }}>
             <div className="card-header">
               <div>
-                <h2 style={{ margin: 0, fontSize: 15 }}>ReportServer · Kiểm kê (InvAudit) &amp; Hóa đơn Xuất kho</h2>
+                <h2 style={{ margin: 0, fontSize: 15 }}>ReportServer · Kiểm kê &amp; Hóa đơn Xuất kho</h2>
                 <div className="muted" style={{ fontSize: 12 }}>Dữ liệu tổng hợp trực tiếp từ ReportServerController</div>
               </div>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -1050,7 +1050,7 @@ export default function InvFTempPrintPage() {
 
       {isNewModal && (
         <Modal
-          title="Tạo Mẫu in Kho mới (InvF_TempPrint)"
+          title="Tạo Mẫu in Kho mới"
           onClose={() => setIsNewModal(false)}
           footer={
             <>

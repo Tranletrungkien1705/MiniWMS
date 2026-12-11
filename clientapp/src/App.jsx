@@ -265,7 +265,7 @@ function Shell() {
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/execution?tab=cycle', label: 'Duyệt chênh lệch kiểm kê', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/catalog/cost-price-hist', label: 'Giá vốn bình quân', icon: 'finance', section: 'Bước 3 · Xuất kho & kiểm kê' },
-          { to: '/inv-temp-print', label: 'Thiết kế Mẫu in Kho (InvF_TempPrint)', icon: 'printer', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/inv-temp-print', label: 'Thiết kế Mẫu in Kho', icon: 'printer', section: 'Bước 3 · Xuất kho & kiểm kê' },
 
           { to: '/reports', label: `${REPORTS_CATALOG.length} Báo cáo nhập-xuất-tồn`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Bước 4 · Báo cáo & danh mục' },
           { to: '/execution?tab=bi', label: 'Phân tích tuổi tồn & nhóm hàng', icon: 'finance', section: 'Bước 4 · Báo cáo & danh mục' },
@@ -281,7 +281,7 @@ function Shell() {
         items: [
           { to: '/inv-in', label: 'Phiếu Nhập kho', icon: 'in', section: 'Chứng từ chính' },
           { to: '/inv-out', label: 'Phiếu Xuất kho', icon: 'out', section: 'Chứng từ chính' },
-          { to: '/inv-temp-print', label: 'Thiết kế Mẫu in Kho (InvF_TempPrint)', icon: 'printer', section: 'Mẫu in & Máy chủ' },
+          { to: '/inv-temp-print', label: 'Thiết kế Mẫu in Kho', icon: 'printer', section: 'Mẫu in & Máy chủ' },
           ...inoutCatalog.map(it => ({ ...it, section: 'Trả hàng & Thành phẩm' })),
         ]
       },

@@ -448,10 +448,10 @@ function MediaUploadModal({ defaultFolder, onClose, onUploaded }) {
           <div>
             <label>Loại tham chiếu</label>
             <select value={refEntity} onChange={e => setRefEntity(e.target.value)}>
-              <option value="StockDoc">Phiếu Nhập / Xuất (StockDoc)</option>
-              <option value="MstProduct">Hàng hóa (MstProduct)</option>
-              <option value="InvAudit">Kiểm kê (InvAudit)</option>
-              <option value="MstCustomer">Đối tác (MstCustomer)</option>
+              <option value="StockDoc">Phiếu Nhập / Xuất</option>
+              <option value="MstProduct">Hàng hóa</option>
+              <option value="InvAudit">Kiểm kê</option>
+              <option value="MstCustomer">Đối tác</option>
             </select>
           </div>
           <div>
