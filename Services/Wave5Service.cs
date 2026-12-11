@@ -163,7 +163,7 @@ public sealed record AuditTonKhoNoKKRow(
     string StatusText);
 
 /// <summary>
-/// Dịch vụ Wave 5 — port 1:1 10 màn hình nghiệp vụ kho/phiếu thật từ Skycic.Inventory (Dev/V10):
+/// Dịch vụ Wave 5 — port 1:1 10 màn hình nghiệp vụ kho/phiếu thật từ VinaWMS (Dev/V10):
 /// 1. InvF_InventoryIn/BindDataInvF_InventoryIn.cshtml
 /// 2. InvF_InventoryIn/Load_Table_InvF_InventoryInQR.cshtml
 /// 3. InvF_InventoryIn/Lo.cshtml

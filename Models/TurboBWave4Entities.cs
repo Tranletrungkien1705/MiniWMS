@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore;
 namespace MiniWMS.Models;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TURBO-B WAVE 4 — ENTITIES PORT 1:1 TỪ SKYCIC.INVENTORY (DEV/V10)
+// TURBO-B WAVE 4 — ENTITIES PORT 1:1 TỪ VinaWMS (DEV/V10)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Hằng số mã lỗi chuẩn lấy trực tiếp từ <c>Error.Inventory.Biz.ALL.V10.cs</c> / <c>Error.idN.Inventory.cs</c>
-/// (2020.3.Skycic.Inventory — tuyệt đối không tự bịa mã lỗi).
+/// (VinaWMS — tuyệt đối không tự bịa mã lỗi).
 /// </summary>
 public static class Wave4ErrorCodes
 {

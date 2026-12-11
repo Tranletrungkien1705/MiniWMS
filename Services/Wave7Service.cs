@@ -5,7 +5,7 @@ using MiniWMS.Models;
 namespace MiniWMS.Services;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DTO & FILTER MODELS — WAVE 7 (12 MÀN HÌNH 1:1 2020.3.Skycic.Inventory)
+// DTO & FILTER MODELS — WAVE 7 (12 MÀN HÌNH 1:1 VinaWMS)
 // ═══════════════════════════════════════════════════════════════════════════
 
 public sealed class ChangePasswordInput

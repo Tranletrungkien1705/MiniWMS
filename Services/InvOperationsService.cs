@@ -14,7 +14,7 @@ public sealed class SkycicBizException(string errCode, string message) : Excepti
 public sealed record BizOpResult(bool Ok, string Msg, string? ErrCode = null);
 
 /// <summary>
-/// Nghiệp vụ kho lõi port 1:1 từ Skycic.Inventory (Dev/V10):
+/// Nghiệp vụ kho lõi port 1:1 từ VinaWMS (Dev/V10):
 /// - Nhập kho: Info_InvF_InventoryIn + Load_Table_InvF_InventoryInDtl (StockDoc Type=In + StockDocLine)
 /// - Xuất kho: Load_Table_InvF_InventoryOutDtl (StockDoc Type=Out + StockDocLine)
 /// - Xuất trả NCC: Load_Table_InvF_InventoryReturnSup (InvReturnSup + InvReturnSupLine)

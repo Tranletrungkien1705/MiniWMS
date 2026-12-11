@@ -5,7 +5,7 @@ using MiniWMS.Models;
 namespace MiniWMS.Services;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DTO & FILTER MODELS — WAVE 9 (12 MÀN 1:1 2020.3.SKYCIC.INVENTORY)
+// DTO & FILTER MODELS — WAVE 9 (12 MÀN 1:1 VinaWMS)
 // ═══════════════════════════════════════════════════════════════════════════
 
 public sealed class LoginInput

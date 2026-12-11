@@ -3,13 +3,13 @@ using Microsoft.EntityFrameworkCore;
 namespace MiniWMS.Models;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TURBO-B WAVE 6 — ENTITIES PORT 1:1 TỪ 2020.3.SKYCIC.INVENTORY (DEV/V10)
+// TURBO-B WAVE 6 — ENTITIES PORT 1:1 TỪ VinaWMS (DEV/V10)
 // Tách file TurboBWave6* hạn chế xung đột merge về master.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Hằng số mã lỗi chuẩn lấy trực tiếp từ <c>Error.idN.Inventory.cs</c> và
-/// <c>Error.Inventory.Biz.ALL.V10.cs</c> (2020.3.Skycic.Inventory — 0 mã lỗi bịa).
+/// <c>Error.Inventory.Biz.ALL.V10.cs</c> (VinaWMS — 0 mã lỗi bịa).
 /// </summary>
 public static class Wave6ErrorCodes
 {
@@ -76,7 +76,7 @@ public static class Wave6ErrorCodes
 
 /// <summary>
 /// Danh mục Khu vực / Vùng thị trường — port 1:1 <c>Mst_Area</c>
-/// (<c>idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_Area.cs</c>, <c>Views/LoadData/LoadMst_Area.cshtml</c>).
+/// (<c>VinaCore.WMS.Common/Models/CustomerCentrer/Mst_Area.cs</c>, <c>Views/LoadData/LoadMst_Area.cshtml</c>).
 /// </summary>
 public class MstArea : IOrgOwned
 {
@@ -99,7 +99,7 @@ public class MstArea : IOrgOwned
 
 /// <summary>
 /// Mẫu hóa đơn / bản ghi sử dụng License phát hành — port 1:1 <c>Invoice_TempInvoice</c>
-/// (<c>idn.Skycic.Inventory.Common/Models/Invoice_TempInvoice.cs</c>, <c>Views/Home/License.cshtml</c>).
+/// (<c>VinaCore.WMS.Common/Models/Invoice_TempInvoice.cs</c>, <c>Views/Home/License.cshtml</c>).
 /// </summary>
 public class InvoiceTempInvoice : IOrgOwned
 {

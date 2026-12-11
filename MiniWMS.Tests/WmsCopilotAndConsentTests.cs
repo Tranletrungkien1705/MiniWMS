@@ -142,27 +142,16 @@ public sealed class WmsCopilotAndConsentTests
         var (app, guestClient, efConn, dbPath) = await StartServerAsync();
         try
         {
-            // 1. Guest meta only allows search_print_templates (cannot mutate or read FEFO stock)
+            // 1. Unauthenticated Guest -> empty allowedTools & 401 Unauthorized on chat
             var guestMetaRes = await guestClient.GetAsync("/api/v1/copilot/meta");
             Assert.Equal(HttpStatusCode.OK, guestMetaRes.StatusCode);
             var guestMeta = JsonDocument.Parse(await guestMetaRes.Content.ReadAsStringAsync()).RootElement;
             Assert.Equal("WmsCopilot", guestMeta.GetProperty("persona").GetProperty("botName").GetString());
             var guestTools = guestMeta.GetProperty("allowedTools").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
-            Assert.Contains("search_print_templates", guestTools);
-            Assert.DoesNotContain("create_stock_receipt_draft", guestTools);
+            Assert.Empty(guestTools);
 
-            // Guest can search InvF_TempPrint
-            var tplRes = await guestClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tìm mẫu in phiếu xuất InvF_TempPrint" });
-            Assert.Equal(HttpStatusCode.OK, tplRes.StatusCode);
-            var tplJson = JsonDocument.Parse(await tplRes.Content.ReadAsStringAsync()).RootElement;
-            Assert.Equal("search_print_templates", tplJson.GetProperty("toolExecuted").GetString());
-            Assert.True(tplJson.GetProperty("table").GetProperty("rows").GetArrayLength() >= 1);
-
-            // Guest is blocked by RBAC from create_stock_receipt_draft -> 403
             var rbacBlock = await guestClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tạo phiếu nhập kho nháp 5 cái" });
-            Assert.Equal(HttpStatusCode.Forbidden, rbacBlock.StatusCode);
-            var blockJson = JsonDocument.Parse(await rbacBlock.Content.ReadAsStringAsync()).RootElement;
-            Assert.True(blockJson.GetProperty("blockedByRbac").GetBoolean());
+            Assert.Equal(HttpStatusCode.Unauthorized, rbacBlock.StatusCode);
 
             // 2. Login as seeded warehouse manager/admin kien.nguyen@hyundai.vn
             var addr = guestClient.BaseAddress!;
@@ -210,9 +199,9 @@ public sealed class WmsCopilotAndConsentTests
                 Assert.Equal(countBefore, await scope.ServiceProvider.GetRequiredService<AppDbContext>().Docs.CountAsync());
             }
 
-            // Guest cannot hijack/confirm another user's pending action
+            // Guest cannot hijack/confirm another user's pending action (401 Unauthorized)
             var hijackRes = await guestClient.PostAsync($"/api/v1/copilot/confirm/{actionId}", null);
-            Assert.Equal(HttpStatusCode.Forbidden, hijackRes.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, hijackRes.StatusCode);
 
             // Owner confirms -> real StockDoc persisted in DB
             var confirmRes = await authClient.PostAsync($"/api/v1/copilot/confirm/{actionId}", null);

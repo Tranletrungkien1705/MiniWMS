@@ -1,13 +1,13 @@
 namespace MiniWMS.Models;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TURBO-B WAVE 8 FINAL-B — ENTITIES PORT 1:1 TỪ 2020.3.SKYCIC.INVENTORY (DEV/V10)
+// TURBO-B WAVE 8 FINAL-B — ENTITIES PORT 1:1 TỪ VinaWMS (DEV/V10)
 // Tách file TurboBWave8* hạn chế xung đột merge về master.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Hằng số mã lỗi chuẩn lấy trực tiếp từ <c>Error.idN.Inventory.cs</c> và
-/// <c>Error.Inventory.Biz.ALL.V10.cs</c> (2020.3.Skycic.Inventory — 0 mã lỗi bịa).
+/// <c>Error.Inventory.Biz.ALL.V10.cs</c> (VinaWMS — 0 mã lỗi bịa).
 /// </summary>
 public static class Wave8ErrorCodes
 {
@@ -71,7 +71,7 @@ public static class Wave8ErrorCodes
 
 /// <summary>
 /// File đính kèm phiếu xuất kho / xuất chéo — port 1:1 <c>InvF_InventoryOutAttachFile</c>
-/// (<c>idn.Skycic.Inventory.Common/Models/InvF_InventoryOutAttachFile.cs</c>,
+/// (<c>VinaCore.WMS.Common/Models/InvF_InventoryOutAttachFile.cs</c>,
 /// <c>Views/InvF_InventoryOut/TemplateExportCross.cshtml</c>).
 /// </summary>
 public class InvFInventoryOutAttachFile : IOrgOwned

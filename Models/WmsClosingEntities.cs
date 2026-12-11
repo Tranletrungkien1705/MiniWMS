@@ -1,6 +1,6 @@
 namespace MiniWMS.Models;
 
-/// <summary>Loại mẫu in chứng từ / tem nhãn kho (Mst_TempPrintType — Skycic.Inventory).</summary>
+/// <summary>Loại mẫu in chứng từ / tem nhãn kho (Mst_TempPrintType — VinaWMS).</summary>
 public class MstTempPrintType : IOrgOwned
 {
     public int Id { get; set; }
@@ -15,7 +15,7 @@ public class MstTempPrintType : IOrgOwned
     public string? LogLUBy { get; set; }
 }
 
-/// <summary>Mẫu in kho &amp; thiết kế biểu mẫu phiếu nhập/xuất/chuyển/tem thùng (InvF_TempPrint — Skycic.Inventory).</summary>
+/// <summary>Mẫu in kho &amp; thiết kế biểu mẫu phiếu nhập/xuất/chuyển/tem thùng (InvF_TempPrint — VinaWMS).</summary>
 public class InvFTempPrint : IOrgOwned
 {
     public int Id { get; set; }
@@ -54,7 +54,7 @@ public class InvFTempPrint : IOrgOwned
     public string? LogLUBy { get; set; }
 }
 
-/// <summary>Danh mục Đại lý / Nhà phân phối (Mst_Dealer — Skycic.Inventory).</summary>
+/// <summary>Danh mục Đại lý / Nhà phân phối (Mst_Dealer — VinaWMS).</summary>
 public class MstDealer : IOrgOwned
 {
     public int Id { get; set; }
@@ -79,14 +79,14 @@ public class MstDealer : IOrgOwned
     public string? LogLUBy { get; set; }
 }
 
-/// <summary>Phân hệ / Module chức năng hệ thống (Sys_Modules — Skycic.Inventory).</summary>
+/// <summary>Phân hệ / Module chức năng hệ thống (Sys_Modules — VinaWMS).</summary>
 public class SysModule : IOrgOwned
 {
     public int Id { get; set; }
     public Guid OrgId { get; set; }
     public string ModuleCode { get; set; } = "";
     public string? NetworkID { get; set; }
-    public string SolutionCode { get; set; } = "SKYCIC.WMS";
+    public string SolutionCode { get; set; } = "VINACORE.WMS";
     public string ModuleName { get; set; } = "";
     public string? Description { get; set; }
     public int QtyInvoice { get; set; }
@@ -96,7 +96,7 @@ public class SysModule : IOrgOwned
     public string? LogLUBy { get; set; }
 }
 
-/// <summary>Nhóm mẫu hóa đơn điện tử đồng bộ xuất kho (Invoice_TempGroup — Skycic.Inventory).</summary>
+/// <summary>Nhóm mẫu hóa đơn điện tử đồng bộ xuất kho (Invoice_TempGroup — VinaWMS).</summary>
 public class InvoiceTempGroup : IOrgOwned
 {
     public int Id { get; set; }

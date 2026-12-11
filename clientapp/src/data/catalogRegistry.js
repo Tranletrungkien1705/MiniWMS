@@ -890,7 +890,7 @@ export const CATALOG_REGISTRY = [
     fields: [
       { name: 'moduleCode', label: 'Mã phân hệ', type: 'text', required: true },
       { name: 'moduleName', label: 'Tên phân hệ', type: 'text', required: true },
-      { name: 'solutionCode', label: 'Mã giải pháp', type: 'text', defaultVal: 'SKYCIC.WMS' },
+      { name: 'solutionCode', label: 'Mã giải pháp', type: 'text', defaultVal: 'VINACORE.WMS' },
       { name: 'qtyInvoice', label: 'Hạn mức chứng từ', type: 'number', defaultVal: 5000 },
       { name: 'valCapacity', label: 'Dung lượng (GB)', type: 'number', defaultVal: 10 },
       { name: 'description', label: 'Mô tả nghiệp vụ', type: 'text' },

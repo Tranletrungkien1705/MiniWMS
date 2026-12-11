@@ -1577,7 +1577,7 @@ public sealed class WmsClosingService(AppDbContext db, IWmsService wms) : IWmsCl
         {
             ModuleCode = code,
             NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? "4221896000" : req.NetworkID.Trim(),
-            SolutionCode = string.IsNullOrWhiteSpace(req.SolutionCode) ? "SKYCIC.WMS" : req.SolutionCode.Trim().ToUpperInvariant(),
+            SolutionCode = string.IsNullOrWhiteSpace(req.SolutionCode) ? "VINACORE.WMS" : req.SolutionCode.Trim().ToUpperInvariant(),
             ModuleName = name,
             Description = req.Description?.Trim(),
             QtyInvoice = req.QtyInvoice ?? 0,

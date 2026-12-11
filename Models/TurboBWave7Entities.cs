@@ -1,13 +1,13 @@
 namespace MiniWMS.Models;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TURBO-B WAVE 7 — ENTITIES PORT 1:1 TỪ 2020.3.SKYCIC.INVENTORY (DEV/V10)
+// TURBO-B WAVE 7 — ENTITIES PORT 1:1 TỪ VinaWMS (DEV/V10)
 // Tách file TurboBWave7* hạn chế xung đột merge về master.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Hằng số mã lỗi chuẩn lấy trực tiếp từ <c>Error.idN.Inventory.cs</c>,
-/// <c>Error.Inventory.Biz.ALL.V10.cs</c> và <c>Error.idN.TVAN.cs</c> (2020.3.Skycic.Inventory — 0 mã lỗi bịa).
+/// <c>Error.Inventory.Biz.ALL.V10.cs</c> và <c>Error.idN.TVAN.cs</c> (VinaWMS — 0 mã lỗi bịa).
 /// </summary>
 public static class Wave7ErrorCodes
 {
@@ -61,7 +61,7 @@ public static class Wave7ErrorCodes
 
 /// <summary>
 /// Mã QR xác thực hàng hóa xuất kho — port 1:1 <c>InvF_InventoryOutQR</c>
-/// (<c>idn.Skycic.Inventory.Common/Models/InvF_InventoryOutQR.cs</c>, <c>Views/InvF_InventoryOut/TabXacThuc.cshtml</c>).
+/// (<c>VinaCore.WMS.Common/Models/InvF_InventoryOutQR.cs</c>, <c>Views/InvF_InventoryOut/TabXacThuc.cshtml</c>).
 /// </summary>
 public class InvFInventoryOutQR : IOrgOwned
 {
@@ -142,8 +142,8 @@ public class NotificationSettingItemEntity : IOrgOwned
 
 /// <summary>
 /// Báo cáo tình hình sử dụng hóa đơn — port 1:1 <c>RptSv_Rpt_InvoiceSummary_01</c>
-/// (<c>idn.Skycic.Inventory.Common/Models/RptSv_Rpt_InvoiceSummary_01.cs</c>,
-/// <c>idn.Skycic.Inventory.WebAdmin/Views/Report/RptSv_Rpt_InvoiceSummary_01.cshtml</c>).
+/// (<c>VinaCore.WMS.Common/Models/RptSv_Rpt_InvoiceSummary_01.cs</c>,
+/// <c>VinaCore.WMS.WebAdmin/Views/Report/RptSv_Rpt_InvoiceSummary_01.cshtml</c>).
 /// </summary>
 public class RptSvRptInvoiceSummary01 : IOrgOwned
 {

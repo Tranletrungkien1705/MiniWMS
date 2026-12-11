@@ -133,16 +133,16 @@ public class TurboBWave5Tests
 
             // Âm 1: Email/MST không khớp
             var exNotFound = await Assert.ThrowsAsync<SkycicBizException>(() =>
-                w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "unknown@htc.vn", Mst = "0100109106" }, "test"));
+                w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "unknown@vinacore.vn", Mst = "0100109106" }, "test"));
             Assert.Equal(Wave5ErrorCodes.Sys_User_CheckDB_UserCodeNotFound, exNotFound.ErrCode);
 
             // Âm 2: Mật khẩu mới < 6 ký tự
             var exShort = await Assert.ThrowsAsync<SkycicBizException>(() =>
-                w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "admin@htc.vn", Mst = "0100109106", NewPassword = "123" }, "test"));
+                w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "admin@vinacore.vn", Mst = "0100109106", NewPassword = "123" }, "test"));
             Assert.Equal(Wave5ErrorCodes.Sys_User_ChangePassword_InvalidPasswordNew, exShort.ErrCode);
 
             // Dương: cấp lại mật khẩu
-            var ok = await w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "admin@htc.vn", Mst = "0100109106", NewPassword = "NewPassW5!" }, "test");
+            var ok = await w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "admin@vinacore.vn", Mst = "0100109106", NewPassword = "NewPassW5!" }, "test");
             Assert.True(ok.Success);
             Assert.Equal("ADMIN", ok.UserCode);
             Assert.StartsWith("RESET-", ok.VerificationCode);

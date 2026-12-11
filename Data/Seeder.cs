@@ -247,13 +247,13 @@ public static class Seeder
                     CustomerCodeSys = "CTMS.20260801.0001", CustomerCode = "NCC-HTC", CustomerName = "Công ty CP Hyundai Thành Công Việt Nam",
                     CustomerNameEn = "Hyundai Thanh Cong Vietnam JSC", CustomerType = "TOCHUC", CustomerTypeName = "Tổ chức",
                     CustomerGrpCode = "GRP-NCC", CustomerGrpName = "Nhà cung cấp chính hãng", CustomerSourceCode = "SRC-DIRECT", CustomerSourceNameActual = "Hợp đồng trực tiếp",
-                    CustomerPhoneNo = "02437959999", CustomerMobilePhone = "0901000888", CustomerEmail = "supply@htc.vn",
+                    CustomerPhoneNo = "02437959999", CustomerMobilePhone = "0901000888", CustomerEmail = "supply@vinacore.vn",
                     CustomerAddress = "KCN Gián Khẩu, Gia Viễn, Ninh Bình", ProvinceCode = "NB", ProvinceName = "Ninh Bình", DistrictCode = "GV", DistrictName = "Gia Viễn", AreaCode = "MB", AreaName = "Miền Bắc",
                     Mst = "2700222111", TaxCode = "2700222111", BankCode = "VCB", BankName = "Vietcombank", BankAccountNo = "0011001234567",
                     RepresentName = "Nguyễn Anh Tuấn", RepresentPosition = "Giám đốc cung ứng", UserCodeOwner = "seed",
-                    ContactName = "Trần Minh Đức", ContactPhone = "0912345678", ContactEmail = "duc.tm@htc.vn",
+                    ContactName = "Trần Minh Đức", ContactPhone = "0912345678", ContactEmail = "duc.tm@vinacore.vn",
                     InvoiceCustomerName = "Trần Minh Đức", InvoiceOrgName = "Công ty CP Hyundai Thành Công Việt Nam",
-                    InvoiceCustomerAddress = "KCN Gián Khẩu, Ninh Bình", InvoiceEmailSend = "hoadon@htc.vn",
+                    InvoiceCustomerAddress = "KCN Gián Khẩu, Ninh Bình", InvoiceEmailSend = "hoadon@vinacore.vn",
                     FlagSupplier = true, FlagActive = true, CodeGuid = Guid.NewGuid().ToString("D"), CreatedBy = "seed"
                 },
                 new Customer

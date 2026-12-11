@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MiniWMS.Models;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TURBO-B WAVE 3 — ENTITIES PORT 1:1 TỪ SKYCIC.INVENTORY (DEV/V10)
+// TURBO-B WAVE 3 — ENTITIES PORT 1:1 TỪ VinaWMS (DEV/V10)
 // ═══════════════════════════════════════════════════════════════════════════
 
 // MstBrand đã hợp nhất về Models/Entities.cs.

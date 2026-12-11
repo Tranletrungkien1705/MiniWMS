@@ -64,10 +64,10 @@ public static class TurboBWave2Seeder
         if (!await db.SysUsers.AnyAsync())
         {
             db.SysUsers.AddRange(
-                new SysUser { UserCode = "ADMIN", UserName = "Quản trị hệ thống", Email = "admin@htc.vn", PhoneNo = "0901000001", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" },
-                new SysUser { UserCode = "KHO_HN", UserName = "Trần Văn Kho", Email = "kho.hn@htc.vn", PhoneNo = "0901222333", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" },
-                new SysUser { UserCode = "KHO_HCM", UserName = "Lê Thị Thủ", Email = "kho.hcm@htc.vn", PhoneNo = "0909444555", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" },
-                new SysUser { UserCode = "KETOAN", UserName = "Nguyễn Thu Kế Toán", Email = "ketoan@htc.vn", PhoneNo = "0908333444", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" }
+                new SysUser { UserCode = "ADMIN", UserName = "Quản trị hệ thống", Email = "admin@vinacore.vn", PhoneNo = "0901000001", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" },
+                new SysUser { UserCode = "KHO_HN", UserName = "Trần Văn Kho", Email = "kho.hn@vinacore.vn", PhoneNo = "0901222333", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" },
+                new SysUser { UserCode = "KHO_HCM", UserName = "Lê Thị Thủ", Email = "kho.hcm@vinacore.vn", PhoneNo = "0909444555", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" },
+                new SysUser { UserCode = "KETOAN", UserName = "Nguyễn Thu Kế Toán", Email = "ketoan@vinacore.vn", PhoneNo = "0908333444", FlagActive = true, LogLuAt = DateTime.UtcNow, LogLuBy = "seed" }
             );
             await db.SaveChangesAsync();
         }

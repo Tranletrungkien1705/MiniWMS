@@ -152,7 +152,7 @@ public sealed class ReturnSupSearchFilter
 }
 
 /// <summary>
-/// Nghiệp vụ Wave 4 port 1:1 từ Skycic.Inventory (Dev/V10):
+/// Nghiệp vụ Wave 4 port 1:1 từ VinaWMS (Dev/V10):
 /// 1. InvFInvAudit/Audit.cshtml (BindDataInvF_InvAudit — Danh sách/Lọc/Phân trang Kiểm kê)
 /// 2. InvFInvAudit/Action.cshtml (Action — Thực hiện kiểm kê, FlagAudit 'Đã kiểm')
 /// 3. Inv_CostPriceHist/BindDataInv_CostPriceHist.cshtml (Bảng giá vốn & cập nhật UpdMulti/AddMulti)

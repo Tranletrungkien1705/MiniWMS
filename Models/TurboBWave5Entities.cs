@@ -3,14 +3,14 @@ using Microsoft.EntityFrameworkCore;
 namespace MiniWMS.Models;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TURBO-B WAVE 5 — ENTITIES PORT 1:1 TỪ 2020.3.SKYCIC.INVENTORY (DEV/V10)
+// TURBO-B WAVE 5 — ENTITIES PORT 1:1 TỪ VinaWMS (DEV/V10)
 // Tách file TurboBWave5* hạn chế xung đột merge về master.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Hằng số mã lỗi chuẩn lấy trực tiếp từ <c>Error.idN.Inventory.cs</c>,
 /// <c>Error.Inventory.Biz.ALL.V10.cs</c> và <c>Error.idN.InBrand.cs</c>
-/// (2020.3.Skycic.Inventory — tuyệt đối không bịa mã lỗi).
+/// (VinaWMS — tuyệt đối không bịa mã lỗi).
 /// </summary>
 public static class Wave5ErrorCodes
 {

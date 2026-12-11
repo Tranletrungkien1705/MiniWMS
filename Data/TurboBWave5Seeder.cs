@@ -26,7 +26,7 @@ public static class TurboBWave5Seeder
                 changedUsers = true;
             }
             if (string.IsNullOrWhiteSpace(u.Mst)) { u.Mst = "0100109106"; changedUsers = true; }
-            if (string.IsNullOrWhiteSpace(u.Email)) { u.Email = $"{u.UserCode.ToLowerInvariant()}@htc.vn"; changedUsers = true; }
+            if (string.IsNullOrWhiteSpace(u.Email)) { u.Email = $"{u.UserCode.ToLowerInvariant()}@vinacore.vn"; changedUsers = true; }
             if (string.IsNullOrWhiteSpace(u.NetworkId)) { u.NetworkId = "NET-HTC-01"; changedUsers = true; }
         }
         if (changedUsers) await db.SaveChangesAsync();
@@ -37,7 +37,7 @@ public static class TurboBWave5Seeder
             {
                 UserCode = "PENDING_ACT",
                 UserName = "Tài khoản chờ kích hoạt",
-                Email = "pending@htc.vn",
+                Email = "pending@vinacore.vn",
                 PhoneNo = "0903334445",
                 Mst = "0100109106",
                 NetworkId = "NET-HTC-01",

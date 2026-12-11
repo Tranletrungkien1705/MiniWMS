@@ -46,7 +46,7 @@ public sealed class CustomerFilter
 }
 
 /// <summary>
-/// Nghiệp vụ Wave 2 port 1:1 từ Skycic.Inventory (Dev/V10):
+/// Nghiệp vụ Wave 2 port 1:1 từ VinaWMS (Dev/V10):
 /// - Khách hàng trả hàng vào kho: Load_Table_InvF_InventoryCusReturnDtl (InvCusReturn + InvCusReturnLine)
 /// - Hàng hóa kho: ProductInformation_Update + BindDataMst_Product (Product mở rộng Mst_Product)
 /// - Khách hàng / NCC / Đối tác: BindDataMst_Customer (Customer / Mst_Customer)

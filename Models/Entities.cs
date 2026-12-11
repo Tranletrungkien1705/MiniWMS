@@ -28,7 +28,7 @@ public class Warehouse : IOrgOwned
 }
 
 /// <summary>
-/// Mặt hàng/vật tư — mở rộng port 1:1 <c>Mst_Product</c> (idn.Skycic.Inventory.Common/Models/ProductCentrer/Mst_Product.cs,
+/// Mặt hàng/vật tư — mở rộng port 1:1 <c>Mst_Product</c> (VinaCore.WMS.Common/Models/ProductCentrer/Mst_Product.cs,
 /// ProductInformation_Update.cshtml &amp; BindDataMst_Product.cshtml).
 /// Giữ nguyên toàn bộ cột cũ để tương thích ngược WmsService / SPA / Wave 1.
 /// </summary>
@@ -112,7 +112,7 @@ public class MediaAsset
 
 /// <summary>
 /// Phiếu kho (nhập/xuất/chuyển). Mở rộng 1:1 cột nghiệp vụ từ Skycic
-/// <c>InvF_InventoryIn</c> &amp; <c>InvF_InventoryOut</c> (idn.Skycic.Inventory.Common/Models).
+/// <c>InvF_InventoryIn</c> &amp; <c>InvF_InventoryOut</c> (VinaCore.WMS.Common/Models).
 /// Post → cập nhật tồn. Đối tác = NCC (nhập) hoặc khách hàng (xuất).
 /// </summary>
 public class StockDoc : IOrgOwned
@@ -237,7 +237,7 @@ public class StockDocLine : IOrgOwned
 }
 
 /// <summary>
-/// Phiếu xuất trả nhà cung cấp — port 1:1 <c>InvF_InventoryReturnSup</c> (idn.Skycic.Inventory.Common/Models/InvF_InventoryReturnSup.cs).
+/// Phiếu xuất trả nhà cung cấp — port 1:1 <c>InvF_InventoryReturnSup</c> (VinaCore.WMS.Common/Models/InvF_InventoryReturnSup.cs).
 /// </summary>
 public class InvReturnSup : IOrgOwned
 {
@@ -273,7 +273,7 @@ public class InvReturnSup : IOrgOwned
 
 /// <summary>
 /// Chi tiết hàng hóa phiếu xuất trả NCC — port 1:1 <c>InvF_InventoryReturnSupDtl</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryReturnSupDtl.cs &amp; Load_Table_InvF_InventoryReturnSup.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryReturnSupDtl.cs &amp; Load_Table_InvF_InventoryReturnSup.cshtml).
 /// </summary>
 public class InvReturnSupLine : IOrgOwned
 {
@@ -304,7 +304,7 @@ public class InvReturnSupLine : IOrgOwned
 
 /// <summary>
 /// Phiếu khách hàng trả lại hàng vào kho — port 1:1 <c>InvF_InventoryCusReturn</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryCusReturn.cs). Liên kết trực tiếp với phiếu xuất <c>InvF_InventoryOut</c> qua <see cref="RefNo"/>.
+/// (VinaCore.WMS.Common/Models/InvF_InventoryCusReturn.cs). Liên kết trực tiếp với phiếu xuất <c>InvF_InventoryOut</c> qua <see cref="RefNo"/>.
 /// </summary>
 public class InvCusReturn : IOrgOwned
 {
@@ -385,7 +385,7 @@ public class InvCusReturnLine : IOrgOwned
 
 /// <summary>
 /// Danh mục khách hàng / nhà cung cấp / đối tác — port 1:1 <c>Mst_Customer</c>
-/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_Customer.cs &amp; BindDataMst_Customer.cshtml).
+/// (VinaCore.WMS.Common/Models/CustomerCentrer/Mst_Customer.cs &amp; BindDataMst_Customer.cshtml).
 /// </summary>
 public class Customer : IOrgOwned
 {
@@ -465,7 +465,7 @@ public class Customer : IOrgOwned
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
-/// Phiếu kiểm kê kho — port 1:1 <c>InvF_InvAudit</c> (idn.Skycic.Inventory.Common/Models/InvF_InvAudit.cs).
+/// Phiếu kiểm kê kho — port 1:1 <c>InvF_InvAudit</c> (VinaCore.WMS.Common/Models/InvF_InvAudit.cs).
 /// Luồng trạng thái: PENDING → APPROVE (sinh phiếu điều chỉnh tồn kho) → FINISH, hoặc CANCEL.
 /// </summary>
 public class InvAudit : IOrgOwned
@@ -753,7 +753,7 @@ public class SalesOrderLine : IOrgOwned
 
 /// <summary>
 /// Lịch sử giá vốn hàng hóa theo kho và thời điểm hiệu lực — port 1:1 <c>Inv_CostPriceHist</c>
-/// (idn.Skycic.Inventory.Common/Models/Inv_CostPriceHist.cs &amp; BindDataInv_CostPriceHist.cshtml / BindDataInv_CostPriceHist_Calc.cshtml).
+/// (VinaCore.WMS.Common/Models/Inv_CostPriceHist.cs &amp; BindDataInv_CostPriceHist.cshtml / BindDataInv_CostPriceHist_Calc.cshtml).
 /// </summary>
 public class InvCostPriceHist : IOrgOwned
 {
@@ -798,7 +798,7 @@ public class InvCostPriceHist : IOrgOwned
 
 /// <summary>
 /// Lệnh điều chuyển kho — port 1:1 <c>InvF_MoveOrd</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_MoveOrd.cs &amp; BindDataInvF_MoveOrd.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_MoveOrd.cs &amp; BindDataInvF_MoveOrd.cshtml).
 /// Luồng trạng thái: PENDING → APPROVE (sinh StockDoc Transfer + cập nhật tồn kho &amp; Lô/Serial) hoặc CANCEL.
 /// </summary>
 public class InvMoveOrd : IOrgOwned
@@ -838,7 +838,7 @@ public class InvMoveOrd : IOrgOwned
 
 /// <summary>
 /// Chi tiết hàng hóa lệnh điều chuyển — port 1:1 <c>InvF_MoveOrdDtl</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_MoveOrdDtl.cs).
+/// (VinaCore.WMS.Common/Models/InvF_MoveOrdDtl.cs).
 /// </summary>
 public class InvMoveOrdLine : IOrgOwned
 {
@@ -868,7 +868,7 @@ public class InvMoveOrdLine : IOrgOwned
 
 /// <summary>
 /// Chi tiết Lô điều chuyển kho — port 1:1 <c>InvF_MoveOrdInstLot</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_MoveOrdInstLot.cs).
+/// (VinaCore.WMS.Common/Models/InvF_MoveOrdInstLot.cs).
 /// </summary>
 public class InvMoveOrdLot : IOrgOwned
 {
@@ -890,7 +890,7 @@ public class InvMoveOrdLot : IOrgOwned
 
 /// <summary>
 /// Chi tiết Serial điều chuyển kho — port 1:1 <c>InvF_MoveOrdInstSerial</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_MoveOrdInstSerial.cs).
+/// (VinaCore.WMS.Common/Models/InvF_MoveOrdInstSerial.cs).
 /// </summary>
 public class InvMoveOrdSerial : IOrgOwned
 {
@@ -919,7 +919,7 @@ public class InvMoveOrdSerial : IOrgOwned
 
 /// <summary>
 /// Mã QR xác thực hàng hóa nhập kho — port 1:1 <c>InvF_InventoryInQR</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInQR.cs &amp; Load_Table_InvF_InventoryInQR.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryInQR.cs &amp; Load_Table_InvF_InventoryInQR.cshtml).
 /// </summary>
 public class InvInQr : IOrgOwned
 {
@@ -943,7 +943,7 @@ public class InvInQr : IOrgOwned
 
 /// <summary>
 /// Chi tiết Lô hàng nhập kho — port 1:1 <c>InvF_InventoryInInstLot</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInInstLot.cs &amp; InvF_InventoryIn/Lo.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryInInstLot.cs &amp; InvF_InventoryIn/Lo.cshtml).
 /// </summary>
 public class InvInLot : IOrgOwned
 {
@@ -968,7 +968,7 @@ public class InvInLot : IOrgOwned
 
 /// <summary>
 /// Chi tiết Serial hàng nhập kho — port 1:1 <c>InvF_InventoryInInstSerial</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInInstSerial.cs &amp; InvF_InventoryIn/Serial.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryInInstSerial.cs &amp; InvF_InventoryIn/Serial.cshtml).
 /// </summary>
 public class InvInSerial : IOrgOwned
 {
@@ -988,7 +988,7 @@ public class InvInSerial : IOrgOwned
 
 /// <summary>
 /// Tệp đính kèm hồ sơ phiếu xuất kho — port 1:1 <c>InvF_InventoryOutAttachFile</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryOutAttachFile.cs &amp; ShowPopupProFile.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryOutAttachFile.cs &amp; ShowPopupProFile.cshtml).
 /// </summary>
 public class InvOutAttachFile : IOrgOwned
 {
@@ -1016,7 +1016,7 @@ public class InvOutAttachFile : IOrgOwned
 
 /// <summary>
 /// Phiếu xuất kho thành phẩm — port 1:1 <c>InvF_InventoryOutFG</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryOutFG.cs &amp; InvF_InventoryOutFG/Approve.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryOutFG.cs &amp; InvF_InventoryOutFG/Approve.cshtml).
 /// </summary>
 public class InvOutFg : IOrgOwned
 {
@@ -1063,7 +1063,7 @@ public class InvOutFg : IOrgOwned
 
 /// <summary>
 /// Chi tiết sản phẩm phiếu xuất kho thành phẩm — port 1:1 <c>InvF_InventoryOutFGDtl</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryOutFGDtl.cs &amp; InvF_InventoryOutFG/Approve.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryOutFGDtl.cs &amp; InvF_InventoryOutFG/Approve.cshtml).
 /// </summary>
 public class InvOutFgLine : IOrgOwned
 {
@@ -1085,7 +1085,7 @@ public class InvOutFgLine : IOrgOwned
 
 /// <summary>
 /// Lệnh sửa chữa dịch vụ — port 1:1 <c>Ser_RO</c>
-/// (idn.Skycic.Inventory.Common/Models/Veloca/Ser_RO.cs &amp; InvF_InventoryOut/BindData_Ser_RO.cshtml).
+/// (VinaCore.WMS.Common/Models/Veloca/Ser_RO.cs &amp; InvF_InventoryOut/BindData_Ser_RO.cshtml).
 /// </summary>
 public class SerRo : IOrgOwned
 {
@@ -1131,7 +1131,7 @@ public class SerRo : IOrgOwned
 
 /// <summary>
 /// Người dùng quản lý nhận thông báo — port 1:1 <c>Mst_ManageNotify</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_ManageNotify.cs &amp; BindDataMap_UserInNotifyType.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_ManageNotify.cs &amp; BindDataMap_UserInNotifyType.cshtml).
 /// </summary>
 public class MstManageNotify : IOrgOwned
 {
@@ -1147,7 +1147,7 @@ public class MstManageNotify : IOrgOwned
 
 /// <summary>
 /// Loại thông báo hệ thống — port 1:1 <c>Mst_NotifyType</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_NotifyType.cs &amp; BindDataMap_UserInNotifyType.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_NotifyType.cs &amp; BindDataMap_UserInNotifyType.cshtml).
 /// </summary>
 public class MstNotifyType : IOrgOwned
 {
@@ -1162,7 +1162,7 @@ public class MstNotifyType : IOrgOwned
 
 /// <summary>
 /// Phân quyền nhận thông báo theo người dùng &amp; loại thông báo — port 1:1 <c>Map_UserInNotifyType</c>
-/// (idn.Skycic.Inventory.Common/Models/Map_UserInNotifyType.cs &amp; BindDataMap_UserInNotifyType.cshtml).
+/// (VinaCore.WMS.Common/Models/Map_UserInNotifyType.cs &amp; BindDataMap_UserInNotifyType.cshtml).
 /// </summary>
 public class MapUserInNotifyType : IOrgOwned
 {
@@ -1177,7 +1177,7 @@ public class MapUserInNotifyType : IOrgOwned
 
 /// <summary>
 /// Danh mục nhãn hiệu hàng hóa — port 1:1 <c>Mst_Brand</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_Brand.cs &amp; BindDataMstBrand.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_Brand.cs &amp; BindDataMstBrand.cshtml).
 /// </summary>
 public class MstBrand : IOrgOwned
 {
@@ -1195,7 +1195,7 @@ public class MstBrand : IOrgOwned
 
 /// <summary>
 /// Định mức thành phần hàng hóa Combo — port 1:1 <c>Prd_BOM</c>
-/// (idn.Skycic.Inventory.Common/Models/ProductCentrer/Prd_BOM.cs &amp; InvFInventoryReturnSup/Combo.cshtml).
+/// (VinaCore.WMS.Common/Models/ProductCentrer/Prd_BOM.cs &amp; InvFInventoryReturnSup/Combo.cshtml).
 /// </summary>
 public class PrdBom : IOrgOwned
 {
@@ -1221,12 +1221,12 @@ public class PrdBom : IOrgOwned
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// WAVE 7 ENTITIES — 100% CỘT NGUỒN 2020.3.Skycic.Inventory
+// WAVE 7 ENTITIES — 100% CỘT NGUỒN VinaWMS
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Người dùng hệ thống — port 1:1 <c>Sys_User</c>
-/// (idn.Skycic.Inventory.Common/Models/Sys_User.cs &amp; Sys_User/ChangePassword.cshtml).
+/// (VinaCore.WMS.Common/Models/Sys_User.cs &amp; Sys_User/ChangePassword.cshtml).
 /// </summary>
 public class SysUser : IOrgOwned
 {
@@ -1283,7 +1283,7 @@ public class SysUser : IOrgOwned
 
 /// <summary>
 /// Đơn vị / Doanh nghiệp đăng ký — port 1:1 <c>Mst_NNT</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_NNT.cs, Account/Create.cshtml &amp; Register/CreateNetwork*.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_NNT.cs, Account/Create.cshtml &amp; Register/CreateNetwork*.cshtml).
 /// </summary>
 public class MstNnt : IOrgOwned
 {
@@ -1341,7 +1341,7 @@ public class MstNnt : IOrgOwned
 
 /// <summary>
 /// Gói giải pháp dịch vụ iNOS — port 1:1 <c>OS_Inos_Package</c>
-/// (idn.Skycic.Inventory.Common/Models/OS_Inos_Package.cs &amp; Register/BuyPackage.cshtml).
+/// (VinaCore.WMS.Common/Models/OS_Inos_Package.cs &amp; Register/BuyPackage.cshtml).
 /// </summary>
 public class OsInosPackage : IOrgOwned
 {
@@ -1364,7 +1364,7 @@ public class OsInosPackage : IOrgOwned
 
 /// <summary>
 /// Mã giảm giá gói giải pháp — port 1:1 <c>Inos_DiscountCode</c>
-/// (idn.Skycic.Inventory.Common/Models/Inos_DiscountCode.cs &amp; RegisterController.cs).
+/// (VinaCore.WMS.Common/Models/Inos_DiscountCode.cs &amp; RegisterController.cs).
 /// </summary>
 public class InosDiscountCode : IOrgOwned
 {
@@ -1383,7 +1383,7 @@ public class InosDiscountCode : IOrgOwned
 
 /// <summary>
 /// Đơn hàng mua gói / tạo Network — port 1:1 <c>Inos_LicOrder</c>
-/// (idn.Skycic.Inventory.Common/Models/Inos_LicOrder.cs &amp; Register/*.cshtml).
+/// (VinaCore.WMS.Common/Models/Inos_LicOrder.cs &amp; Register/*.cshtml).
 /// </summary>
 public class InosLicOrder : IOrgOwned
 {
@@ -1430,7 +1430,7 @@ public class InosLicOrderDetail : IOrgOwned
 
 /// <summary>
 /// Nhóm kinh doanh / Chi nhánh (CN) — port 1:1 <c>Mst_BusinessGroup</c>
-/// (idn.Skycic.Inventory.Common/Models/Veloca/Mst_BusinessGroup.cs &amp; ShowPopupInvF_Inventory*_UpdBusinessGroupCode.cshtml).
+/// (VinaCore.WMS.Common/Models/Veloca/Mst_BusinessGroup.cs &amp; ShowPopupInvF_Inventory*_UpdBusinessGroupCode.cshtml).
 /// </summary>
 public class MstBusinessGroup : IOrgOwned
 {
@@ -1447,7 +1447,7 @@ public class MstBusinessGroup : IOrgOwned
 
 /// <summary>
 /// Phiếu nhập kho thành phẩm — port 1:1 <c>InvF_InventoryInFG</c>
-/// (idn.Skycic.Inventory.Common/Models/InvF_InventoryInFG.cs &amp; InvF_InventoryInFG/Detail.cshtml).
+/// (VinaCore.WMS.Common/Models/InvF_InventoryInFG.cs &amp; InvF_InventoryInFG/Detail.cshtml).
 /// </summary>
 public class InvInFg : IOrgOwned
 {
@@ -1527,12 +1527,12 @@ public class InvInFgSerial : IOrgOwned
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// WAVE 8 ENTITIES — PORT 1:1 2020.3.SKYCIC.INVENTORY
+// WAVE 8 ENTITIES — PORT 1:1 VinaWMS
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Cơ quan thuế / Chi cục thuế — port 1:1 <c>Mst_GovTaxID</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_GovTaxID.cs, LoadMst_GovTaxID.cshtml &amp; LoadMst_GovTaxIDInSolution.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_GovTaxID.cs, LoadMst_GovTaxID.cshtml &amp; LoadMst_GovTaxIDInSolution.cshtml).
 /// </summary>
 public class MstGovTaxId : IOrgOwned
 {
@@ -1558,7 +1558,7 @@ public class MstGovTaxId : IOrgOwned
 
 /// <summary>
 /// Danh mục Tỉnh / Thành phố — port 1:1 <c>Mst_Province</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_Province.cs &amp; LoadData/LoadMst_Province.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_Province.cs &amp; LoadData/LoadMst_Province.cshtml).
 /// </summary>
 public class MstProvince : IOrgOwned
 {
@@ -1576,7 +1576,7 @@ public class MstProvince : IOrgOwned
 
 /// <summary>
 /// Danh mục Quận / Huyện — port 1:1 <c>Mst_District</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_District.cs, phục vụ ràng buộc FK Tỉnh/Huyện cho Mst_Ward).
+/// (VinaCore.WMS.Common/Models/Mst_District.cs, phục vụ ràng buộc FK Tỉnh/Huyện cho Mst_Ward).
 /// </summary>
 public class MstDistrict : IOrgOwned
 {
@@ -1595,7 +1595,7 @@ public class MstDistrict : IOrgOwned
 
 /// <summary>
 /// Danh mục Phường / Xã — port 1:1 <c>Mst_Ward</c>
-/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_Ward.cs &amp; LoadData/LoadMst_Ward.cshtml).
+/// (VinaCore.WMS.Common/Models/CustomerCentrer/Mst_Ward.cs &amp; LoadData/LoadMst_Ward.cshtml).
 /// </summary>
 public class MstWard : IOrgOwned
 {
@@ -1613,7 +1613,7 @@ public class MstWard : IOrgOwned
 
 /// <summary>
 /// Nhóm người dùng hệ thống — port 1:1 <c>Sys_Group</c>
-/// (idn.Skycic.Inventory.Common/Models/Sys_Group.cs).
+/// (VinaCore.WMS.Common/Models/Sys_Group.cs).
 /// </summary>
 public class SysGroup : IOrgOwned
 {
@@ -1629,7 +1629,7 @@ public class SysGroup : IOrgOwned
 
 /// <summary>
 /// Đối tượng phân quyền (Menu / Button / Function) — port 1:1 <c>Sys_Object</c>
-/// (idn.Skycic.Inventory.Common/Models/Sys_Object.cs &amp; Sys_Group/GetSysObject.cshtml).
+/// (VinaCore.WMS.Common/Models/Sys_Object.cs &amp; Sys_Group/GetSysObject.cshtml).
 /// </summary>
 public class SysObject : IOrgOwned
 {
@@ -1649,7 +1649,7 @@ public class SysObject : IOrgOwned
 
 /// <summary>
 /// Quyền truy cập module của nhóm người dùng — port 1:1 <c>Sys_Access</c>
-/// (idn.Skycic.Inventory.Common/Models/Sys_Access.cs &amp; Sys_Group/GetSysObject.cshtml).
+/// (VinaCore.WMS.Common/Models/Sys_Access.cs &amp; Sys_Group/GetSysObject.cshtml).
 /// </summary>
 public class SysAccess : IOrgOwned
 {
@@ -1663,7 +1663,7 @@ public class SysAccess : IOrgOwned
 
 /// <summary>
 /// Phân nhóm người dùng — port 1:1 <c>Sys_UserInGroup</c>
-/// (idn.Skycic.Inventory.Common/Models/Sys_UserInGroup.cs &amp; Sys_Group/GetSysUser.cshtml).
+/// (VinaCore.WMS.Common/Models/Sys_UserInGroup.cs &amp; Sys_Group/GetSysUser.cshtml).
 /// </summary>
 public class SysUserInGroup : IOrgOwned
 {
@@ -1678,7 +1678,7 @@ public class SysUserInGroup : IOrgOwned
 
 /// <summary>
 /// Phân quyền kho cho người dùng — port 1:1 <c>Mst_UserMapInventory</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_UserMapInventory.cs &amp; Mst_UserMapInventory/GetUserMapInventory.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_UserMapInventory.cs &amp; Mst_UserMapInventory/GetUserMapInventory.cshtml).
 /// </summary>
 public class MstUserMapInventory : IOrgOwned
 {
@@ -1693,12 +1693,12 @@ public class MstUserMapInventory : IOrgOwned
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// WAVE 9 ENTITIES — PORT 1:1 2020.3.SKYCIC.INVENTORY
+// WAVE 9 ENTITIES — PORT 1:1 VinaWMS
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// Loại khách hàng — port 1:1 <c>Mst_CustomerType</c>
-/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_CustomerType.cs &amp; MainInformation.cshtml).
+/// (VinaCore.WMS.Common/Models/CustomerCentrer/Mst_CustomerType.cs &amp; MainInformation.cshtml).
 /// </summary>
 public class MstCustomerType : IOrgOwned
 {
@@ -1715,7 +1715,7 @@ public class MstCustomerType : IOrgOwned
 
 /// <summary>
 /// Loại giấy tờ tùy thân — port 1:1 <c>Mst_GovIDType</c>
-/// (idn.Skycic.Inventory.Common/Models/Mst_GovIDType.cs &amp; MainInformation.cshtml).
+/// (VinaCore.WMS.Common/Models/Mst_GovIDType.cs &amp; MainInformation.cshtml).
 /// </summary>
 public class MstGovIdType : IOrgOwned
 {
@@ -1737,7 +1737,7 @@ public class MstGovIdType : IOrgOwned
 
 /// <summary>
 /// Khách hàng thuộc Khu vực — port 1:1 <c>Mst_CustomerInArea</c>
-/// (idn.Skycic.Inventory.Common/Models/CustomerCentrer/Mst_CustomerInArea.cs &amp; MainInformation.cshtml).
+/// (VinaCore.WMS.Common/Models/CustomerCentrer/Mst_CustomerInArea.cs &amp; MainInformation.cshtml).
 /// </summary>
 public class MstCustomerInArea : IOrgOwned
 {
@@ -1756,7 +1756,7 @@ public class MstCustomerInArea : IOrgOwned
 
 /// <summary>
 /// Quản lý mã bí mật QR tem chống giả — port 1:1 <c>Inv_InventorySecret</c>
-/// (idn.Skycic.Inventory.Common/Models/Inv_InventorySecret.cs &amp; Inv_InventorySecret/RecordCount.cshtml).
+/// (VinaCore.WMS.Common/Models/Inv_InventorySecret.cs &amp; Inv_InventorySecret/RecordCount.cshtml).
 /// </summary>
 public class InvInventorySecret : IOrgOwned
 {
@@ -1780,7 +1780,7 @@ public class InvInventorySecret : IOrgOwned
 
 /// <summary>
 /// Danh mục loại mã SSCC hàng hóa — port 1:1 <c>Mst_SSCCType</c>
-/// (idn.Skycic.Inventory.Common/Models/ProductCentrer/Mst_SSCCType.cs &amp; Mst_Product/ProductOtherInformation.cshtml).
+/// (VinaCore.WMS.Common/Models/ProductCentrer/Mst_SSCCType.cs &amp; Mst_Product/ProductOtherInformation.cshtml).
 /// </summary>
 public class MstSsccType : IOrgOwned
 {
@@ -1796,7 +1796,7 @@ public class MstSsccType : IOrgOwned
 
 /// <summary>
 /// Định nghĩa trường động bổ sung sản phẩm — port 1:1 <c>Product_CustomField</c>
-/// (idn.Skycic.Inventory.Common/Models/ProductCentrer/Product_CustomField.cs &amp; Mst_Product/ProductOtherInformation.cshtml).
+/// (VinaCore.WMS.Common/Models/ProductCentrer/Product_CustomField.cs &amp; Mst_Product/ProductOtherInformation.cshtml).
 /// </summary>
 public class ProductCustomField : IOrgOwned
 {

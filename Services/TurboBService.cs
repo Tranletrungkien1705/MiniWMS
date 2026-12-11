@@ -182,7 +182,7 @@ public sealed class MstInvOutTypeUpdateReq
 }
 
 /// <summary>
-/// Nghiệp vụ 10 màn hình Turbo-B Wave 1 port 1:1 từ Skycic.Inventory (Dev/V10):
+/// Nghiệp vụ 10 màn hình Turbo-B Wave 1 port 1:1 từ VinaWMS (Dev/V10):
 /// 1. BindData_Rpt_InvF_InventoryOutDtl.cshtml
 /// 2. BindData_WG_Rpt_Inv_InventoryBalance.cshtml
 /// 3. BindData_WG_Rpt_Summary_In_Pivot.cshtml

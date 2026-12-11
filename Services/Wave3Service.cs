@@ -118,7 +118,7 @@ public sealed class ExportCrossFilter
 }
 
 /// <summary>
-/// Nghiệp vụ Wave 3 port 1:1 từ Skycic.Inventory (Dev/V10):
+/// Nghiệp vụ Wave 3 port 1:1 từ VinaWMS (Dev/V10):
 /// 1. Lst_Product (InvF_InventoryOut/Lst_Product.cshtml)
 /// 2. ProductInformation (InvF_InventoryCusReturn/ProductInformation.cshtml)
 /// 3. LoKiemKe (InvFInvAudit/LoKiemKe.cshtml)
