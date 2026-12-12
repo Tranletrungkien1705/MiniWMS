@@ -60,6 +60,7 @@ import GenericModulePage from './pages/GenericModulePage'
 import AllScreensPage from './pages/AllScreensPage'
 import WmsExecutionPage from './pages/WmsExecutionPage'
 import InvFTempPrintPage from './pages/InvFTempPrintPage'
+import WarehouseDocDetailPage from './pages/WarehouseDocDetailPage'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
@@ -108,7 +109,8 @@ function groupIcon(group = '', id = '') {
  */
 function isExportScreen(pathname) {
   if (pathname.startsWith('/catalog/')) return true
-  return ['/inv-in', '/inv-out', '/move-ord', '/inv-audit', '/stock', '/reports', '/all-screens', '/inv-temp-print'].includes(pathname)
+  if (/^\/(inv-in|inv-out|inv-audit|inv-move|move-ord)(\/|$)/.test(pathname)) return true
+  return ['/stock', '/reports', '/all-screens', '/inv-temp-print'].includes(pathname)
 }
 
 function SessionModal({ session, onClose, onLogout }) {
@@ -352,6 +354,8 @@ function Shell() {
     const [p, qStr] = it.to.split('?')
     if (qStr) return loc.pathname === p && loc.search === `?${qStr}`
     if (p === '/') return loc.pathname === '/'
+    if (p === '/move-ord' && loc.pathname.startsWith('/inv-move/')) return true
+    if (['/inv-in', '/inv-out', '/inv-audit', '/move-ord'].includes(p) && loc.pathname.startsWith(`${p}/`)) return true
     return loc.pathname === p && !navGroups.some(g => g.items.some(x => x.to === `${loc.pathname}${loc.search}`))
   }
 
@@ -393,6 +397,14 @@ function Shell() {
 
   const breadcrumb = useMemo(() => {
     const full = `${loc.pathname}${loc.search || ''}`
+    if (loc.pathname === '/inv-in/new') return { group: 'Nhập & Xuất kho', label: 'Tạo Phiếu Nhập kho', key: 'inout' }
+    if (loc.pathname.startsWith('/inv-in/')) return { group: 'Nhập & Xuất kho', label: 'Chi tiết Phiếu Nhập kho', key: 'inout' }
+    if (loc.pathname === '/inv-out/new') return { group: 'Nhập & Xuất kho', label: 'Tạo Phiếu Xuất kho', key: 'inout' }
+    if (loc.pathname.startsWith('/inv-out/')) return { group: 'Nhập & Xuất kho', label: 'Chi tiết Phiếu Xuất kho', key: 'inout' }
+    if (loc.pathname === '/inv-audit/new') return { group: 'Điều hành & Kiểm kê', label: 'Tạo Phiếu Kiểm kê kho', key: 'transfer' }
+    if (loc.pathname.startsWith('/inv-audit/')) return { group: 'Điều hành & Kiểm kê', label: 'Chi tiết Phiếu Kiểm kê', key: 'transfer' }
+    if (loc.pathname === '/inv-move/new' || loc.pathname === '/move-ord/new') return { group: 'Điều hành & Kiểm kê', label: 'Tạo Lệnh Điều chuyển kho', key: 'transfer' }
+    if (loc.pathname.startsWith('/inv-move/') || loc.pathname.startsWith('/move-ord/')) return { group: 'Điều hành & Kiểm kê', label: 'Chi tiết Lệnh Điều chuyển', key: 'transfer' }
     for (const g of navGroups) {
       const hit = g.items.find(it => it.to === full) || g.items.find(it => it.to.split('?')[0] === loc.pathname)
       if (hit) return { group: g.label, label: hit.label, key: g.key }
@@ -724,9 +736,20 @@ export default function App() {
         <Route element={<Shell />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/inv-in" element={<InvInPage />} />
+          <Route path="/inv-in/new" element={<WarehouseDocDetailPage docType="inv-in" />} />
+          <Route path="/inv-in/:id" element={<WarehouseDocDetailPage docType="inv-in" />} />
           <Route path="/inv-out" element={<InvOutPage />} />
+          <Route path="/inv-out/new" element={<WarehouseDocDetailPage docType="inv-out" />} />
+          <Route path="/inv-out/:id" element={<WarehouseDocDetailPage docType="inv-out" />} />
           <Route path="/move-ord" element={<InvMoveOrdPage />} />
+          <Route path="/move-ord/new" element={<WarehouseDocDetailPage docType="inv-move" />} />
+          <Route path="/move-ord/:id" element={<WarehouseDocDetailPage docType="inv-move" />} />
+          <Route path="/inv-move" element={<InvMoveOrdPage />} />
+          <Route path="/inv-move/new" element={<WarehouseDocDetailPage docType="inv-move" />} />
+          <Route path="/inv-move/:id" element={<WarehouseDocDetailPage docType="inv-move" />} />
           <Route path="/inv-audit" element={<InvAuditPage />} />
+          <Route path="/inv-audit/new" element={<WarehouseDocDetailPage docType="inv-audit" />} />
+          <Route path="/inv-audit/:id" element={<WarehouseDocDetailPage docType="inv-audit" />} />
           <Route path="/stock" element={<InventoryStockPage />} />
           <Route path="/execution" element={<WmsExecutionPage />} />
           <Route path="/media" element={<MediaLibraryPage />} />

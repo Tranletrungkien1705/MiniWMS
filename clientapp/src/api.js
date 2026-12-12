@@ -99,7 +99,7 @@ function normalizeExportPayload({ title, subtitle, fileName, columns, rows }) {
   return { title, subtitle, fileName, columns: cols, rows: cleanRows }
 }
 
-export async function downloadExportFile(path, fallbackFilename = 'export.bin') {
+export async function downloadExportFile(path, fallbackFilename = 'export.bin', title = '') {
   const url = path.startsWith('/api/') ? path : BASE + path
   const res = await fetch(url, { method: 'GET', credentials: 'same-origin' })
   if (!res.ok) {
@@ -109,7 +109,41 @@ export async function downloadExportFile(path, fallbackFilename = 'export.bin') 
     throw new Error(msg || `Lỗi tải tệp HTTP ${res.status}`)
   }
   const blob = await res.blob()
-  triggerBlobDownload(blob, parseDownloadFilename(res, fallbackFilename))
+  triggerBlobDownload(blob, parseDownloadFilename(res, fallbackFilename), title || fallbackFilename)
+}
+
+export async function fetchExportBlob(path) {
+  const url = path.startsWith('/api/') ? path : BASE + path
+  const res = await fetch(url, { method: 'GET', credentials: 'same-origin' })
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    let msg = text
+    try { const j = JSON.parse(text); msg = j?.error || j?.msg || msg } catch { /* ignore */ }
+    throw new Error(msg || `Lỗi tải PDF HTTP ${res.status}`)
+  }
+  return {
+    blob: await res.blob(),
+    fileName: parseDownloadFilename(res, 'chung-tu-kho.pdf')
+  }
+}
+
+export async function postTablePdfBlob({ title = 'Chứng từ kho', subtitle = '', fileName = 'chung-tu-kho.pdf', columns = null, rows = [] }) {
+  const res = await fetch('/api/v1/export/table.pdf', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(normalizeExportPayload({ title, subtitle, fileName, columns, rows }))
+  })
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    let msg = text
+    try { const j = JSON.parse(text); msg = j?.error || j?.msg || msg } catch { /* ignore */ }
+    throw new Error(msg || `Lỗi tạo PDF HTTP ${res.status}`)
+  }
+  return {
+    blob: await res.blob(),
+    fileName: parseDownloadFilename(res, fileName)
+  }
 }
 
 async function postExportFile(endpoint, payload, fallbackFilename) {
@@ -240,6 +274,15 @@ export const api = {
   invInApprove: (id) => apiFetch(`/inv-in/${id}/approve`, { method: 'POST' }),
   invInCancel: (id) => apiFetch(`/inv-in/${id}/cancel`, { method: 'POST' }),
   invInDelete: (id) => apiFetch(`/inv-in/${id}`, { method: 'DELETE' }),
+  invInLots: (id) => apiFetch(`/inv-in/${id}/lots`).then(extractList),
+  invInLotsSave: (id, b) => apiFetch(`/inv-in/${id}/lots`, { method: 'POST', body: b }),
+  invInLotDelete: (id, lotId) => apiFetch(`/inv-in/${id}/lots/${lotId}`, { method: 'DELETE' }),
+  invInSerials: (id) => apiFetch(`/inv-in/${id}/serials`).then(extractList),
+  invInSerialsSave: (id, b) => apiFetch(`/inv-in/${id}/serials`, { method: 'POST', body: b }),
+  invInSerialDelete: (id, serialId) => apiFetch(`/inv-in/${id}/serials/${serialId}`, { method: 'DELETE' }),
+  invInQrList: (id) => apiFetch(`/inv-in/${id}/qr`).then(extractList),
+  invInQrAdd: (id, b) => apiFetch(`/inv-in/${id}/qr`, { method: 'POST', body: b }),
+  invInQrDelete: (id, qrId) => apiFetch(`/inv-in/${id}/qr/${qrId}`, { method: 'DELETE' }),
 
   // 2. Phiếu xuất kho
   invOutSearch: (f) => apiFetch('/inv-out/search' + qs(f)).then(extractList),
@@ -250,6 +293,11 @@ export const api = {
   invOutApprove: (id) => apiFetch(`/inv-out/${id}/approve`, { method: 'POST' }),
   invOutCancel: (id) => apiFetch(`/inv-out/${id}/cancel`, { method: 'POST' }),
   invOutDelete: (id) => apiFetch(`/inv-out/${id}`, { method: 'DELETE' }),
+  invOutTonKho: (id, productId) => apiFetch(`/inv-out/${id}/ton-kho` + qs({ productId })),
+  invOutTonKhoAlloc: (id, b) => apiFetch(`/inv-out/${id}/ton-kho`, { method: 'POST', body: b }),
+  invOutQrList: (ifInvOutNo) => apiFetch('/w7/inv-out/qr' + qs({ ifInvOutNo })).then(extractList),
+  invOutQrAdd: (b) => apiFetch('/w7/inv-out/qr', { method: 'POST', body: b }),
+  invOutQrDelete: (qrId) => apiFetch(`/w7/inv-out/qr/${qrId}`, { method: 'DELETE' }),
   invOutProducts: (f) => apiFetch('/inv-out/products' + qs(f)).then(extractList),
   /** Tra cứu Đơn hàng bán cho Modal xuất kho. */
   invOutOrdersSo: (f) => apiFetch('/inv-out/orders-so' + qs(f)).then(extractList),
@@ -287,6 +335,9 @@ export const api = {
   moveOrdApprove: (id) => apiFetch(`/inv-move-ord/${id}/approve`, { method: 'POST' }),
   moveOrdCancel: (id) => apiFetch(`/inv-move-ord/${id}/cancel`, { method: 'POST' }),
   moveOrdDelete: (id) => apiFetch(`/inv-move-ord/${id}`, { method: 'DELETE' }),
+  moveOrdLots: (id) => apiFetch(`/inv-move-ord/${id}/lots`),
+  moveOrdLotsSave: (id, b) => apiFetch(`/inv-move-ord/${id}/lots`, { method: 'POST', body: b }),
+  moveOrdLotDelete: (id, lotId) => apiFetch(`/inv-move-ord/${id}/lots/${lotId}`, { method: 'DELETE' }),
 
   // 4. Kiểm kê kho
   audits: (f) => apiFetch('/inv-audit/search' + qs(f)).then(extractList),
@@ -297,6 +348,15 @@ export const api = {
   auditApprove: (id) => apiFetch(`/inv-audit/${id}/approve`, { method: 'POST' }),
   auditFinish: (id) => apiFetch(`/inv-audit/${id}/finish`, { method: 'POST' }),
   auditCancel: (id) => apiFetch(`/inv-audit/${id}/cancel`, { method: 'POST' }),
+  auditLots: (id) => apiFetch(`/inv-audit/${id}/lots`).then(extractList),
+  auditLotsSave: (id, b) => apiFetch(`/inv-audit/${id}/lots`, { method: 'POST', body: b }),
+  auditLotUpdate: (id, lotId, b) => apiFetch(`/inv-audit/${id}/lots/${lotId}`, { method: 'PUT', body: b }),
+  auditLotDelete: (id, lotId) => apiFetch(`/inv-audit/${id}/lots/${lotId}`, { method: 'DELETE' }),
+  auditSerials: (id) => apiFetch(`/inv-audit/${id}/serials`).then(extractList),
+  auditSerialScan: (id, b) => apiFetch(`/inv-audit/${id}/serials/scan`, { method: 'POST', body: b }),
+  auditSerialsSave: (id, b) => apiFetch(`/inv-audit/${id}/serials`, { method: 'POST', body: b }),
+  auditSerialDelete: (id, serialId) => apiFetch(`/inv-audit/${id}/serials/${serialId}`, { method: 'DELETE' }),
+  balanceSerials: (f) => apiFetch('/reports/balance-serial' + qs(f)).then(extractList),
 
   // 5. Xuất chéo & Tính giá vốn bình quân
   exportCrossRoots: () => apiFetch('/inv-out/export-cross/roots').then(extractList),
