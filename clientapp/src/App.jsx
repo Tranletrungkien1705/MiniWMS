@@ -1,5 +1,5 @@
 /**
- * App.jsx — Khung ứng dụng Single Collapsible Sidebar của SkyCIC WMS Pro.
+ * App.jsx — Khung ứng dụng Single Collapsible Sidebar của VinaCore WMS Pro.
  * - Top Navbar Emerald (56px) gọn sạch với Breadcrumb Ngữ cảnh + Ctrl+K + Đăng nhập MiniSSO.
  * - Single Left Sidebar trắng sạch (256px, thu gọn 58px) chứa toàn bộ nhóm nghiệp vụ & Master + Mobile Drawer.
  * - Một cặp nút Xuất Excel (.xlsx) & In / Tải PDF theo ngữ cảnh màn hình hiện tại (VinaPageExportContext).
@@ -409,7 +409,7 @@ function Shell() {
       const hit = g.items.find(it => it.to === full) || g.items.find(it => it.to.split('?')[0] === loc.pathname)
       if (hit) return { group: g.label, label: hit.label, key: g.key }
     }
-    return { group: 'SkyCIC WMS Pro', label: 'Tổng quan Điều hành', key: 'overview' }
+    return { group: 'VinaCore WMS Pro', label: 'Tổng quan Điều hành', key: 'overview' }
   }, [loc.pathname, loc.search, navGroups])
 
   const totalSidebarItems = useMemo(
@@ -480,7 +480,7 @@ function Shell() {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 24 }}>
         <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', marginBottom: 0 }}>
-          <h2 className="card-title" style={{ marginBottom: 8 }}>SkyCIC WMS Pro</h2>
+          <h2 className="card-title" style={{ marginBottom: 8 }}>VinaCore WMS Pro</h2>
           <div className="muted" style={{ marginBottom: 14 }}>
             Đăng nhập tập trung MiniSSO chưa hoàn tất ({ssoError}). Vui lòng thử lại.
           </div>
@@ -519,7 +519,7 @@ function Shell() {
           <Link to="/" className="wms-brand" onClick={() => setMobileNavOpen(false)}>
             <div className="wms-brand-mark"><Warehouse {...IC} /></div>
             <div className="wms-brand-text">
-              <div className="wms-brand-name">SkyCIC WMS Pro</div>
+              <div className="wms-brand-name">VinaCore WMS Pro</div>
               <div className="wms-brand-sub">Quản lý kho vận</div>
             </div>
           </Link>
@@ -712,7 +712,7 @@ function Shell() {
         providerLabel="Gemini 3.5 Flash"
         roleLabel={activeRoleLabel}
         ssoLoginUrl="/api/auth/sso/login"
-        welcomeMessage="Xin chào! Tôi là WmsCopilot — trợ lý Thủ kho & QL Kho vận SkyCIC WMS Pro. Bạn có thể hỏi tồn kho theo hạn dùng, cảnh báo min-stock, tìm mẫu in InvF_TempPrint hoặc tạo nháp phiếu nhập kho."
+        welcomeMessage="Xin chào! Tôi là WmsCopilot — trợ lý Thủ kho & QL Kho vận VinaCore WMS Pro. Bạn có thể hỏi tồn kho theo hạn dùng, cảnh báo min-stock, tìm mẫu in InvF_TempPrint hoặc tạo nháp phiếu nhập kho."
         suggestedPrompts={[
           'Tìm mẫu in phiếu xuất InvF_TempPrint',
           'Kiểm tra tồn kho sắp hết hạn',
@@ -725,7 +725,7 @@ function Shell() {
 }
 
 /**
- * Component gốc khai báo toàn bộ tuyến đường của SkyCIC WMS Pro.
+ * Component gốc khai báo toàn bộ tuyến đường của VinaCore WMS Pro.
  * @returns {JSX.Element}
  */
 export default function App() {
