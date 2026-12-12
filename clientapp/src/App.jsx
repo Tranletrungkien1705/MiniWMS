@@ -205,12 +205,37 @@ function Shell() {
     }
   }, [])
 
+  const ssoRetrying = Boolean(
+    ssoError &&
+      (() => {
+        try {
+          return sessionStorage.getItem('vc_sso_retried') !== '1'
+        } catch {
+          return false
+        }
+      })()
+  )
+
   useEffect(() => {
-    if (session.checked && !session.authenticated && !ssoError) {
-      const base = session?.ssoLoginUrl || '/api/auth/sso/login'
-      window.location.assign(`${base}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+    if (session.authenticated) {
+      try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+      return
     }
-  }, [session.checked, session.authenticated, session.ssoLoginUrl, ssoError])
+    if (!session.checked) return
+    if (!ssoError) {
+      startSsoLogin()
+      return
+    }
+    try {
+      if (sessionStorage.getItem('vc_sso_retried') !== '1') {
+        const t = setTimeout(() => {
+          try { sessionStorage.setItem('vc_sso_retried', '1') } catch {}
+          startSsoLogin()
+        }, 1200)
+        return () => clearTimeout(t)
+      }
+    } catch {}
+  }, [session.checked, session.authenticated, ssoError, startSsoLogin])
 
   useEffect(() => {
     fetch('/api/auth/session', { credentials: 'same-origin' })
@@ -431,7 +456,7 @@ function Shell() {
   const ssoPortalUrl = session?.ssoPortalUrl || ''
   const ssoRegisterUrl = session?.ssoRegisterUrl || ''
 
-  if (!session.checked || (!session.authenticated && !ssoError)) {
+  if (!session.checked || (!session.authenticated && (!ssoError || ssoRetrying))) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#e2e8f0', padding: 24, textAlign: 'center' }}>
         <div style={{ fontSize: 15, fontWeight: 600 }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
@@ -448,8 +473,7 @@ function Shell() {
             Đăng nhập tập trung MiniSSO chưa hoàn tất ({ssoError}). Vui lòng thử lại.
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
-            <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
-            {ssoRegisterUrl && <a href={ssoRegisterUrl} className="btn ghost" style={{ textDecoration: 'none' }}>Đăng ký tài khoản mới</a>}
+            <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập qua MiniSSO</button>
           </div>
         </div>
       </div>
