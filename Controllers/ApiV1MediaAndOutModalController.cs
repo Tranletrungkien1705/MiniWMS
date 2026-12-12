@@ -71,12 +71,16 @@ public class ApiV1MediaController(IMediaLibraryService media) : ControllerBase
         return Ok(new { ok = true, data = dto });
     }
 
-    /// <summary>Tải về hoặc xem trước tệp tài liệu theo ID.</summary>
+    /// <summary>Tải về hoặc xem trước tệp tài liệu theo ID (redirect thẳng Cloudflare R2 CDN nếu đã lưu R2).</summary>
     [HttpGet("{id:int}/download")]
-    public async Task<IActionResult> Download(int id)
+    public async Task<IActionResult> Download(int id, [FromQuery] bool download = false)
     {
         var (file, bytes, contentType) = await media.GetDownloadAsync(id);
         if (file == null) return NotFound(new { ok = false, error = "Không tìm thấy tệp tài liệu." });
+        if (VinaCore.Core.Media.CloudflareR2EdgeUploader.IsCloudflareR2Url(file.UrlPath))
+            return Redirect(download
+                ? VinaCore.Core.Media.CloudflareR2EdgeUploader.BuildDownloadUrl(file.UrlPath, file.FileName)
+                : file.UrlPath);
         return File(bytes, contentType);
     }
 

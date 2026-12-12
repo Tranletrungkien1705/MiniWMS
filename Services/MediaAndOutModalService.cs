@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using MiniWMS.Data;
 using MiniWMS.Models;
+using VinaCore.Core.Media;
 
 namespace MiniWMS.Services;
 
@@ -208,6 +209,12 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
                 // fallback bên dưới nếu chuỗi base64 không hợp lệ
             }
         }
+        if (CloudflareR2EdgeUploader.IsCloudflareR2Url(file.UrlPath))
+        {
+            var r2Bytes = await CloudflareR2EdgeUploader.TryDownloadAsync(file.UrlPath);
+            if (r2Bytes != null && r2Bytes.Length > 0)
+                return (file, r2Bytes, file.ContentType);
+        }
 
         // Tạo ảnh SVG tóm tắt chứng từ cho bản ghi seed nhẹ DB
         var svg = $"""
@@ -215,7 +222,7 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
               <rect width="640" height="400" fill="#f8fafc" rx="16"/>
               <rect x="24" y="24" width="592" height="352" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" rx="12"/>
               <rect x="24" y="24" width="592" height="58" fill="#047857" rx="12"/>
-              <text x="44" y="60" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#ffffff">SkyCIC WMS Pro — Chứng từ &amp; Tài liệu Kho</text>
+              <text x="44" y="60" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#ffffff">VinaCore WMS — Chứng từ &amp; Tài liệu Kho</text>
               <text x="44" y="120" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#0f172a">{System.Security.SecurityElement.Escape(file.FileName)}</text>
               <text x="44" y="152" font-family="Segoe UI, sans-serif" font-size="13" fill="#475569">Thư mục: {System.Security.SecurityElement.Escape(file.Folder)}</text>
               <text x="44" y="180" font-family="Segoe UI, sans-serif" font-size="13" fill="#475569">Tham chiếu: {System.Security.SecurityElement.Escape(file.RefEntity ?? "WMS")} · {System.Security.SecurityElement.Escape(file.RefCode ?? "—")}</text>
@@ -233,14 +240,44 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
             throw new SkycicBizException("ErridnInventory.CKFinder_InvalidFileName", "Tên tệp tin không được để trống.");
 
         var now = DateTime.Now;
+        var cleanName = Path.GetFileName(input.FileName.Trim());
+        var ct = string.IsNullOrWhiteSpace(input.ContentType) ? "application/octet-stream" : input.ContentType.Trim();
+        var urlPath = input.UrlPath?.Trim() ?? "";
+        var storedB64 = input.ContentBase64;
+        long sizeBytes = input.SizeBytes;
+
+        if (string.IsNullOrWhiteSpace(urlPath) && !string.IsNullOrWhiteSpace(input.ContentBase64))
+        {
+            try
+            {
+                var rawB64 = input.ContentBase64.Trim();
+                var comma = rawB64.IndexOf(',');
+                if (rawB64.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && comma >= 0)
+                    rawB64 = rawB64[(comma + 1)..];
+                var decoded = Convert.FromBase64String(rawB64);
+                if (sizeBytes <= 0) sizeBytes = decoded.LongLength;
+                var r2 = await CloudflareR2EdgeUploader.TryUploadAsync(
+                    decoded, cleanName, ct, "miniwms", string.IsNullOrWhiteSpace(input.RefCode) ? "wms" : input.RefCode.Trim());
+                if (r2.Ok && !string.IsNullOrWhiteSpace(r2.Url))
+                {
+                    urlPath = r2.Url;
+                    storedB64 = null; // Đã đẩy lên Cloudflare R2 Free — giữ DB nhẹ 0 KB blob
+                }
+            }
+            catch
+            {
+                // Fallback lưu DB nếu offline hoặc payload không phải base64
+            }
+        }
+
         var entity = new WmsMediaFile
         {
             Folder = NormalizeFolder(input.Folder),
-            FileName = Path.GetFileName(input.FileName.Trim()),
-            ContentType = string.IsNullOrWhiteSpace(input.ContentType) ? "application/octet-stream" : input.ContentType.Trim(),
-            SizeBytes = input.SizeBytes > 0 ? input.SizeBytes : (input.ContentBase64?.Length ?? 0) * 3 / 4,
-            UrlPath = input.UrlPath?.Trim() ?? "",
-            ContentBase64 = input.ContentBase64,
+            FileName = cleanName,
+            ContentType = ct,
+            SizeBytes = sizeBytes > 0 ? sizeBytes : (input.ContentBase64?.Length ?? 0) * 3 / 4,
+            UrlPath = urlPath,
+            ContentBase64 = storedB64,
             RefEntity = input.RefEntity?.Trim(),
             RefCode = input.RefCode?.Trim(),
             Remark = input.Remark?.Trim(),
@@ -268,6 +305,8 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
         var file = await db.WmsMediaFiles.FirstOrDefaultAsync(f => f.Id == id && f.FlagActive);
         if (file == null)
             return new(false, "Không tìm thấy tệp tài liệu.", "ErridnInventory.CKFinder_FileNotFound");
+        if (CloudflareR2EdgeUploader.IsCloudflareR2Url(file.UrlPath))
+            await CloudflareR2EdgeUploader.TryDeleteAsync(file.UrlPath);
         file.FlagActive = false;
         file.LogLuAt = DateTime.Now;
         file.LogLuBy = actor;
