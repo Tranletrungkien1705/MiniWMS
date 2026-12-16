@@ -81,8 +81,8 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
     }
     private sealed record TraceEventResult(string code, bool ok, string msg, string? traceUrl);
 
-    public Task<List<Warehouse>> WarehousesAsync() => db.Warehouses.OrderBy(w => w.Code).ToListAsync();
-    public Task<List<Product>> ProductsAsync() => db.Products.OrderBy(p => p.Code).ToListAsync();
+    public Task<List<Warehouse>> WarehousesAsync() => db.Warehouses.AsNoTracking().OrderBy(w => w.Code).ToListAsync();
+    public Task<List<Product>> ProductsAsync() => db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
 
     // Đồng bộ danh mục từ MiniPIM (nguồn master data) — upsert theo Code.
     public async Task<(int added, int updated, int total)> ImportFromPimAsync()
@@ -109,18 +109,18 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
 
     public async Task<int> CreateWarehouseAsync(Warehouse w)
     {
-        if (string.IsNullOrWhiteSpace(w.Code)) w.Code = $"KHO{await db.Warehouses.CountAsync() + 1:D2}";
+        if (string.IsNullOrWhiteSpace(w.Code)) w.Code = $"KHO{await db.Warehouses.AsNoTracking().CountAsync() + 1:D2}";
         db.Warehouses.Add(w); await db.SaveChangesAsync(); return w.Id;
     }
     public async Task<int> CreateProductAsync(Product p)
     {
-        if (string.IsNullOrWhiteSpace(p.Code)) p.Code = $"SP{await db.Products.CountAsync() + 1:D4}";
+        if (string.IsNullOrWhiteSpace(p.Code)) p.Code = $"SP{await db.Products.AsNoTracking().CountAsync() + 1:D4}";
         db.Products.Add(p); await db.SaveChangesAsync(); return p.Id;
     }
 
     public async Task<List<StockDoc>> DocsAsync(DocType? type, DocStatus? status)
     {
-        var q = db.Docs.Include(d => d.FromWarehouse).Include(d => d.ToWarehouse).Include(d => d.Lines).AsQueryable();
+        var q = db.Docs.AsNoTracking().Include(d => d.FromWarehouse).Include(d => d.ToWarehouse).Include(d => d.Lines).AsQueryable();
         if (type.HasValue) q = q.Where(d => d.Type == type.Value);
         if (status.HasValue) q = q.Where(d => d.Status == status.Value);
         var list = await q.ToListAsync();
@@ -133,7 +133,7 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
 
     public async Task<int> CreateDocAsync(StockDoc doc, List<(int productId, int qty, decimal unitPrice, string? lot)> lines)
     {
-        doc.Code = $"{Prefix(doc.Type)}{DateTime.Now:yyMMdd}-{await db.Docs.CountAsync() + 1:D3}";
+        doc.Code = $"{Prefix(doc.Type)}{DateTime.Now:yyMMdd}-{await db.Docs.AsNoTracking().CountAsync() + 1:D3}";
         doc.Status = DocStatus.Draft;
         foreach (var (pid, qty, price, lot) in lines.Where(l => l.productId > 0 && l.qty > 0))
             doc.Lines.Add(new StockDocLine { ProductId = pid, Quantity = qty, UnitPrice = price, LotNo = lot });
@@ -278,10 +278,10 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
     {
         var balances = await BalancesAsync(null);
         return new WmsDash(
-            await db.Warehouses.CountAsync(),
-            await db.Products.CountAsync(),
-            await db.Docs.CountAsync(d => d.Status == DocStatus.Posted),
-            await db.Docs.CountAsync(d => d.Status == DocStatus.Draft),
+            await db.Warehouses.AsNoTracking().CountAsync(),
+            await db.Products.AsNoTracking().CountAsync(),
+            await db.Docs.AsNoTracking().CountAsync(d => d.Status == DocStatus.Posted),
+            await db.Docs.AsNoTracking().CountAsync(d => d.Status == DocStatus.Draft),
             balances.Sum(b => b.Qty),
             balances.Count(b => b.MinStock > 0 && b.Qty <= b.MinStock),
             balances.Sum(b => b.Value));
@@ -294,14 +294,16 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
         {
             if (!db.Database.IsRelational()) return null;
             var d = date == default ? DateTime.Now : date;
-            var table = db.Database.IsNpgsql() ? "\"miniwms\".\"WmsClosing\"" : "\"WmsClosing\"";
+            var isPg = db.Database.IsNpgsql();
             var conn = db.Database.GetDbConnection();
             var wasClosed = conn.State != System.Data.ConnectionState.Open;
             if (wasClosed) await conn.OpenAsync();
             try
             {
                 await using var cmd = conn.CreateCommand();
-                cmd.CommandText = $"SELECT COUNT(1) FROM {table} WHERE \"IsLocked\" = {(db.Database.IsNpgsql() ? "TRUE" : "1")} AND \"FromDate\" <= @d AND \"ToDate\" >= @d";
+                cmd.CommandText = isPg
+                    ? "SELECT COUNT(1) FROM \"miniwms\".\"WmsClosing\" WHERE \"IsLocked\" = TRUE AND \"FromDate\" <= @d AND \"ToDate\" >= @d"
+                    : "SELECT COUNT(1) FROM \"WmsClosing\" WHERE \"IsLocked\" = 1 AND \"FromDate\" <= @d AND \"ToDate\" >= @d";
                 var p = cmd.CreateParameter(); p.ParameterName = "@d"; p.Value = d.Date; cmd.Parameters.Add(p);
                 var tx = db.Database.CurrentTransaction?.GetDbTransaction();
                 if (tx != null) cmd.Transaction = tx;

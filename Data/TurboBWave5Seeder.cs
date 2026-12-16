@@ -321,13 +321,15 @@ public static class TurboBWave5Seeder
 
     private static async Task EnsureSqliteColumnsAsync(AppDbContext db, string table, (string col, string ddl)[] cols)
     {
+        if (string.IsNullOrWhiteSpace(table) || !System.Text.RegularExpressions.Regex.IsMatch(table, "^[A-Za-z0-9_]+$"))
+            throw new ArgumentException("Invalid SQLite table identifier.", nameof(table));
         var conn = db.Database.GetDbConnection();
         if (conn.State != System.Data.ConnectionState.Open)
             await conn.OpenAsync();
         var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = $"PRAGMA table_info(\"{table}\");";
+            cmd.CommandText = string.Concat("PRAGMA table_info(\"", table, "\");");
             using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
                 existing.Add(r.GetString(1));
@@ -336,7 +338,14 @@ public static class TurboBWave5Seeder
         foreach (var (col, ddl) in cols)
         {
             if (!existing.Contains(col))
-                await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{col}\" {ddl}");
+            {
+                if (string.IsNullOrWhiteSpace(col) || !System.Text.RegularExpressions.Regex.IsMatch(col, "^[A-Za-z0-9_]+$"))
+                    throw new ArgumentException("Invalid SQLite column identifier.", nameof(cols));
+                if (string.IsNullOrWhiteSpace(ddl) || ddl.Contains(';') || ddl.Contains("--") || ddl.Contains("/*"))
+                    throw new ArgumentException("Invalid SQLite column definition.", nameof(cols));
+                var alterSql = string.Concat("ALTER TABLE \"", table, "\" ADD COLUMN \"", col, "\" ", ddl);
+                await db.Database.ExecuteSqlRawAsync(alterSql);
+            }
         }
     }
 
