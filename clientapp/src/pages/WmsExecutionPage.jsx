@@ -343,12 +343,14 @@ export default function WmsExecutionPage() {
               <div className="f-item">
                 <label>Kho hàng</label>
                 <select value={fefoForm.warehouseId} onChange={e => setFefoForm({ ...fefoForm, warehouseId: e.target.value })}>
+                  {warehouses.length === 0 && <option value="">-- Đang tải kho --</option>}
                   {warehouses.map(w => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
                 </select>
               </div>
               <div className="f-item" style={{ minWidth: 230 }}>
                 <label>Hàng hóa / SKU</label>
                 <select value={fefoForm.productId} onChange={e => setFefoForm({ ...fefoForm, productId: e.target.value })}>
+                  {products.length === 0 && <option value="">-- Đang tải hàng hóa --</option>}
                   {products.map(p => <option key={p.id} value={p.id}>{p.productCode || p.code} · {p.productName || p.name}</option>)}
                 </select>
               </div>
@@ -472,6 +474,7 @@ export default function WmsExecutionPage() {
               <div className="f-item" style={{ maxWidth: 340 }}>
                 <label>Chọn Phiếu Nhập kho đã duyệt để sinh tác vụ cất kệ</label>
                 <select value={selectedInDocId} onChange={e => setSelectedInDocId(e.target.value)}>
+                  {invInDocs.length === 0 && <option value="">-- Chưa có phiếu nhập đã duyệt --</option>}
                   {invInDocs.map(d => (
                     <option key={d.id} value={d.id}>{d.ifInvInNo || d.code} · {d.invCodeIn} ({fmtNum(d.totalQty)} SP)</option>
                   ))}
@@ -946,6 +949,7 @@ export default function WmsExecutionPage() {
             <div>
               <label>Kho xuất hàng</label>
               <select value={waveDraft.warehouseId} onChange={e => setWaveDraft({ ...waveDraft, warehouseId: e.target.value })}>
+                {warehouses.length === 0 && <option value="">-- Đang tải kho --</option>}
                 {warehouses.map(w => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
               </select>
             </div>
@@ -956,6 +960,7 @@ export default function WmsExecutionPage() {
             <div>
               <label>Hàng hóa</label>
               <select value={waveDraft.productId} onChange={e => setWaveDraft({ ...waveDraft, productId: e.target.value })}>
+                {products.length === 0 && <option value="">-- Đang tải hàng hóa --</option>}
                 {products.map(p => <option key={p.id} value={p.id}>{p.productCode || p.code} · {p.productName || p.name}</option>)}
               </select>
             </div>
