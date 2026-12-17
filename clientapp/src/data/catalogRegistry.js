@@ -270,6 +270,8 @@ export const CATALOG_REGISTRY = [
       { name: 'qtyMaxSt', label: 'Tồn tối đa', type: 'number', defaultVal: 200 },
       { name: 'productBarCode', label: 'Mã vạch', type: 'text' },
       { name: 'imageUrl', label: 'Ảnh vật tư', type: 'image' },
+      { name: 'productImagePathList', label: 'Thư viện Ảnh / Video SP (URL)', type: 'media-images' },
+      { name: 'productFilePathList', label: 'Tài liệu PDF / Video Kỹ thuật', type: 'media-files' },
       { name: 'flagLot', label: 'Quản lý Lô', type: 'checkbox', defaultVal: false },
       { name: 'flagSerial', label: 'Quản lý Serial', type: 'checkbox', defaultVal: false },
       { name: 'flagActive', label: 'Đang kinh doanh', type: 'checkbox', defaultVal: true },

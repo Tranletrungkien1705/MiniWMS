@@ -132,6 +132,10 @@ export default function DashboardPage() {
         countLabel: pwPending > 0 ? `(${pwPending} chờ Bin)` : 'lệnh Bin',
         status: pwPending > 0 ? 'warn' : 'ok',
         route: '/execution?tab=putaway',
+        passLabel: 'Quản lý Tồn kho FEFO',
+        passRoute: '/execution?tab=fefo',
+        failLabel: 'Xuất trả NCC (RT-NCC)',
+        failRoute: '/catalog/inv-return-sup',
       },
       {
         id: 'wms-b3',
@@ -156,6 +160,10 @@ export default function DashboardPage() {
         countLabel: wavePending > 0 ? `(${wavePending} đang xử lý)` : 'wave picking',
         status: wavePending > 0 ? 'warn' : 'ok',
         route: '/execution?tab=wave',
+        passLabel: 'Đóng gói & Xuất kho',
+        passRoute: '/inv-out',
+        failLabel: 'Điều chuyển bổ sung tồn',
+        failRoute: '/move-ord',
       },
       {
         id: 'wms-b5',
@@ -168,6 +176,10 @@ export default function DashboardPage() {
         countLabel: outPending > 0 ? `(${outPending} chờ duyệt)` : 'phiếu xuất',
         status: outPending > 0 ? 'warn' : 'ok',
         route: '/inv-out',
+        passLabel: 'Kiểm kê & Giá vốn',
+        passRoute: '/inv-audit',
+        failLabel: 'Khách hàng trả lại hàng',
+        failRoute: '/catalog/inv-cus-return',
       },
       {
         id: 'wms-b6',
@@ -180,6 +192,10 @@ export default function DashboardPage() {
         countLabel: cyclePending > 0 ? `(${cyclePending} chờ duyệt)` : 'phiếu kiểm kê',
         status: cyclePending > 0 ? 'warn' : 'ok',
         route: '/inv-audit',
+        passLabel: '27 Báo cáo Nhập–Xuất–Tồn',
+        passRoute: '/reports',
+        failLabel: 'Đối soát Bảng Tồn kho',
+        failRoute: '/stock',
       },
       {
         id: 'wms-b7',

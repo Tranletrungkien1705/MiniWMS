@@ -14,7 +14,110 @@ import {
   getPropCI
 } from '../components/UiKit'
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
-import { useVinaPageExport, VinaAvatar, VinaImageUploader } from '../vinacore-ui/index.js'
+import { useVinaPageExport, VinaImageUploader } from '../vinacore-ui/index.js'
+
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i
+
+function splitMediaList(raw) {
+  const s = String(raw || '').trim()
+  if (!s) return []
+  if (s.startsWith('[')) {
+    try {
+      const arr = JSON.parse(s)
+      if (Array.isArray(arr)) return arr.map(x => String(x || '').trim()).filter(Boolean)
+    } catch { /* fallback */ }
+  }
+  return s.split(MEDIA_URL_SPLIT_RE).map(x => x.trim()).filter(Boolean)
+}
+
+function appendMediaUrl(existing, nextUrl) {
+  const list = splitMediaList(existing)
+  const clean = String(nextUrl || '').trim()
+  if (clean && !list.includes(clean)) list.push(clean)
+  return list.join('\n')
+}
+
+function escapeXml(text) {
+  return String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+function buildProductSvgDataUrl(name = 'Vật tư', code = '') {
+  const raw = (code || name || 'WMS').trim()
+  const label = escapeXml(raw.length > 14 ? raw.slice(0, 13) + '…' : raw)
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 84'><rect width='120' height='84' rx='8' fill='#eff6ff'/><rect x='22' y='16' width='76' height='44' rx='6' fill='#ffffff' stroke='#2563eb' stroke-width='2'/><path d='M22 30 L98 30 M46 16 L46 60' stroke='#93c5fd' stroke-width='1.5'/><circle cx='72' cy='44' r='9' fill='#dbeafe' stroke='#2563eb' stroke-width='1.5'/><text x='60' y='75' font-size='10' font-weight='700' text-anchor='middle' fill='#1e3a8a' font-family='sans-serif'>${label}</text></svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
+function isVideoUrl(url = '') {
+  const low = String(url).toLowerCase()
+  return /\.(mp4|webm|ogg|mov)(\?|$)/i.test(low) || low.startsWith('data:video/')
+}
+
+function isPdfUrl(url = '') {
+  const low = String(url).toLowerCase()
+  return /\.pdf(\?|$)/i.test(low) || low.startsWith('data:application/pdf')
+}
+
+function isImageUrl(url = '') {
+  const low = String(url).toLowerCase()
+  if (isVideoUrl(low) || isPdfUrl(low)) return false
+  return /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(low) || low.startsWith('data:image/') || low.includes('/api/v1/media/')
+}
+
+function ProductThumbnail({ src, name, code, width = 44, height = 34 }) {
+  const fallback = buildProductSvgDataUrl(name, code)
+  const first = splitMediaList(src)[0] || fallback
+  return (
+    <img
+      src={first}
+      alt={name || code || 'Sản phẩm'}
+      width={width}
+      height={height}
+      onError={(e) => {
+        const img = e.currentTarget
+        if (img.dataset.fallbackApplied === '1') return
+        img.dataset.fallbackApplied = '1'
+        img.src = fallback
+      }}
+      style={{ width, height, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f8fafc', display: 'block' }}
+    />
+  )
+}
+
+async function uploadWmsMediaFile(file, kind, ownerId = '') {
+  const toDataUrl = () => new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('Không đọc được tệp.'))
+    reader.readAsDataURL(file)
+  })
+  if (kind === 'image') {
+    const dataUrl = await toDataUrl()
+    try {
+      const res = await fetch('/api/v1/media/upload', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ownerType: 'wms_item', ownerId, fileName: file.name, dataUrl })
+      })
+      if (res.ok) {
+        const j = await res.json()
+        if (j?.url) return j.url
+      }
+    } catch { /* fallback */ }
+  }
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('title', ownerId ? `${ownerId} - ${file.name}` : file.name)
+    const res = await fetch('/api/v1/vina-media/upload', { method: 'POST', credentials: 'same-origin', body: fd })
+    if (res.ok) {
+      const j = await res.json()
+      if (j?.url) return j.url
+    }
+  } catch { /* fallback */ }
+  return await toDataUrl()
+}
 
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
@@ -124,12 +227,12 @@ export default function GenericModulePage() {
       return Object.keys(rows[0]).filter(k => {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
-        return !['orgId', 'logLuAt', 'logLuBy', 'codeGuid', 'networkId', 'imageUrl'].includes(k)
+        return !['orgId', 'logLuAt', 'logLuBy', 'codeGuid', 'networkId', 'imageUrl', 'productImagePathList', 'productFilePathList'].includes(k)
       })
     }
-    return mod.fields.map(f => f.name).filter(n => n !== 'imageUrl')
+    return mod.fields.map(f => f.name).filter(n => !['imageUrl', 'productImagePathList', 'productFilePathList'].includes(n))
   }, [rows, mod])
-  const hasImageCol = mod.fields.some(f => f.type === 'image')
+  const hasImageCol = mod.fields.some(f => f.type === 'image' || f.type === 'media-images') || mod.id === 'mst-products'
 
   const getRowKey = (row) => {
     if (!row) return ''
@@ -341,7 +444,13 @@ export default function GenericModulePage() {
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetailDrawer(row) } }}
                 >
                   {hasImageCol && (
-                    <td><VinaAvatar src={row.imageUrl} name={row.productCode || row.productName} shape="rounded" size={38} /></td>
+                    <td>
+                      <ProductThumbnail
+                        src={row.imageUrl || row.productImagePathList}
+                        name={row.productName || row.productCode}
+                        code={row.productCode}
+                      />
+                    </td>
                   )}
                   {cols.map(c => {
                     const val = row[c]
@@ -426,6 +535,55 @@ export default function GenericModulePage() {
             />
           )}
           {detailLoading && <p className="muted">Đang tải chi tiết đầy đủ...</p>}
+          {(hasImageCol || activeDetail?.imageUrl || activeDetail?.productImagePathList || activeDetail?.productFilePathList) && (() => {
+            const rawMedia = [
+              ...splitMediaList(activeDetail?.imageUrl),
+              ...splitMediaList(activeDetail?.productImagePathList),
+              ...splitMediaList(activeDetail?.productFilePathList),
+            ]
+            const imgs = rawMedia.filter(u => isImageUrl(u) || (!isVideoUrl(u) && !isPdfUrl(u)))
+            const vids = rawMedia.filter(isVideoUrl)
+            const pdfs = rawMedia.filter(isPdfUrl)
+            const fallback = buildProductSvgDataUrl(activeDetail?.productName, activeDetail?.productCode)
+            return (
+              <div style={{ marginBottom: 14, padding: 12, border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc' }}>
+                <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 8 }}>Hình ảnh, Video &amp; Tài liệu Đính kèm</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: vids.length || pdfs.length ? 10 : 0 }}>
+                  {(imgs.length > 0 ? imgs : [fallback]).map((src, i) => (
+                    <a key={`${i}-${src.slice(0, 20)}`} href={src} target="_blank" rel="noreferrer">
+                      <img
+                        src={src}
+                        alt={activeDetail?.productName || `Ảnh ${i + 1}`}
+                        onError={(e) => {
+                          const img = e.currentTarget
+                          if (img.dataset.fallbackApplied === '1') return
+                          img.dataset.fallbackApplied = '1'
+                          img.src = fallback
+                        }}
+                        style={{ width: 92, height: 68, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', display: 'block' }}
+                      />
+                    </a>
+                  ))}
+                </div>
+                {vids.length > 0 && (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: pdfs.length ? 10 : 0 }}>
+                    {vids.map((v, i) => (
+                      <video key={`${i}-${v.slice(0, 20)}`} controls preload="metadata" src={v} style={{ width: 220, maxHeight: 130, borderRadius: 6, background: '#0f172a' }} />
+                    ))}
+                  </div>
+                )}
+                {pdfs.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {pdfs.map((p, i) => (
+                      <a key={`${i}-${p.slice(0, 20)}`} href={p} target="_blank" rel="noreferrer" className="btn ghost xs" style={{ textDecoration: 'none' }}>
+                        Xem tài liệu PDF #{i + 1}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
           <div className="dl">
             {detailFields.map(([k, v]) => (
               <div className="dl-item" key={k}>
@@ -1033,8 +1191,9 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
             const ptype = detectPickerType(f.name)
             const isKeyEdit = mode === 'edit' && f.name.toLowerCase() === mod.keyParam.toLowerCase()
             if (f.type === 'image') {
+              const fallback = buildProductSvgDataUrl(form.productName || mod.title, form.productCode || editKey)
               return (
-                <div key={f.name} style={{ gridColumn: '1 / -1' }}>
+                <div key={f.name} style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <VinaImageUploader
                     label={f.label}
                     value={form[f.name]}
@@ -1043,6 +1202,130 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
                     ownerId={editKey || ''}
                     onChange={url => setForm(prev => ({ ...prev, [f.name]: url }))}
                   />
+                  <div>
+                    <label style={{ fontSize: 12 }}>Hoặc nhập URL ảnh trực tiếp</label>
+                    <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                      <img
+                        src={splitMediaList(form[f.name])[0] || fallback}
+                        alt={f.label}
+                        onError={(e) => {
+                          const img = e.currentTarget
+                          if (img.dataset.fallbackApplied === '1') return
+                          img.dataset.fallbackApplied = '1'
+                          img.src = fallback
+                        }}
+                        style={{ width: 44, height: 34, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff' }}
+                      />
+                      <input
+                        style={{ flex: 1 }}
+                        value={form[f.name] ?? ''}
+                        placeholder="https://... hoặc /api/v1/media/..."
+                        onChange={e => setForm(prev => ({ ...prev, [f.name]: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )
+            }
+            if (f.type === 'media-images' || f.type === 'media-files') {
+              const entries = splitMediaList(form[f.name])
+              const imgs = entries.filter(u => isImageUrl(u) || (f.type === 'media-images' && !isVideoUrl(u) && !isPdfUrl(u)))
+              const vids = entries.filter(isVideoUrl)
+              const pdfs = entries.filter(isPdfUrl)
+              const fallback = buildProductSvgDataUrl(form.productName || mod.title, form.productCode || editKey)
+              return (
+                <div key={f.name} style={{ gridColumn: '1 / -1', padding: 10, border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                    <label style={{ margin: 0, fontWeight: 700 }}>{f.label}</label>
+                    <div className="row" style={{ gap: 6 }}>
+                      <label className="btn ghost xs" style={{ cursor: 'pointer', margin: 0 }}>
+                        + Tải Ảnh
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          style={{ display: 'none' }}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0]
+                            e.target.value = ''
+                            if (!file) return
+                            const url = await uploadWmsMediaFile(file, 'image', form.productCode || editKey)
+                            setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                          }}
+                        />
+                      </label>
+                      <label className="btn ghost xs" style={{ cursor: 'pointer', margin: 0 }}>
+                        + Tải Video
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,video/*"
+                          style={{ display: 'none' }}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0]
+                            e.target.value = ''
+                            if (!file) return
+                            const url = await uploadWmsMediaFile(file, 'video', form.productCode || editKey)
+                            setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                          }}
+                        />
+                      </label>
+                      <label className="btn ghost xs" style={{ cursor: 'pointer', margin: 0 }}>
+                        + Tải PDF
+                        <input
+                          type="file"
+                          accept="application/pdf,.pdf"
+                          style={{ display: 'none' }}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0]
+                            e.target.value = ''
+                            if (!file) return
+                            const url = await uploadWmsMediaFile(file, 'pdf', form.productCode || editKey)
+                            setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <textarea
+                    rows={2}
+                    style={{ width: '100%', fontSize: 12.5 }}
+                    value={form[f.name] ?? ''}
+                    placeholder="Nhập URL ảnh / video (.mp4, .webm) / PDF (mỗi dòng 1 link hoặc ngăn cách bởi dấu ;)"
+                    onChange={e => setForm(prev => ({ ...prev, [f.name]: e.target.value }))}
+                  />
+                  {imgs.length > 0 && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                      {imgs.map((src, i) => (
+                        <img
+                          key={`${i}-${src.slice(0, 20)}`}
+                          src={src}
+                          alt={`Media ${i + 1}`}
+                          onError={(e) => {
+                            const img = e.currentTarget
+                            if (img.dataset.fallbackApplied === '1') return
+                            img.dataset.fallbackApplied = '1'
+                            img.src = fallback
+                          }}
+                          style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff' }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {vids.length > 0 && (
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                      {vids.map((v, i) => (
+                        <video key={`${i}-${v.slice(0, 20)}`} controls preload="metadata" src={v} style={{ width: 190, maxHeight: 110, borderRadius: 6, background: '#0f172a' }} />
+                      ))}
+                    </div>
+                  )}
+                  {pdfs.length > 0 && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                      {pdfs.map((p, i) => (
+                        <a key={`${i}-${p.slice(0, 20)}`} href={p} target="_blank" rel="noreferrer" className="btn ghost xs" style={{ textDecoration: 'none' }}>
+                          Xem PDF #{i + 1}
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )
             }
