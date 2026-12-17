@@ -311,8 +311,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         if (doc.Status != DocStatus.Draft) return new(false, $"Phiếu đang ở trạng thái {doc.SkycicStatus}, không thể duyệt.", "ErridnInventory.InvF_InventoryIn_Appr");
         if (doc.Lines.Count == 0) return new(false, "Phiếu chưa có dòng hàng hóa nhập kho.", "ErridnInventory.InvF_InventoryIn_SaveX_InvFInventoryInDtlTblNotFound");
 
-        var lots = await db.InvInLots.Where(l => l.DocId == docId).ToListAsync();
-        var serials = await db.InvInSerials.Where(s => s.DocId == docId).ToListAsync();
+        var lots = await db.InvInLots.AsNoTracking().Where(l => l.DocId == docId).ToListAsync();
+        var serials = await db.InvInSerials.AsNoTracking().Where(s => s.DocId == docId).ToListAsync();
         foreach (var g in lots.GroupBy(x => x.ProductId))
         {
             var lineQty = doc.Lines.Where(l => l.ProductId == g.Key).Sum(l => (decimal)l.Quantity);

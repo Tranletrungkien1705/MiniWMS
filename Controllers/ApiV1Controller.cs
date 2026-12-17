@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniWMS.Data;
 using MiniWMS.Models;
@@ -9,6 +10,7 @@ namespace MiniWMS.Controllers;
 /// API JSON cho SPA React. DTO phẳng (tránh vòng lặp navigation). Dashboard cache Redis 30s theo tenant (X-Cache).
 /// Enum trả kèm text tiếng Việt. Tồn kho tính từ phiếu đã ghi sổ (không bảng balance riêng).
 /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]

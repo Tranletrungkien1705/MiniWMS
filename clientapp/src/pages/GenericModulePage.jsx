@@ -254,8 +254,9 @@ export default function GenericModulePage() {
         if (full && typeof full === 'object') {
           setDetailData(full.data || full)
         }
-      } catch {
+      } catch (err) {
         // Giữ nguyên dữ liệu hàng hiện tại nếu phân hệ chỉ có endpoint danh sách
+        console.warn('[GenericModulePage] Detail fetch fallback:', err?.message || err)
       } finally {
         setDetailLoading(false)
       }

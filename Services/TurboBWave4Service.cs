@@ -577,7 +577,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
 
         var details = order.Details.Count > 0
             ? order.Details
-            : await db.OsInosOrderDetails.Where(d => d.OsInosOrderId == order.Id).ToListAsync();
+            : await db.OsInosOrderDetails.AsNoTracking().Where(d => d.OsInosOrderId == order.Id).ToListAsync();
 
         var created = new List<OsInosOrgLicense>();
         var idx = 1;

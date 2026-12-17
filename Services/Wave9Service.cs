@@ -363,7 +363,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             if (doc.Status != InvFormStatus.Pending)
                 throw new SkycicBizException("ErridnInventory.InvF_InventoryCusReturn_CheckDB_StatusNotMatched", $"Phiếu '{doc.Code}' đang ở trạng thái {doc.Status}, không thể nạp Serial.");
 
-            var products = await db.Products.ToListAsync();
+            var products = await db.Products.AsNoTracking().ToListAsync();
             var existingSerials = await db.InvCusReturnSerials
                 .Where(s => s.CusReturnId == cusReturnId)
                 .Select(s => s.SerialNo)
@@ -482,11 +482,11 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
                 throw new SkycicBizException("ErridnInventory.InvF_InvAudit_CheckDB_StatusNotMatched", $"Phiếu kiểm kê '{audit.Code}' không ở trạng thái PENDING.");
 
             var selectedIds = balanceLotIds.Distinct().ToList();
-            var balLots = await db.InvBalanceLots.Where(b => selectedIds.Contains(b.Id) && b.WarehouseId == audit.WarehouseId).ToListAsync();
+            var balLots = await db.InvBalanceLots.AsNoTracking().Where(b => selectedIds.Contains(b.Id) && b.WarehouseId == audit.WarehouseId).ToListAsync();
             if (balLots.Count == 0)
                 throw new SkycicBizException("ErridnInventory.InvF_InvAudit_SaveX_InvAuditInstLotNotFound", "Không tìm thấy lô tồn kho hợp lệ trong kho kiểm kê.");
 
-            var existingLots = await db.InvAuditLots.Where(l => l.AuditId == auditId).ToListAsync();
+            var existingLots = await db.InvAuditLots.AsNoTracking().Where(l => l.AuditId == auditId).ToListAsync();
             var existingKeys = existingLots
                 .Select(l => $"{l.ProductId}|{l.ProductLotNo.ToUpperInvariant()}|{(l.InvCodeInit ?? "").ToUpperInvariant()}")
                 .ToHashSet();
@@ -1002,7 +1002,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            var catalog = await db.Products.ToListAsync();
+            var catalog = await db.Products.AsNoTracking().ToListAsync();
             var parent = catalog.FirstOrDefault(p => string.Equals(p.Code, parentCode, StringComparison.OrdinalIgnoreCase));
             if (parent == null)
                 throw new SkycicBizException("ErrProductCenter.Mst_Product_CheckDB_ProductNotFound", $"Không tìm thấy hàng hóa cha '{parentCode}'.");
@@ -1140,7 +1140,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         }
 
         var totalFiltered = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.AsNoTracking().OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         return new SecretSummaryResult
         {
             Paged = new PagedResult<InvInventorySecret>(items, totalFiltered, page, pageSize),

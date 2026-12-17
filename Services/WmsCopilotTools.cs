@@ -353,6 +353,7 @@ public sealed class WmsListLowStockAlertsTool(IServiceScopeFactory scopeFactory)
             .Include(l => l.Warehouse)
             .Where(l => l.QtyAvailOk > 0 && l.ExpiredDate != null && l.ExpiredDate <= cutoff)
             .OrderBy(l => l.ExpiredDate)
+            .AsNoTracking()
             .Take(8)
             .ToListAsync(ct);
 

@@ -732,6 +732,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
 
         // Check trùng tiền tố InvBUCode với InvBUPattern của kho anh em cùng InvCodeParent (MasterData.cs:10404-10479)
         var siblings = await db.MstInventories
+            .AsNoTracking()
             .Where(x => (x.InvCodeParent ?? "") == parentKey && x.InvCode.ToUpper() != code)
             .ToListAsync();
         foreach (var sib in siblings)

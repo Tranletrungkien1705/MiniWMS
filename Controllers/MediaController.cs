@@ -8,6 +8,7 @@ using MiniWMS.Models;
 namespace MiniWMS.Controllers;
 
 /// <summary>Ảnh vật tư/hàng hóa lưu bền vững trong DB (bảng MediaAssets). Cùng route gốc với ApiV1MediaController (thư viện tài liệu).</summary>
+[Authorize]
 [ApiController]
 [Route("api/v1/media")]
 public class MediaController(AppDbContext db) : ControllerBase

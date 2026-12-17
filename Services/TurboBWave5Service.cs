@@ -843,12 +843,12 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
 
         var toEnd = dtTo.Date.AddDays(1).AddSeconds(-1);
         var inDocs = await db.DocLines
-            .AsNoTracking()
             .Include(l => l.Doc)
             .Include(l => l.Doc!.ToWarehouse)
             .Where(l => l.Doc != null && l.Doc.Status == DocStatus.Posted && l.Doc.Type == DocType.In &&
                         l.Doc.Date >= dtFrom.Date && l.Doc.Date <= toEnd &&
                         (invCode == "I" || (l.Doc.ToWarehouse != null && l.Doc.ToWarehouse.Code == invCode)))
+            .AsNoTracking()
             .ToListAsync();
 
         var formNo = $"CALC-{dtFrom:yyyyMMdd}-{dtTo:yyyyMMdd}";

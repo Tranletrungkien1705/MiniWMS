@@ -206,7 +206,7 @@ public class WmsEnterpriseService(AppDbContext db, IWmsService wms, IWave3Servic
             .AsQueryable();
         if (!string.IsNullOrWhiteSpace(status)) q = q.Where(r => r.Status == status.Trim().ToUpperInvariant());
         if (warehouseId.HasValue) q = q.Where(r => r.WarehouseId == warehouseId.Value);
-        var list = await q.OrderByDescending(r => r.CreatedAt).ToListAsync();
+        var list = await q.AsNoTracking().OrderByDescending(r => r.CreatedAt).ToListAsync();
         return list.Select(r => (object)new
         {
             r.Id,
@@ -363,7 +363,7 @@ public class WmsEnterpriseService(AppDbContext db, IWmsService wms, IWave3Servic
             .AsQueryable();
         if (!string.IsNullOrWhiteSpace(status)) q = q.Where(t => t.Status == status.Trim().ToUpperInvariant());
         if (warehouseId.HasValue) q = q.Where(t => t.WarehouseId == warehouseId.Value);
-        var list = await q.OrderByDescending(t => t.CreatedAt).ToListAsync();
+        var list = await q.AsNoTracking().OrderByDescending(t => t.CreatedAt).ToListAsync();
         return list.Select(t => (object)new
         {
             t.Id,
@@ -484,7 +484,7 @@ public class WmsEnterpriseService(AppDbContext db, IWmsService wms, IWave3Servic
         if (warehouseId.HasValue)
             q = q.Where(a => a.WarehouseId == warehouseId.Value);
 
-        var list = await q.OrderByDescending(a => a.CreatedAt).ToListAsync();
+        var list = await q.AsNoTracking().OrderByDescending(a => a.CreatedAt).ToListAsync();
         return list.Select(a => (object)new
         {
             a.Id,
@@ -612,7 +612,7 @@ public class WmsEnterpriseService(AppDbContext db, IWmsService wms, IWave3Servic
         if (!string.IsNullOrWhiteSpace(status)) q = q.Where(w => w.Status == status.Trim().ToUpperInvariant());
         if (warehouseId.HasValue) q = q.Where(w => w.WarehouseId == warehouseId.Value);
 
-        var list = await q.OrderByDescending(w => w.CreatedAt).ToListAsync();
+        var list = await q.AsNoTracking().OrderByDescending(w => w.CreatedAt).ToListAsync();
         return list.Select(w => (object)new
         {
             w.Id,

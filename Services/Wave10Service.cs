@@ -250,7 +250,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
         if (rows == null)
             throw new SkycicBizException("ErridnInventory.InvF_InventoryIn_SaveX_InventoryInQRNotFound", "Danh sách mã xác thực trống.");
 
-        var allProducts = await db.Products.ToListAsync();
+        var allProducts = await db.Products.AsNoTracking().ToListAsync();
         var byId = allProducts.ToDictionary(p => p.Id);
         var byCode = allProducts.ToDictionary(p => p.Code.ToUpperInvariant());
 
@@ -405,7 +405,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
         if (rows == null || rows.Count == 0)
             throw new SkycicBizException("ErridnInventory.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", "Danh sách chi tiết hàng hóa xuất kho trống.");
 
-        var allProducts = await db.Products.ToListAsync();
+        var allProducts = await db.Products.AsNoTracking().ToListAsync();
         var byId = allProducts.ToDictionary(p => p.Id);
         var byCode = allProducts.ToDictionary(p => p.Code.ToUpperInvariant());
         var stockMap = doc.FromWarehouseId.HasValue
@@ -639,7 +639,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
         if (input.Parts == null || input.Parts.Count == 0)
             throw new SkycicBizException("ErridnInventory.Inv_CostPriceHist_AddMultiX_CostPriceHistTblInvalid", "Chưa chọn phụ tùng nào.");
 
-        var prods = await db.Products.ToListAsync();
+        var prods = await db.Products.AsNoTracking().ToListAsync();
         var byId = prods.ToDictionary(p => p.Id);
         var byCode = prods.ToDictionary(p => p.Code.ToUpperInvariant());
 

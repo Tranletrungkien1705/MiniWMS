@@ -517,8 +517,8 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
             throw new SkycicBizException("ErridnInventory.Inv_CostPriceHist_AddMultiX_CostPriceHistTblNotFound",
                 "Chưa có dữ liệu giá vốn cần thêm.");
 
-        var prods = await db.Products.ToListAsync();
-        var whs = await db.Warehouses.ToListAsync();
+        var prods = await db.Products.AsNoTracking().ToListAsync();
+        var whs = await db.Warehouses.AsNoTracking().ToListAsync();
         var now = DateTime.Now;
         var added = new List<InvCostPriceHist>();
 

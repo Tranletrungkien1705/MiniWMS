@@ -951,11 +951,11 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var cusFilter = string.IsNullOrWhiteSpace(f.CustomerCodeSys) ? null : NormCode(f.CustomerCodeSys);
 
         var docs = await db.Docs
-            .AsNoTracking()
             .Include(d => d.FromWarehouse)
             .Include(d => d.ToWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)
             .Where(d => d.Status == DocStatus.Posted && (d.Type == DocType.In || d.Type == DocType.Out))
+            .AsNoTracking()
             .OrderByDescending(d => d.ApprovedAt ?? d.Date)
             .ToListAsync();
 

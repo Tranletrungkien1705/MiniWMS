@@ -210,7 +210,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
             var p = LikePat(keyword);
             q = q.Where(x => EF.Functions.Like(x.GovTaxId, p, "\\") || EF.Functions.Like(x.GovTaxName, p, "\\") || (x.Address != null && EF.Functions.Like(x.Address, p, "\\")));
         }
-        return await q.OrderBy(x => x.GovTaxId).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.GovTaxId).ToListAsync();
     }
 
     public async Task<MstGovTaxId?> GetGovTaxIdAsync(string govTaxId)
@@ -328,7 +328,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
                 || (x.OrgIdRef != null && EF.Functions.Like(x.OrgIdRef, p, "\\"))
                 || EF.Functions.Like(x.NntFullName, p, "\\"));
         }
-        return await q.OrderBy(x => x.OrgIdRef).ThenBy(x => x.Mst).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.OrgIdRef).ThenBy(x => x.Mst).ToListAsync();
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -354,7 +354,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
         }
 
         var total = await q.CountAsync();
-        var prods = await q.OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var prods = await q.AsNoTracking().OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 
         var balances = await wms.BalancesAsync(null);
         var qtyByProd = balances.GroupBy(b => b.ProductCode).ToDictionary(g => g.Key, g => (decimal)g.Sum(x => x.Qty), StringComparer.OrdinalIgnoreCase);
@@ -406,7 +406,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
             var pat = LikePat(keyword);
             q = q.Where(x => EF.Functions.Like(x.ProvinceCode, pat, "\\") || EF.Functions.Like(x.ProvinceName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.ProvinceCode).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.ProvinceCode).ToListAsync();
     }
 
     public async Task<MstProvince?> GetProvinceAsync(string provinceCode)
@@ -484,7 +484,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
             var pat = LikePat(keyword);
             q = q.Where(x => EF.Functions.Like(x.DistrictCode, pat, "\\") || EF.Functions.Like(x.DistrictName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ToListAsync();
     }
 
     public async Task<MstDistrict?> GetDistrictAsync(string districtCode)
@@ -583,7 +583,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
             var pat = LikePat(keyword);
             q = q.Where(x => EF.Functions.Like(x.WardCode, pat, "\\") || EF.Functions.Like(x.WardName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ThenBy(x => x.WardCode).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ThenBy(x => x.WardCode).ToListAsync();
     }
 
     public async Task<MstWard?> GetWardAsync(string wardCode)
@@ -686,7 +686,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
                 || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat, "\\"))
                 || EF.Functions.Like(p.Name, pat, "\\"));
         }
-        var catalog = await catalogQuery.OrderBy(p => p.Code).ToListAsync();
+        var catalog = await catalogQuery.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         var allProds = await db.Products.AsNoTracking().Where(p => p.FlagActive).ToListAsync();
 
         InvCusReturn? doc = null;
@@ -867,7 +867,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
                 || EF.Functions.Like(x.Product.Code, pat, "\\")
                 || EF.Functions.Like(x.Product.Name, pat, "\\"));
         }
-        var rows = await q.OrderBy(x => x.Id).ToListAsync();
+        var rows = await q.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
         return (doc, rows);
     }
 
@@ -1046,7 +1046,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
             var pat = LikePat(keyword);
             objQuery = objQuery.Where(o => EF.Functions.Like(o.ObjectCode, pat, "\\") || EF.Functions.Like(o.ObjectName, pat, "\\"));
         }
-        var visibleObjects = await objQuery.OrderBy(o => o.ObjectType).ThenBy(o => o.ObjectCode).ToListAsync();
+        var visibleObjects = await objQuery.AsNoTracking().OrderBy(o => o.ObjectType).ThenBy(o => o.ObjectCode).ToListAsync();
 
         var assigned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (group != null)
@@ -1175,7 +1175,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
             var pat = LikePat(keyword);
             userQuery = userQuery.Where(u => EF.Functions.Like(u.UserCode, pat, "\\") || EF.Functions.Like(u.UserName, pat, "\\"));
         }
-        var visibleUsers = await userQuery.OrderBy(u => u.UserCode).ToListAsync();
+        var visibleUsers = await userQuery.AsNoTracking().OrderBy(u => u.UserCode).ToListAsync();
 
         var assigned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (group != null)
@@ -1278,7 +1278,7 @@ public class Wave8Service(AppDbContext db, IWmsService wms) : IWave8Service
             var pat = LikePat(keyword);
             userQuery = userQuery.Where(u => EF.Functions.Like(u.UserCode, pat, "\\") || EF.Functions.Like(u.UserName, pat, "\\"));
         }
-        var visibleUsers = await userQuery.OrderBy(u => u.UserCode).ToListAsync();
+        var visibleUsers = await userQuery.AsNoTracking().OrderBy(u => u.UserCode).ToListAsync();
 
         var mappings = new List<MstUserMapInventory>();
         if (wh != null)

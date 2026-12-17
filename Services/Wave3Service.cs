@@ -810,8 +810,8 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         else if (isNew && autoPopulateFromStock)
         {
             var bals = await wms.BalancesAsync(wh.Id);
-            var balLots = await db.InvBalanceLots.Where(x => x.WarehouseId == wh.Id && x.QtyTotalOk > 0).ToListAsync();
-            var balSerials = await db.InvBalanceSerials.Where(x => x.WarehouseId == wh.Id && x.Status == "AVAILABLE").ToListAsync();
+            var balLots = await db.InvBalanceLots.AsNoTracking().Where(x => x.WarehouseId == wh.Id && x.QtyTotalOk > 0).ToListAsync();
+            var balSerials = await db.InvBalanceSerials.AsNoTracking().Where(x => x.WarehouseId == wh.Id && x.Status == "AVAILABLE").ToListAsync();
             var prods = await db.Products.ToDictionaryAsync(p => p.Id);
 
             foreach (var b in bals)
@@ -1482,13 +1482,13 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
     public Task<List<StockDoc>> ListExportCrossRootCandidatesAsync() =>
         db.Docs
-            .AsNoTracking()
             .Include(d => d.FromWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)
             .Where(d => d.Type == DocType.Out
                 && d.Status == DocStatus.Posted
                 && string.IsNullOrEmpty(d.RefNoSys)
                 && string.IsNullOrEmpty(d.InvAudNo))
+            .AsNoTracking()
             .OrderByDescending(d => d.CreatedAt)
             .ToListAsync();
 

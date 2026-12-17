@@ -851,7 +851,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
             if (input.Lines.Count == 0)
                 throw new SkycicBizException("ErroriNOSInBrand.InvF_InventoryInFG_Save_InvalidInputInvFInventoryInFGDtlTbl", "Phiếu nhập thành phẩm phải có ít nhất 1 dòng sản phẩm.");
 
-            var prods = await db.Products.ToListAsync();
+            var prods = await db.Products.AsNoTracking().ToListAsync();
             if (entity.Id > 0 && entity.Lines.Count > 0)
             {
                 db.InvInFgLines.RemoveRange(entity.Lines);

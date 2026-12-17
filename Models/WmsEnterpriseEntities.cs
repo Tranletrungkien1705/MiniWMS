@@ -109,6 +109,7 @@ public class WmsPickWaveTask : IOrgOwned
     public DateTime? PickedAt { get; set; }
     public string? PickedBy { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public WmsPickWave Wave { get; set; } = null!;
     public Product? Product { get; set; }
 }

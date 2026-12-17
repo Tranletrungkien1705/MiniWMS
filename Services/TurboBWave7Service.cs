@@ -371,7 +371,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(q => q.ProductCode == pc);
         }
 
-        var items = await query.OrderByDescending(q => q.Id).ToListAsync();
+        var items = await query.AsNoTracking().OrderByDescending(q => q.Id).ToListAsync();
         var status = targetDoc == null ? "PENDING"
             : targetDoc.Status == DocStatus.Posted ? "APPROVE"
             : targetDoc.Status == DocStatus.Cancelled ? "CANCEL"
@@ -702,7 +702,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             var pat = LikePat(invBUPattern);
             invQuery = invQuery.Where(i => i.InvBuPattern != null && EF.Functions.Like(i.InvBuPattern, pat, "\\"));
         }
-        var inventories = await invQuery.OrderBy(i => i.InvCode).ToListAsync();
+        var inventories = await invQuery.AsNoTracking().OrderBy(i => i.InvCode).ToListAsync();
 
         var pKey = !string.IsNullOrWhiteSpace(productCode)
             ? productCode.Trim()
@@ -1066,7 +1066,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(l => EF.Functions.Like(l.Product.Name, pat, "\\"));
         }
 
-        var lines = await query.OrderByDescending(l => l.SalesOrder.OrderDate).ThenBy(l => l.Product.Code).ToListAsync();
+        var lines = await query.AsNoTracking().OrderByDescending(l => l.SalesOrder.OrderDate).ThenBy(l => l.Product.Code).ToListAsync();
 
         // Tính SL đã xuất theo (OrderNo, ProductId) và SL đã trả lại từ InvCusReturnLines (tránh SumAsync decimal SQLite)
         var outLines = await db.DocLines.AsNoTracking()
@@ -1216,7 +1216,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(l => EF.Functions.Like(l.Product.Name, pat, "\\"));
         }
 
-        var lines = await query.OrderByDescending(l => l.Doc.Date).ThenBy(l => l.Product.Code).ToListAsync();
+        var lines = await query.AsNoTracking().OrderByDescending(l => l.Doc.Date).ThenBy(l => l.Product.Code).ToListAsync();
         var retSupLines = await db.InvReturnSupLines.AsNoTracking()
             .Include(r => r.ReturnSup)
             .Where(r => r.ReturnSup.Status != InvFormStatus.Cancel)
@@ -1331,7 +1331,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(p => p.ProductGrpCode == grp || p.Category == grp);
         }
 
-        var prods = await query.OrderBy(p => p.Code).ToListAsync();
+        var prods = await query.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         var invQuery = db.MstInventories.AsNoTracking().Where(i => i.FlagActive);
         var hasPattern = !string.IsNullOrWhiteSpace(invBUPattern);
         if (hasPattern)
@@ -1463,7 +1463,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             var pat = LikePat(txtSearch);
             query = query.Where(t => EF.Functions.Like(t.InvInType, pat, "\\") || EF.Functions.Like(t.InvInTypeName, pat, "\\"));
         }
-        var all = await query.OrderBy(t => t.InvInType).ToListAsync();
+        var all = await query.AsNoTracking().OrderBy(t => t.InvInType).ToListAsync();
         return Paginate(all, page, recordCount);
     }
 
@@ -1501,7 +1501,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             var pat = LikePat(txtSearch);
             query = query.Where(i => EF.Functions.Like(i.InvCode, pat, "\\") || EF.Functions.Like(i.InvName, pat, "\\"));
         }
-        var all = await query.OrderBy(i => i.InvCode).ToListAsync();
+        var all = await query.AsNoTracking().OrderBy(i => i.InvCode).ToListAsync();
         return Paginate(all, page, recordCount);
     }
 
@@ -1541,7 +1541,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
                                   || EF.Functions.Like(c.CustomerName, pat, "\\")
                                   || EF.Functions.Like(c.CustomerCodeSys, pat, "\\"));
         }
-        var all = await query.OrderBy(c => c.CustomerCode).ToListAsync();
+        var all = await query.AsNoTracking().OrderBy(c => c.CustomerCode).ToListAsync();
         return Paginate(all, page, recordCount);
     }
 
@@ -1596,7 +1596,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(r => r.InvoiceType == typeExact);
         }
 
-        var all = await query.OrderByDescending(r => r.Month).ThenBy(r => r.MST).ThenBy(r => r.FormNo).ToListAsync();
+        var all = await query.AsNoTracking().OrderByDescending(r => r.Month).ThenBy(r => r.MST).ThenBy(r => r.FormNo).ToListAsync();
         return new InvoiceSummaryDashboardDto
         {
             Paged = Paginate(all, page, pageSize),
