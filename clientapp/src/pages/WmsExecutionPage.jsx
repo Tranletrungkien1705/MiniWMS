@@ -11,15 +11,16 @@ const TABS = [
   { id: 'cycle', label: '3. Duyệt Chênh lệch Kiểm kê' },
   { id: 'wave', label: '4. Phiếu lấy hàng gộp – Đóng gói – Giao' },
   { id: 'bi', label: '5. BI Tuổi tồn & Vòng quay' },
+  { id: 'bom', label: '6. Định mức lắp ráp BOM (Sản xuất)' },
 ]
 
 export default function WmsExecutionPage() {
   const [searchParams] = useSearchParams()
   const qTab = searchParams.get('tab')
-  const [tab, setTab] = useState(() => (['fefo', 'putaway', 'cycle', 'wave', 'bi'].includes(qTab) ? qTab : 'fefo'))
+  const [tab, setTab] = useState(() => (['fefo', 'putaway', 'cycle', 'wave', 'bi', 'bom'].includes(qTab) ? qTab : 'fefo'))
 
   useEffect(() => {
-    if (qTab && ['fefo', 'putaway', 'cycle', 'wave', 'bi'].includes(qTab)) {
+    if (qTab && ['fefo', 'putaway', 'cycle', 'wave', 'bi', 'bom'].includes(qTab)) {
       setTab(qTab)
     }
   }, [qTab])
@@ -67,6 +68,11 @@ export default function WmsExecutionPage() {
   const [biWhId, setBiWhId] = useState('')
   const [biQ, setBiQ] = useState('')
   const [biData, setBiData] = useState(null)
+
+  // 6. Định mức BOM sản xuất & lắp ráp (PrdBoms)
+  const [bomSearch, setBomSearch] = useState('')
+  const [bomRows, setBomRows] = useState([])
+  const [bomDraft, setBomDraft] = useState({ productCodeParent: 'COMBO-BD-40K', productCode: '', qty: 1 })
 
   const flash = (ok, text) => {
     setMsg({ ok, text })
@@ -123,6 +129,9 @@ export default function WmsExecutionPage() {
       } else if (targetTab === 'bi') {
         const data = await api.wmsPro.biAgingTurnover({ warehouseId: biWhId || undefined, q: biQ || undefined })
         setBiData(data)
+      } else if (targetTab === 'bom') {
+        const res = await api.wmsPro.getBom(bomSearch)
+        setBomRows(res?.items || [])
       }
     } catch (e) {
       flash(false, e.message)
@@ -696,6 +705,85 @@ export default function WmsExecutionPage() {
               </table>
             </div>
             <Pager page={page} pageSize={pageSize} total={biItems.length} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
+          </div>
+        )}
+
+        {/* 6. ĐỊNH MỨC LẮP RÁP BOM (SẢN XUẤT / ĐÓNG BỘ) */}
+        {tab === 'bom' && (
+          <div>
+            <div className="filter-bar">
+              <div className="f-item" style={{ minWidth: 240 }}>
+                <label>Tìm theo mã thành phẩm cha / vật tư</label>
+                <input value={bomSearch} onChange={e => setBomSearch(e.target.value)} placeholder="VD: COMBO-BD-40K hoặc mã LK..." />
+              </div>
+              <button type="button" className="btn sm" onClick={() => loadTabData('bom')}>Tra cứu Định mức</button>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  if (!bomDraft.productCodeParent.trim() || !bomDraft.productCode.trim()) return flash(false, 'Nhập đủ mã thành phẩm cha & mã vật tư cấu thành.')
+                  try {
+                    const existing = bomRows.filter(x => x.productCodeParent === bomDraft.productCodeParent.trim())
+                      .map(x => ({ productCode: x.productCode, qty: Number(x.qty) || 1 }))
+                    const items = [...existing.filter(x => x.productCode !== bomDraft.productCode.trim()), { productCode: bomDraft.productCode.trim(), qty: Number(bomDraft.qty) || 1 }]
+                    await api.wmsPro.saveBom({ productCodeParent: bomDraft.productCodeParent.trim(), items })
+                    flash(true, `Đã lưu cấu trúc BOM cho ${bomDraft.productCodeParent.trim()}!`)
+                    setBomDraft(prev => ({ ...prev, productCode: '', qty: 1 }))
+                    await loadTabData('bom')
+                  } catch (err) { flash(false, err.message) }
+                }}
+                style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginLeft: 'auto' }}
+              >
+                <div className="f-item" style={{ maxWidth: 160 }}>
+                  <label>Thành phẩm cha</label>
+                  <input value={bomDraft.productCodeParent} onChange={e => setBomDraft({ ...bomDraft, productCodeParent: e.target.value })} />
+                </div>
+                <div className="f-item" style={{ maxWidth: 170 }}>
+                  <label>Vật tư / Linh kiện</label>
+                  <select value={bomDraft.productCode} onChange={e => setBomDraft({ ...bomDraft, productCode: e.target.value })}>
+                    <option value="">-- Chọn SKU --</option>
+                    {products.map(p => <option key={p.id} value={p.code}>{p.code} · {p.name}</option>)}
+                  </select>
+                </div>
+                <div className="f-item" style={{ maxWidth: 90 }}>
+                  <label>Định mức</label>
+                  <input type="number" min="0.01" step="0.01" value={bomDraft.qty} onChange={e => setBomDraft({ ...bomDraft, qty: e.target.value })} />
+                </div>
+                <button type="submit" className="btn sm">+ Thêm dòng BOM</button>
+              </form>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Thành phẩm / Bộ lắp ráp</th>
+                    <th>Mã linh kiện</th>
+                    <th>Tên vật tư cấu thành</th>
+                    <th>ĐVT</th>
+                    <th className="right">Định mức SL</th>
+                    <th className="right">Giá vốn định mức</th>
+                    <th className="right">Giá bán quy đổi</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {busy && <SkeletonRows cols={8} rows={4} />}
+                  {!busy && pagedSlice(bomRows).length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có dữ liệu định mức BOM phù hợp.</td></tr>}
+                  {!busy && pagedSlice(bomRows).map((r, idx) => (
+                    <tr key={`${r.productCodeParent}_${r.productCode}_${idx}`}>
+                      <td className="mono"><b>{r.productCodeParent}</b></td>
+                      <td className="mono">{r.productCodeUser || r.productCode}</td>
+                      <td>{r.productName}</td>
+                      <td>{r.unitCode || 'cái'}</td>
+                      <td className="right tnum"><b>{fmtNum(r.qty)}</b></td>
+                      <td className="right tnum">{fmtMoney(r.upBuyAmount)}</td>
+                      <td className="right tnum">{fmtMoney(r.upSellAmount)}</td>
+                      <td><StatusBadge value={r.flagActive ? 'Active' : 'Inactive'} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={page} pageSize={pageSize} total={bomRows.length} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
           </div>
         )}
       </div>

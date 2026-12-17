@@ -1854,6 +1854,48 @@ public static class Seeder
             }
         }
 
+        if (!await db.WmsPickWaves.AnyAsync(w => w.WaveNo == "WAVE-2608-002"))
+        {
+            var wh2 = await db.Warehouses.FirstOrDefaultAsync();
+            var prod2 = await db.Products.FirstOrDefaultAsync();
+            if (wh2 != null && prod2 != null)
+            {
+                var wave2 = new WmsPickWave
+                {
+                    WaveNo = "WAVE-2608-002",
+                    WarehouseId = wh2.Id,
+                    Status = "PACKED",
+                    TotalOrders = 1,
+                    TotalQty = 6m,
+                    PickedQty = 6m,
+                    PackedCartons = 2,
+                    CarrierName = "Giao Hàng Nhanh B2B",
+                    ReleasedAt = DateTime.UtcNow.AddHours(-6),
+                    PackedAt = DateTime.UtcNow.AddHours(-2),
+                    CreatedAt = DateTime.UtcNow.AddHours(-7),
+                    CreatedBy = "seed",
+                    Remark = "Wave đã hoàn tất lấy hàng & đóng 2 thùng SSCC-18 chờ xuất"
+                };
+                wave2.Tasks.Add(new WmsPickWaveTask
+                {
+                    OrderNo = "SO-2608-002",
+                    ProductId = prod2.Id,
+                    BinCode = "KHO-HN-B2",
+                    ProductLotNo = "LOT-2026-02",
+                    ExpiredDate = DateTime.Today.AddMonths(16),
+                    QtyRequested = 6m,
+                    QtyPicked = 6m,
+                    CartonNo = "CTN-WAVE-2608-002-01",
+                    SsccCode = "008935011100026082",
+                    Status = "PACKED",
+                    PickedAt = DateTime.UtcNow.AddHours(-3),
+                    PickedBy = "lan.tran@hyundai.vn"
+                });
+                db.WmsPickWaves.Add(wave2);
+                await db.SaveChangesAsync();
+            }
+        }
+
         await SeedProductImagesAsync(db);
     }
 
