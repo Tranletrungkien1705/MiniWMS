@@ -181,7 +181,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     };
 
     public Task<List<SysUser>> GetSysUsersAsync()
-        => db.SysUsers.OrderBy(u => u.UserCode).ToListAsync();
+        => db.SysUsers.AsNoTracking().OrderBy(u => u.UserCode).ToListAsync();
 
     public Task<SysUser?> GetSysUserAsync(string userCode)
     {
@@ -265,7 +265,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     }
 
     public Task<List<SysStopServiceRequest>> GetStopServiceRequestsAsync()
-        => db.SysStopServiceRequests.OrderByDescending(x => x.Id).ToListAsync();
+        => db.SysStopServiceRequests.AsNoTracking().OrderByDescending(x => x.Id).ToListAsync();
 
     public async Task<SysStopServiceRequest> CreateStopServiceAsync(StopServiceReq req, string actor)
     {
@@ -297,7 +297,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     }
 
     public Task<List<MstNetwork>> GetNetworksAsync()
-        => db.MstNetworks.OrderBy(x => x.NetworkId).ToListAsync();
+        => db.MstNetworks.AsNoTracking().OrderBy(x => x.NetworkId).ToListAsync();
 
     public Task<MstNetwork?> GetNetworkAsync(string networkId)
     {
@@ -461,7 +461,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     }
 
     public Task<List<OsInosPackage>> GetPackagesAsync()
-        => db.OsInosPackages.Where(p => p.FlagActive).OrderBy(p => p.PackageCode).ToListAsync();
+        => db.OsInosPackages.AsNoTracking().Where(p => p.FlagActive).OrderBy(p => p.PackageCode).ToListAsync();
 
     public async Task<OsInosDiscountCode> ValidateDiscountCodeAsync(string discountCode, string? dlCode)
     {
@@ -609,7 +609,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     }
 
     public Task<List<OsInosOrder>> GetOrdersAsync()
-        => db.OsInosOrders.Include(o => o.Details).OrderByDescending(o => o.Id).ToListAsync();
+        => db.OsInosOrders.AsNoTracking().Include(o => o.Details).OrderByDescending(o => o.Id).ToListAsync();
 
     public async Task<VnPayReturnResult> ProcessLicenseVnPayReturnAsync(VnPayReturnReq req, string actor)
     {
@@ -661,7 +661,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     }
 
     public Task<List<OsInosOrgLicense>> GetOrgLicensesAsync()
-        => db.OsInosOrgLicenses.OrderByDescending(l => l.Id).ToListAsync();
+        => db.OsInosOrgLicenses.AsNoTracking().OrderByDescending(l => l.Id).ToListAsync();
 
     public async Task<OsInosOrgLicense> UpdateOrgLicensePartialAsync(string licenseKey, OrgLicensePartialUpdateReq req, string actor)
     {
@@ -692,7 +692,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                      EF.Functions.Like(x.InvCode, p) ||
                                      (x.Remark != null && EF.Functions.Like(x.Remark, p)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(x => x.Id).ToListAsync();
     }
 
     public Task<InvFInventoryInFG?> GetInventoryInFGAsync(string ifInvInFgNo)
@@ -713,7 +713,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
             var pc = partCode.Trim();
             query = query.Where(s => s.PartCode == pc);
         }
-        return await query.OrderBy(s => s.Id).ToListAsync();
+        return await query.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
     }
 
     public async Task<InvFInventoryInFGInstSerial> AddSerialAsync(InvFInventoryInFGInstSerial input, string actor)

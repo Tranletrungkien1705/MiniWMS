@@ -343,7 +343,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                 || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
         }
 
-        var list = await query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !IsAscii(qTrim))
         {
             list = list.Where(x => x.Code.Contains(qTrim, StringComparison.OrdinalIgnoreCase)
@@ -656,7 +656,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                 || (o.OrderCF03 != null && EF.Functions.Like(o.OrderCF03, pat)));
         }
 
-        var list = await query.OrderByDescending(o => o.ApprDTimeUTC ?? o.OrderDate).ThenByDescending(o => o.Id).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(o => o.ApprDTimeUTC ?? o.OrderDate).ThenByDescending(o => o.Id).ToListAsync();
         if (!string.IsNullOrWhiteSpace(f.OrderNo) && !IsAscii(f.OrderNo.Trim()))
             list = list.Where(o => o.OrderNo.Contains(f.OrderNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (!string.IsNullOrWhiteSpace(f.CustomerName) && !IsAscii(f.CustomerName.Trim()))
@@ -755,7 +755,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                 || (r.ProductGrpName != null && EF.Functions.Like(r.ProductGrpName, pat)));
         }
 
-        var list = await query.OrderByDescending(r => r.CheckInDTimeUTC ?? r.CreatedAt).ThenByDescending(r => r.Id).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(r => r.CheckInDTimeUTC ?? r.CreatedAt).ThenByDescending(r => r.Id).ToListAsync();
         if (!string.IsNullOrWhiteSpace(f.RoNo) && !IsAscii(f.RoNo.Trim()))
             list = list.Where(r => r.RoNo.Contains(f.RoNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (!string.IsNullOrWhiteSpace(f.PlateNo) && !IsAscii(f.PlateNo.Trim()))
@@ -940,7 +940,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
 
     public async Task<NotifyMatrixVm> GetNotifyMatrixAsync(string? mst, string? email)
     {
-        var allUsers = await db.MstManageNotifies.Where(u => u.FlagActive).OrderBy(u => u.UserCode).ToListAsync();
+        var allUsers = await db.MstManageNotifies.AsNoTracking().Where(u => u.FlagActive).OrderBy(u => u.UserCode).ToListAsync();
         var mstList = allUsers.Where(u => !string.IsNullOrWhiteSpace(u.Mst)).Select(u => u.Mst!).Distinct().OrderBy(x => x).ToList();
 
         var filteredUsers = allUsers.AsEnumerable();
@@ -958,9 +958,9 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         }
 
         var users = filteredUsers.ToList();
-        var types = await db.MstNotifyTypes.OrderBy(t => t.Id).ToListAsync();
+        var types = await db.MstNotifyTypes.AsNoTracking().OrderBy(t => t.Id).ToListAsync();
         var userCodes = users.Select(u => u.UserCode).ToHashSet();
-        var maps = await db.MapUserInNotifyTypes.Where(m => userCodes.Contains(m.UserCode)).ToListAsync();
+        var maps = await db.MapUserInNotifyTypes.AsNoTracking().Where(m => userCodes.Contains(m.UserCode)).ToListAsync();
 
         return new NotifyMatrixVm
         {
@@ -1079,7 +1079,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                 || (b.Remark != null && EF.Functions.Like(b.Remark, pat)));
         }
 
-        var list = await query.OrderBy(b => b.BrandCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(b => b.BrandCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(f.BrandName) && !IsAscii(f.BrandName.Trim()))
             list = list.Where(b => b.BrandName.Contains(f.BrandName.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (!string.IsNullOrWhiteSpace(qTrim) && !IsAscii(qTrim))
@@ -1194,7 +1194,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
             var grp = f.ProductGrpCode.Trim();
             prodQuery = prodQuery.Where(p => p.ProductGrpCode == grp || p.Category == grp);
         }
-        var prods = await prodQuery.OrderBy(p => p.Code).ToListAsync();
+        var prods = await prodQuery.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         if (!string.IsNullOrWhiteSpace(f.Q))
         {
             var q = f.Q.Trim();
@@ -1209,10 +1209,12 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
             .Where(l => prodIds.Contains(l.ProductId) && l.Doc.Status == DocStatus.Posted && l.Doc.Date <= rptDate)
             .ToListAsync();
         var draftOutLines = await db.DocLines
+            .AsNoTracking()
             .Include(l => l.Doc)
             .Where(l => prodIds.Contains(l.ProductId) && l.Doc.Status == DocStatus.Draft && l.Doc.Type == DocType.Out)
             .ToListAsync();
         var costHists = await db.InvCostPriceHists
+            .AsNoTracking()
             .Where(h => h.ProductId.HasValue && prodIds.Contains(h.ProductId.Value) && h.EffectDTimeUTC <= rptDate)
             .OrderByDescending(h => h.EffectDTimeUTC)
             .ToListAsync();
@@ -1335,6 +1337,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         var endBound = dTo.AddDays(1).AddTicks(-1);
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.FromWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)
             .Where(d => d.Type == DocType.Out && d.Status != DocStatus.Cancelled && d.Date >= dFrom && d.Date <= endBound)
@@ -1382,6 +1385,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         var code = productCode.Trim();
         var qtyMult = qtyCombo > 0 ? qtyCombo : 1m;
         var boms = await db.PrdBoms
+            .AsNoTracking()
             .Include(b => b.Product)
             .Where(b => b.ProductCodeParent == code && b.FlagActive)
             .OrderBy(b => b.Id)
@@ -1405,6 +1409,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
                 var stockMap = await inv.StockMapByWarehouseAsync(defaultWh.Id);
                 var whStock = (decimal)stockMap.GetValueOrDefault(prod.Id, 0);
                 var lotRows = await db.InvBalanceLots
+                    .AsNoTracking()
                     .Where(l => l.WarehouseId == defaultWh.Id && l.ProductId == prod.Id && l.QtyTotalOk > 0)
                     .ToListAsync();
                 var lotLocs = lotRows

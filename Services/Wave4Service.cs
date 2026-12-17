@@ -235,7 +235,7 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
                 || a.CreatedBy != null && EF.Functions.Like(a.CreatedBy, pat));
         }
 
-        var list = await query.OrderByDescending(a => a.CreatedAt).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(a => a.CreatedAt).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
         {
             list = list.Where(a =>
@@ -472,6 +472,7 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
         }
 
         var list = await query
+            .AsNoTracking()
             .OrderByDescending(x => x.EffectDTimeUTC)
             .ThenByDescending(x => x.Id)
             .ToListAsync();
@@ -629,23 +630,25 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
             var ic = f.InvCode.Trim().ToUpper();
             whQuery = whQuery.Where(w => w.Code.ToUpper() == ic);
         }
-        var warehouses = await whQuery.OrderBy(w => w.Code).ToListAsync();
+        var warehouses = await whQuery.AsNoTracking().OrderBy(w => w.Code).ToListAsync();
 
-        var prodQuery = db.Products.Where(p => p.FlagActive).AsQueryable();
+        var prodQuery = db.Products.AsNoTracking().Where(p => p.FlagActive).AsQueryable();
         if (!string.IsNullOrWhiteSpace(f.ProductCode))
         {
             var pc = f.ProductCode.Trim().ToUpper();
             prodQuery = prodQuery.Where(p => p.Code.ToUpper() == pc || (p.ProductCodeUser != null && p.ProductCodeUser.ToUpper() == pc));
         }
-        var products = await prodQuery.OrderBy(p => p.Code).ToListAsync();
+        var products = await prodQuery.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         if (warehouses.Count == 0 || products.Count == 0) return [];
 
         var postedDocs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted && d.Date <= toEnd)
             .ToListAsync();
 
         var histList = await db.InvCostPriceHists
+            .AsNoTracking()
             .Where(h => h.EffectDTimeUTC <= fromDate)
             .OrderByDescending(h => h.EffectDTimeUTC)
             .ThenByDescending(h => h.Id)
@@ -832,7 +835,7 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
                 || (m.ToWarehouse != null && EF.Functions.Like(m.ToWarehouse.Code, pat)));
         }
 
-        var list = await query.OrderByDescending(m => m.CreatedAt).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(m => m.CreatedAt).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
         {
             list = list.Where(m =>
@@ -1275,7 +1278,7 @@ public class Wave4Service(AppDbContext db, IWmsService wms) : IWave4Service
                 || (r.OrderNo != null && EF.Functions.Like(r.OrderNo, pat)));
         }
 
-        var list = await query.OrderByDescending(r => r.CreatedAt).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(r => r.CreatedAt).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
         {
             list = list.Where(r =>

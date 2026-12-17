@@ -113,7 +113,7 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
                 || (r.InvoiceNo != null && EF.Functions.Like(r.InvoiceNo, pat))
                 || (r.Remark != null && EF.Functions.Like(r.Remark, pat)));
         }
-        return await query.OrderByDescending(r => r.CreatedAt).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(r => r.CreatedAt).ToListAsync();
     }
 
     public Task<InvCusReturn?> GetCusReturnAsync(int id) =>
@@ -517,6 +517,7 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
         var refUpper = refNo.Trim().ToUpper();
         var priorApprovedLines = await db.InvCusReturnLines
             .Include(l => l.CusReturn)
+            .AsNoTracking()
             .Where(l => l.CusReturn.Status == InvFormStatus.Approve
                 && l.CusReturn.Id != excludeCusReturnId
                 && l.CusReturn.RefNo != null
@@ -650,7 +651,7 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
         var page = Math.Max(1, f.Page);
         var pageSize = Math.Clamp(f.PageSize, 1, 200);
         var total = await query.CountAsync();
-        var items = await query.OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await query.AsNoTracking().OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         return new PagedResult<Product>(items, total, page, pageSize);
     }
 
@@ -883,7 +884,7 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
         var page = Math.Max(1, f.Page);
         var pageSize = Math.Clamp(f.PageSize, 1, 200);
         var total = await query.CountAsync();
-        var items = await query.OrderBy(c => c.CustomerCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await query.AsNoTracking().OrderBy(c => c.CustomerCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         return new PagedResult<Customer>(items, total, page, pageSize);
     }
 

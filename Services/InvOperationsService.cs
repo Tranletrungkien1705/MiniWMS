@@ -93,7 +93,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 || (d.RefNo != null && EF.Functions.Like(d.RefNo, pat))
                 || (d.InvCfCode01 != null && EF.Functions.Like(d.InvCfCode01, pat)));
         }
-        return await query.OrderByDescending(d => d.CreatedAt).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(d => d.CreatedAt).ToListAsync();
     }
 
     public Task<StockDoc?> GetInvInAsync(int id) =>
@@ -466,7 +466,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 || (d.InvoiceNo != null && EF.Functions.Like(d.InvoiceNo, pat))
                 || (d.InvCfCode01 != null && EF.Functions.Like(d.InvCfCode01, pat)));
         }
-        return await query.OrderByDescending(d => d.CreatedAt).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(d => d.CreatedAt).ToListAsync();
     }
 
     public Task<StockDoc?> GetInvOutAsync(int id) =>
@@ -873,7 +873,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 || (r.InvInNo != null && EF.Functions.Like(r.InvInNo, pat))
                 || (r.OrderNo != null && EF.Functions.Like(r.OrderNo, pat)));
         }
-        return await query.OrderByDescending(r => r.CreatedAt).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(r => r.CreatedAt).ToListAsync();
     }
 
     public Task<InvReturnSup?> GetReturnSupAsync(int id) =>
@@ -1243,7 +1243,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 || EF.Functions.Like(p.Name, pat)
                 || (p.Barcode != null && EF.Functions.Like(p.Barcode, pat)));
         }
-        return await query.OrderBy(p => p.Code).ToListAsync();
+        return await query.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
     }
 
     public async Task<Dictionary<int, int>> StockMapByWarehouseAsync(int warehouseId)

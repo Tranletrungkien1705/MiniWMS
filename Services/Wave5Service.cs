@@ -319,7 +319,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 || (d.Note != null && EF.Functions.Like(d.Note, pat)));
         }
 
-        var list = await query.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).ToListAsync();
         if (!string.IsNullOrWhiteSpace(f.IfInvInNo) && !IsAscii(f.IfInvInNo.Trim()))
             list = list.Where(d => d.Code.Contains(f.IfInvInNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (!string.IsNullOrWhiteSpace(f.RefNo) && !IsAscii(f.RefNo.Trim()))
@@ -397,7 +397,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
     // ═══════════════════════════════════════════════════════════
 
     public Task<List<InvInQr>> ListInvInQrAsync(int docId) =>
-        db.InvInQrs.Include(q => q.Product)
+        db.InvInQrs.AsNoTracking().Include(q => q.Product)
             .Where(q => q.DocId == docId)
             .OrderBy(q => q.Id)
             .ToListAsync();
@@ -469,7 +469,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
     // ═══════════════════════════════════════════════════════════
 
     public Task<List<InvInLot>> ListInvInLotsAsync(int docId) =>
-        db.InvInLots.Include(l => l.Product)
+        db.InvInLots.AsNoTracking().Include(l => l.Product)
             .Where(l => l.DocId == docId)
             .OrderBy(l => l.ProductId).ThenBy(l => l.Id)
             .ToListAsync();
@@ -544,7 +544,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         }
         doc.UpdatedAt = now; doc.UpdatedBy = actor;
         await db.SaveChangesAsync();
-        return await db.InvInLots.Include(x => x.Product).Where(x => x.DocId == docId && x.ProductId == productId).ToListAsync();
+        return await db.InvInLots.AsNoTracking().Include(x => x.Product).Where(x => x.DocId == docId && x.ProductId == productId).ToListAsync();
     }
 
     public async Task<BizOpResult> DeleteInvInLotAsync(int docId, int lotId, string actor)
@@ -576,7 +576,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
     // ═══════════════════════════════════════════════════════════
 
     public Task<List<InvInSerial>> ListInvInSerialsAsync(int docId) =>
-        db.InvInSerials.Include(s => s.Product)
+        db.InvInSerials.AsNoTracking().Include(s => s.Product)
             .Where(s => s.DocId == docId)
             .OrderBy(s => s.ProductId).ThenBy(s => s.Id)
             .ToListAsync();
@@ -645,7 +645,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         }
         doc.UpdatedAt = now; doc.UpdatedBy = actor;
         await db.SaveChangesAsync();
-        return await db.InvInSerials.Include(x => x.Product).Where(x => x.DocId == docId && x.ProductId == productId).ToListAsync();
+        return await db.InvInSerials.AsNoTracking().Include(x => x.Product).Where(x => x.DocId == docId && x.ProductId == productId).ToListAsync();
     }
 
     public async Task<BizOpResult> DeleteInvInSerialAsync(int docId, int serialId, string actor)
@@ -739,7 +739,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 || (d.Note != null && EF.Functions.Like(d.Note, pat)));
         }
 
-        var list = await query.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !IsAscii(qTrim))
         {
             list = list.Where(d =>
@@ -805,9 +805,9 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
     public async Task<InvOutProfileView?> GetInvOutProfileAsync(int docId)
     {
-        var doc = await db.Docs.Include(d => d.FromWarehouse).FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.Out);
+        var doc = await db.Docs.AsNoTracking().Include(d => d.FromWarehouse).FirstOrDefaultAsync(d => d.Id == docId && d.Type == DocType.Out);
         if (doc == null) return null;
-        var files = await db.InvOutAttachFiles.Where(f => f.DocId == docId).OrderBy(f => f.Idx).ThenBy(f => f.Id).ToListAsync();
+        var files = await db.InvOutAttachFiles.AsNoTracking().Where(f => f.DocId == docId).OrderBy(f => f.Idx).ThenBy(f => f.Id).ToListAsync();
         return new InvOutProfileView { Doc = doc, Files = files };
     }
 
@@ -866,6 +866,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
     {
         // Tính tồn khả dụng theo vị trí từ StockDocLines đã ghi sổ + bổ sung chênh lệch theo mặc định
         var postedLines = await db.DocLines
+            .AsNoTracking()
             .Include(l => l.Doc)
             .Where(l => l.ProductId == productId && l.Doc.Status == DocStatus.Posted
                 && (l.Doc.ToWarehouseId == warehouseId || l.Doc.FromWarehouseId == warehouseId))
@@ -1099,7 +1100,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 || (r.Remark != null && EF.Functions.Like(r.Remark, pat)));
         }
 
-        var list = await query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).ToListAsync();
         if (!string.IsNullOrWhiteSpace(f.IfInvCusReturnNo) && !IsAscii(f.IfInvCusReturnNo.Trim()))
             list = list.Where(r => r.Code.Contains(f.IfInvCusReturnNo.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         if (!string.IsNullOrWhiteSpace(f.OrderNo) && !IsAscii(f.OrderNo.Trim()))
@@ -1237,7 +1238,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         foreach (var l in mo.Lines.Where(x => x.ProductId == productId)) { l.FlagLot = added.Count > 0; l.LogLuAt = now; l.LogLuBy = actor; }
         mo.UpdatedAt = now; mo.UpdatedBy = actor;
         await db.SaveChangesAsync();
-        return await db.InvMoveOrdLots.Include(x => x.Product).Where(x => x.MoveOrdId == moveOrdId && x.ProductId == productId).ToListAsync();
+        return await db.InvMoveOrdLots.AsNoTracking().Include(x => x.Product).Where(x => x.MoveOrdId == moveOrdId && x.ProductId == productId).ToListAsync();
     }
 
     public async Task<BizOpResult> DeleteMoveOrdLotAsync(int moveOrdId, int lotId, string actor)
@@ -1270,7 +1271,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
         var whCode = audit.Warehouse?.Code ?? "DEFAULT";
         var stockMap = await inv.StockMapByWarehouseAsync(audit.WarehouseId);
-        var products = await db.Products.OrderBy(p => p.Code).ToListAsync();
+        var products = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         var lineByProd = audit.Lines.GroupBy(l => l.ProductId).ToDictionary(g => g.Key, g => g.ToList());
 
         var rows = new List<AuditTonKhoNoKKRow>();

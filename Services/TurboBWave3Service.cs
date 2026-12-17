@@ -418,8 +418,8 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
     public async Task<RptInvBalanceByInvCodeLeafResult> GetRptInvInventoryBalanceByInvCodeLeafAsync(RptInvBalanceByInvCodeLeafFilter f)
     {
         var asOf = (f.ReportDateUTC ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
-        var warehouses = await db.Warehouses.OrderBy(w => w.Code).ToListAsync();
-        var mstInvs = await db.MstInventories.ToListAsync();
+        var warehouses = await db.Warehouses.AsNoTracking().OrderBy(w => w.Code).ToListAsync();
+        var mstInvs = await db.MstInventories.AsNoTracking().ToListAsync();
         var flagInOutInvs = mstInvs.Where(m => m.FlagInOut).ToList();
         var parentCodes = flagInOutInvs
             .Where(m => !string.IsNullOrWhiteSpace(m.InvCodeParent))
@@ -430,8 +430,9 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
             .Select(m => NormCode(m.InvCode))
             .ToHashSet();
 
-        var products = await db.Products.ToDictionaryAsync(p => p.Id);
+        var products = await db.Products.AsNoTracking().ToDictionaryAsync(p => p.Id);
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted)
             .ToListAsync();
@@ -517,9 +518,10 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
     public async Task<RptInvBalanceByStorageMonthResult> GetRptInvInventoryBalanceByStorageMonthAsync(RptInvBalanceByStorageMonthFilter f)
     {
         var asOf = (f.ReportDateUTC ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
-        var products = await db.Products.ToListAsync();
-        var groups = await db.MstProductGroups.ToDictionaryAsync(g => NormCode(g.ProductGrpCode), g => g);
+        var products = await db.Products.AsNoTracking().ToListAsync();
+        var groups = await db.MstProductGroups.AsNoTracking().ToDictionaryAsync(g => NormCode(g.ProductGrpCode), g => g);
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted)
             .ToListAsync();
@@ -606,9 +608,10 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var invCodesFilter = SplitCsvCodes(f.InvCodes);
         var grpFilter = string.IsNullOrWhiteSpace(f.ProductGroupCode) ? null : NormCode(f.ProductGroupCode);
 
-        var warehouses = await db.Warehouses.ToDictionaryAsync(w => w.Id);
-        var products = await db.Products.OrderBy(p => p.Code).ToListAsync();
+        var warehouses = await db.Warehouses.AsNoTracking().ToDictionaryAsync(w => w.Id);
+        var products = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status != DocStatus.Cancelled)
             .ToListAsync();
@@ -698,15 +701,17 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var grpFilter = string.IsNullOrWhiteSpace(f.ProductGroupCode) ? null : NormCode(f.ProductGroupCode);
 
         var lots = await db.InvBalanceLots
+            .AsNoTracking()
             .Include(l => l.Warehouse)
             .Include(l => l.Product)
             .OrderBy(l => l.ExpiredDate ?? DateTime.MaxValue)
             .ThenBy(l => l.ProductLotNo)
             .ToListAsync();
 
-        var groups = await db.MstProductGroups.ToDictionaryAsync(g => NormCode(g.ProductGrpCode), g => g.ProductGrpName);
+        var groups = await db.MstProductGroups.AsNoTracking().ToDictionaryAsync(g => NormCode(g.ProductGrpCode), g => g.ProductGrpName);
 
         var lastInDocs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted && d.Type == DocType.In)
             .ToListAsync();
@@ -795,12 +800,13 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var listDates = Enumerable.Range(0, (to - from).Days + 1).Select(d => from.AddDays(d)).ToList();
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines).ThenInclude(l => l.Product)
             .Where(d => d.Type == DocType.Out && d.Status != DocStatus.Cancelled)
             .OrderByDescending(d => d.Date)
             .ToListAsync();
 
-        var customers = await db.Customers.ToListAsync();
+        var customers = await db.Customers.AsNoTracking().ToListAsync();
         var cusByCode = customers
             .Where(c => !string.IsNullOrWhiteSpace(c.CustomerCode))
             .GroupBy(c => NormCode(c.CustomerCode))
@@ -882,7 +888,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
     public async Task<RptSummaryInOutResult> GetRptSummaryInOutAsync(RptSummaryInOutFilter f)
     {
         var year = f.YearRpt ?? DateTime.Today.Year;
-        var products = await db.Products.OrderBy(p => p.Code).ToListAsync();
+        var products = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         Product? targetProduct = null;
         if (!string.IsNullOrWhiteSpace(f.ProductCodeUser))
         {
@@ -892,6 +898,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         }
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted && (d.Type == DocType.In || d.Type == DocType.Out))
             .ToListAsync();
@@ -944,6 +951,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var cusFilter = string.IsNullOrWhiteSpace(f.CustomerCodeSys) ? null : NormCode(f.CustomerCodeSys);
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.FromWarehouse)
             .Include(d => d.ToWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)
@@ -951,7 +959,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
             .OrderByDescending(d => d.ApprovedAt ?? d.Date)
             .ToListAsync();
 
-        var customers = await db.Customers.ToListAsync();
+        var customers = await db.Customers.AsNoTracking().ToListAsync();
         var cusByCode = customers.Where(c => !string.IsNullOrWhiteSpace(c.CustomerCode)).GroupBy(c => NormCode(c.CustomerCode)).ToDictionary(g => g.Key, g => g.First());
         var cusBySys = customers.Where(c => !string.IsNullOrWhiteSpace(c.CustomerCodeSys)).GroupBy(c => NormCode(c.CustomerCodeSys)).ToDictionary(g => g.Key, g => g.First());
         var inTypes = await db.MstInvInTypes.ToDictionaryAsync(t => NormCode(t.InvInType), t => t.InvInTypeName);
@@ -1050,13 +1058,14 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var grpFilter = string.IsNullOrWhiteSpace(f.ProductGroupCode) ? null : NormCode(f.ProductGroupCode);
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.ToWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)
             .Where(d => d.Status == DocStatus.Posted && d.Type == DocType.In)
             .OrderByDescending(d => d.ApprovedAt ?? d.Date)
             .ToListAsync();
 
-        var inTypes = await db.MstInvInTypes.ToDictionaryAsync(t => NormCode(t.InvInType), t => t.InvInTypeName);
+        var inTypes = await db.MstInvInTypes.AsNoTracking().ToDictionaryAsync(t => NormCode(t.InvInType), t => t.InvInTypeName);
         var prodGroups = await db.MstProductGroups.ToDictionaryAsync(g => NormCode(g.ProductGrpCode), g => g);
         var units = await db.MstUnits.ToDictionaryAsync(u => NormCode(u.UnitCode), u => u.UnitName);
 
@@ -1130,16 +1139,18 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         var cusFilter = string.IsNullOrWhiteSpace(f.CustomerCodeSys) ? null : NormCode(f.CustomerCodeSys);
 
         var inDocs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines).ThenInclude(l => l.Product)
             .Where(d => d.Status == DocStatus.Posted && d.Type == DocType.In)
             .ToListAsync();
 
         var retSups = await db.InvReturnSups
+            .AsNoTracking()
             .Include(r => r.Lines).ThenInclude(l => l.Product)
             .Where(r => r.Status == InvFormStatus.Approve)
             .ToListAsync();
 
-        var customers = await db.Customers.ToListAsync();
+        var customers = await db.Customers.AsNoTracking().ToListAsync();
         var cusByCode = customers.Where(c => !string.IsNullOrWhiteSpace(c.CustomerCode)).GroupBy(c => NormCode(c.CustomerCode)).ToDictionary(g => g.Key, g => g.First());
         var cusBySys = customers.Where(c => !string.IsNullOrWhiteSpace(c.CustomerCodeSys)).GroupBy(c => NormCode(c.CustomerCodeSys)).ToDictionary(g => g.Key, g => g.First());
 
@@ -1242,7 +1253,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
     public async Task<RptSummaryQtyInvByPeriodResult> GetRptSummaryQtyInvByPeriodAsync(RptSummaryQtyInvByPeriodFilter f)
     {
         var year = f.YearRpt ?? DateTime.Today.Year;
-        var products = await db.Products.OrderBy(p => p.Code).ToListAsync();
+        var products = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         Product? targetProduct = null;
         if (!string.IsNullOrWhiteSpace(f.ProductCodeUser))
         {
@@ -1252,6 +1263,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
         }
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted)
             .ToListAsync();
@@ -1306,7 +1318,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
     {
         var query = db.MstBrands.AsQueryable();
         if (f.FlagActive.HasValue) query = query.Where(x => x.FlagActive == f.FlagActive.Value);
-        var list = await query.OrderBy(x => x.BrandCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.BrandCode).ToListAsync();
         var qTrim = f.Q?.Trim();
         if (!string.IsNullOrWhiteSpace(qTrim))
             list = list.Where(x => MatchText(x.BrandCode, qTrim) || MatchText(x.BrandName, qTrim) || MatchText(x.NetworkBrandCode, qTrim) || MatchText(x.Remark, qTrim)).ToList();
@@ -1398,12 +1410,14 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
 
     public async Task<List<SysObject>> GetSysMenusAsync()
         => await db.SysObjects
+            .AsNoTracking()
             .Where(o => o.ObjectType == "MENU" && o.FlagActive)
             .OrderBy(o => o.ObjectCode)
             .ToListAsync();
 
     public async Task<List<SysObject>> GetSysFuncsAsync()
         => await db.SysObjects
+            .AsNoTracking()
             .Where(o => o.ObjectType != "MENU" && o.FlagActive)
             .OrderBy(o => o.ObjectCode)
             .ToListAsync();
@@ -1533,6 +1547,7 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
             .Distinct()
             .ToListAsync();
         var groups = await db.SysGroups
+            .AsNoTracking()
             .Where(g => groupCodes.Contains(g.GroupCode))
             .OrderBy(g => g.GroupCode)
             .ToListAsync();

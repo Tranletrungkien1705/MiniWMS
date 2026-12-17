@@ -164,6 +164,7 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
         }
 
         var list = await query
+            .AsNoTracking()
             .OrderByDescending(f => f.CreatedAt)
             .ThenByDescending(f => f.Id)
             .ToListAsync();
@@ -195,7 +196,7 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
     /// <summary>Trả về byte tệp tin thực tế hoặc bản xem trước SVG nếu tệp seed chưa có payload nhị phân.</summary>
     public async Task<(WmsMediaFile? File, byte[] Bytes, string ContentType)> GetDownloadAsync(int id)
     {
-        var file = await db.WmsMediaFiles.FirstOrDefaultAsync(f => f.Id == id && f.FlagActive);
+        var file = await db.WmsMediaFiles.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id && f.FlagActive);
         if (file == null) return (null, [], "application/octet-stream");
 
         if (!string.IsNullOrWhiteSpace(file.ContentBase64))
@@ -204,9 +205,10 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
             {
                 return (file, Convert.FromBase64String(file.ContentBase64), file.ContentType);
             }
-            catch
+            catch (Exception ex)
             {
                 // fallback bên dưới nếu chuỗi base64 không hợp lệ
+                Console.Error.WriteLine($"[MiniWMS.Media] Invalid Base64 payload for file Id={id}, using fallback: {ex.GetType().Name}");
             }
         }
         if (CloudflareR2EdgeUploader.IsCloudflareR2Url(file.UrlPath))
@@ -264,9 +266,10 @@ public sealed class MediaLibraryService(AppDbContext db) : IMediaLibraryService
                     storedB64 = null; // Đã đẩy lên Cloudflare R2 Free — giữ DB nhẹ 0 KB blob
                 }
             }
-            catch
+            catch (Exception ex)
             {
                 // Fallback lưu DB nếu offline hoặc payload không phải base64
+                Console.Error.WriteLine($"[MiniWMS.Media] R2 upload fallback to DB for '{cleanName}': {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -348,6 +351,7 @@ public sealed class InvOutModalService(AppDbContext db) : IInvOutModalService
 
         var stockMap = await GetWarehouseStockMapAsync(warehouseId);
         var defaultParts = await db.Products
+            .AsNoTracking()
             .Where(p => p.FlagActive && p.FlagSell)
             .OrderBy(p => p.Id)
             .Take(5)
@@ -427,6 +431,7 @@ public sealed class InvOutModalService(AppDbContext db) : IInvOutModalService
     private async Task<Dictionary<int, decimal>> GetWarehouseStockMapAsync(int? warehouseId)
     {
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted)
             .ToListAsync();

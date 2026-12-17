@@ -282,7 +282,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
             query = query.Where(d => d.RefNo != null && d.RefNo.ToUpper() == rn);
         }
 
-        var docs = await query.OrderByDescending(d => d.ApprovedAt ?? d.Date).ToListAsync();
+        var docs = await query.AsNoTracking().OrderByDescending(d => d.ApprovedAt ?? d.Date).ToListAsync();
 
         var fromDt = f.ApprDTimeUTCFrom?.Date;
         var toDt = f.ApprDTimeUTCTo?.Date.AddDays(1).AddTicks(-1);
@@ -460,6 +460,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
         var toDt = (f.ToDate ?? new DateTime(now.Year, now.Month, 1).AddMonths(1).AddDays(-1)).Date.AddDays(1).AddTicks(-1);
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.FromWarehouse)
             .Include(d => d.ToWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)
@@ -568,7 +569,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
                 || EF.Functions.Like(x.ColumnGrpName, pat)
                 || (x.ColumnGrpDesc != null && EF.Functions.Like(x.ColumnGrpDesc, pat)));
         }
-        var list = await query.OrderBy(x => x.ColumnConfigGrpCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.ColumnConfigGrpCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.ColumnConfigGrpCode, qTrim) || MatchText(x.ColumnGrpName, qTrim) || MatchText(x.ColumnGrpDesc, qTrim)).ToList();
 
@@ -669,7 +670,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
                 || (x.InvAddress != null && EF.Functions.Like(x.InvAddress, pat))
                 || (x.InvContactName != null && EF.Functions.Like(x.InvContactName, pat)));
         }
-        var list = await query.OrderBy(x => x.InvLevel).ThenBy(x => x.InvCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.InvLevel).ThenBy(x => x.InvCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.InvCode, qTrim) || MatchText(x.InvName, qTrim) || MatchText(x.InvAddress, qTrim) || MatchText(x.InvContactName, qTrim)).ToList();
 
@@ -854,7 +855,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.InvLevelType, pat) || EF.Functions.Like(x.InvLevelTypeName, pat));
         }
-        var list = await query.OrderBy(x => x.InvLevelType).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.InvLevelType).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.InvLevelType, qTrim) || MatchText(x.InvLevelTypeName, qTrim)).ToList();
 
@@ -937,7 +938,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.InvType, pat) || EF.Functions.Like(x.InvTypeName, pat));
         }
-        var list = await query.OrderBy(x => x.InvType).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.InvType).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.InvType, qTrim) || MatchText(x.InvTypeName, qTrim)).ToList();
 
@@ -1020,7 +1021,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.InvInType, pat) || EF.Functions.Like(x.InvInTypeName, pat));
         }
-        var list = await query.OrderBy(x => x.InvInType).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.InvInType).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.InvInType, qTrim) || MatchText(x.InvInTypeName, qTrim)).ToList();
 
@@ -1108,7 +1109,7 @@ public class TurboBService(AppDbContext db, IWmsService wms) : ITurboBService
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.InvOutType, pat) || EF.Functions.Like(x.InvOutTypeName, pat));
         }
-        var list = await query.OrderBy(x => x.InvOutType).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.InvOutType).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.InvOutType, qTrim) || MatchText(x.InvOutTypeName, qTrim)).ToList();
 

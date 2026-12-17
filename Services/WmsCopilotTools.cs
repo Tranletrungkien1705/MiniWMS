@@ -136,6 +136,7 @@ public sealed class WmsCheckStockFefoTool(IServiceScopeFactory scopeFactory) : I
         }
 
         var lots = await lotQuery
+            .AsNoTracking()
             .OrderBy(l => l.ExpiredDate ?? DateTime.MaxValue)
             .ThenBy(l => l.ProductionDate ?? DateTime.MaxValue)
             .Take(12)

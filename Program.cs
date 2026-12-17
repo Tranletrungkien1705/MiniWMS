@@ -55,6 +55,7 @@ builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
 builder.Services.AddScoped<IWmsClosingService, WmsClosingService>();
 builder.Services.AddScoped<WmsExportService>();
 builder.Services.AddHostedService<MediaGarbageCollectorService>();
+builder.Services.AddSingleton(new CycleCountFefoStore(usePostgres ? DbUtil.ToNpgsql(conn) : conn));
 builder.Services.AddMiniWmsVinaPlatform(conn);
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
 {
@@ -275,6 +276,7 @@ app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbCon
 
 app.MapExportEndpoints();
 app.MapMasterCatalogEndpoints();
+app.MapCycleCountFefoEndpoints();
 app.UseVinaCorePlatform();
 app.MapControllers();
 app.MapFallbackToFile("index.html").AllowAnonymous();

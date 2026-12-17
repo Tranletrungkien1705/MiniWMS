@@ -490,14 +490,14 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(t => t.MST == mstExact);
         }
 
-        var ordered = query.OrderByDescending(t => t.CreateDTimeUTC).ThenByDescending(t => t.Id);
+        var ordered = query.AsNoTracking().OrderByDescending(t => t.CreateDTimeUTC).ThenByDescending(t => t.Id);
         var allFiltered = await ordered.ToListAsync();
         var totalCount = allFiltered.Count;
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)safeSize));
         if (safePage > totalPages) safePage = totalPages;
         var temps = allFiltered.Skip((safePage - 1) * safeSize).Take(safeSize).ToList();
 
-        var licenses = await db.OsInosOrgLicenses.OrderByDescending(l => l.StartDate).ThenByDescending(l => l.Id).ToListAsync();
+        var licenses = await db.OsInosOrgLicenses.AsNoTracking().OrderByDescending(l => l.StartDate).ThenByDescending(l => l.Id).ToListAsync();
 
         var totalFromRange = allFiltered.Sum(t => Math.Max(0, t.EndInvoiceNo - t.StartInvoiceNo + 1));
         var totalFromLicense = licenses.Count(l => string.Equals(l.LicStatus, "ACTIVE", StringComparison.OrdinalIgnoreCase)) * 200;
@@ -713,9 +713,9 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
 
     public async Task<CusReturnInfoViewDto> GetCusReturnInfoAsync(string? ifInvCusReturnNo, bool createNew = false)
     {
-        var allDocs = await db.InvCusReturns.Include(x => x.Warehouse).OrderByDescending(x => x.Id).ToListAsync();
-        var customers = await db.Customers.Where(c => c.FlagActive).OrderBy(c => c.CustomerCode).ToListAsync();
-        var warehouses = await db.Warehouses.OrderBy(w => w.Code).ToListAsync();
+        var allDocs = await db.InvCusReturns.AsNoTracking().Include(x => x.Warehouse).OrderByDescending(x => x.Id).ToListAsync();
+        var customers = await db.Customers.AsNoTracking().Where(c => c.FlagActive).OrderBy(c => c.CustomerCode).ToListAsync();
+        var warehouses = await db.Warehouses.AsNoTracking().OrderBy(w => w.Code).ToListAsync();
 
         InvCusReturn? target = null;
         if (!createNew && !string.IsNullOrWhiteSpace(ifInvCusReturnNo))
@@ -883,7 +883,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
                                   || (l.Product.ProductCodeRoot != null && EF.Functions.Like(l.Product.ProductCodeRoot, pat)));
         }
 
-        var rows = await query.OrderBy(l => l.CusReturnId).ThenBy(l => l.Id).ToListAsync();
+        var rows = await query.AsNoTracking().OrderBy(l => l.CusReturnId).ThenBy(l => l.Id).ToListAsync();
         var today = DateTime.UtcNow.Date;
         return rows.Select(l => new CusReturnLotRowDto
         {
@@ -1021,14 +1021,14 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
         }
 
         var stockMap = await GetStockByProductAsync();
-        var allProducts = await db.Products.Where(p => p.FlagActive).ToListAsync();
+        var allProducts = await db.Products.AsNoTracking().Where(p => p.FlagActive).ToListAsync();
         var coverRows = new List<ExportCrossCoverDto>();
         var dtlRows = new List<ExportCrossDtlDto>();
         var lotRows = new List<ExportCrossLotDto>();
         var serialRows = new List<ExportCrossSerialDto>();
 
-        var lotsDb = await db.InvBalanceLots.Where(b => b.WarehouseId == (doc.FromWarehouseId ?? 0) && b.QtyTotalOk > 0).ToListAsync();
-        var serialsDb = await db.InvBalanceSerials.Where(s => s.WarehouseId == (doc.FromWarehouseId ?? 0) && s.Status == "AVAILABLE").ToListAsync();
+        var lotsDb = await db.InvBalanceLots.AsNoTracking().Where(b => b.WarehouseId == (doc.FromWarehouseId ?? 0) && b.QtyTotalOk > 0).ToListAsync();
+        var serialsDb = await db.InvBalanceSerials.AsNoTracking().Where(s => s.WarehouseId == (doc.FromWarehouseId ?? 0) && s.Status == "AVAILABLE").ToListAsync();
 
         foreach (var line in doc.Lines)
         {
@@ -1254,8 +1254,8 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
                                   || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat)));
         }
 
-        var items = await query.OrderBy(p => p.ProductCodeRoot ?? p.Code).ThenBy(p => p.ProductLevelSys).ThenBy(p => p.Code).ToListAsync();
-        var units = await db.MstUnits.ToDictionaryAsync(u => u.UnitCode, u => u.UnitName, StringComparer.OrdinalIgnoreCase);
+        var items = await query.AsNoTracking().OrderBy(p => p.ProductCodeRoot ?? p.Code).ThenBy(p => p.ProductLevelSys).ThenBy(p => p.Code).ToListAsync();
+        var units = await db.MstUnits.AsNoTracking().ToDictionaryAsync(u => u.UnitCode, u => u.UnitName, StringComparer.OrdinalIgnoreCase);
 
         static ProductLoadDataItemDto MapItem(Product p, IReadOnlyDictionary<string, string> unitDict)
         {
@@ -1345,7 +1345,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(a => EF.Functions.Like(a.AreaCode, pat) || EF.Functions.Like(a.AreaName, pat));
         }
 
-        var all = await query.OrderBy(a => a.AreaLevel).ThenBy(a => a.AreaCode).ToListAsync();
+        var all = await query.AsNoTracking().OrderBy(a => a.AreaLevel).ThenBy(a => a.AreaCode).ToListAsync();
         var mappedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(selectedAreaCode))
             mappedCodes.Add(selectedAreaCode.Trim());
@@ -1557,7 +1557,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(c => EF.Functions.Like(c.CustomerCode, pat) || EF.Functions.Like(c.CustomerName, pat));
         }
 
-        return await query.OrderBy(c => c.CustomerCode).ToListAsync();
+        return await query.AsNoTracking().OrderBy(c => c.CustomerCode).ToListAsync();
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -1573,7 +1573,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             var pat = LikePat(q);
             query = query.Where(g => EF.Functions.Like(g.CustomerGrpCode, pat) || EF.Functions.Like(g.CustomerGrpName, pat));
         }
-        return await query.OrderBy(g => g.CustomerGrpLevel).ThenBy(g => g.CustomerGrpCode).ToListAsync();
+        return await query.AsNoTracking().OrderBy(g => g.CustomerGrpLevel).ThenBy(g => g.CustomerGrpCode).ToListAsync();
     }
 
     public async Task<MstCustomerGroup> CreateCustomerGroupAsync(MstCustomerGroupCreateReq req, string actor)
@@ -1702,7 +1702,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             var pat = LikePat(q);
             query = query.Where(s => EF.Functions.Like(s.CustomerSourceCode, pat) || EF.Functions.Like(s.CustomerSourceName, pat));
         }
-        return await query.OrderBy(s => s.CustomerSourceLevel).ThenBy(s => s.CustomerSourceCode).ToListAsync();
+        return await query.AsNoTracking().OrderBy(s => s.CustomerSourceLevel).ThenBy(s => s.CustomerSourceCode).ToListAsync();
     }
 
     public async Task<MstCustomerSource> CreateCustomerSourceAsync(MstCustomerSourceCreateReq req, string actor)
@@ -1822,7 +1822,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
     // ═══════════════════════════════════════════════════════════════════════
 
     public Task<List<MstProvince>> GetProvincesAsync()
-        => db.MstProvinces.Where(p => p.FlagActive).OrderBy(p => p.ProvinceCode).ToListAsync();
+        => db.MstProvinces.AsNoTracking().Where(p => p.FlagActive).OrderBy(p => p.ProvinceCode).ToListAsync();
 
     public async Task<List<MstDistrict>> LoadDistrictsByProvinceAsync(string? provinceCode, string? q = null, bool activeOnly = true)
     {
@@ -1841,7 +1841,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(d => EF.Functions.Like(d.DistrictCode, pat) || EF.Functions.Like(d.DistrictName, pat));
         }
 
-        return await query.OrderBy(d => d.DistrictCode).ToListAsync();
+        return await query.AsNoTracking().OrderBy(d => d.DistrictCode).ToListAsync();
     }
 
     public async Task<MstDistrict> CreateDistrictAsync(MstDistrictCreateReq req, string actor)
@@ -1915,7 +1915,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
             var pat = LikePat(q);
             query = query.Where(g => EF.Functions.Like(g.GovIdType, pat) || EF.Functions.Like(g.GovIdTypeName, pat));
         }
-        return await query.OrderBy(g => g.GovIdType).ToListAsync();
+        return await query.AsNoTracking().OrderBy(g => g.GovIdType).ToListAsync();
     }
 
     public async Task<MstGovIdType> CreateGovIdTypeAsync(MstGovIdTypeCreateReq req, string actor)
@@ -1966,6 +1966,7 @@ public sealed class TurboBWave6Service(AppDbContext db, ITenantContext tenant) :
     private async Task<Dictionary<int, decimal>> GetStockByProductAsync()
     {
         var lines = await db.DocLines
+            .AsNoTracking()
             .Include(l => l.Doc)
             .Where(l => l.Doc != null && l.Doc.Status == DocStatus.Posted)
             .ToListAsync();

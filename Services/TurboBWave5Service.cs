@@ -294,7 +294,7 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
 
     public async Task<CustomerAdditionalInfoResult> GetCustomerAdditionalInfoAsync(string? customerCode)
     {
-        var customers = await db.Customers.OrderBy(c => c.CustomerCode).ToListAsync();
+        var customers = await db.Customers.AsNoTracking().OrderBy(c => c.CustomerCode).ToListAsync();
         var target = string.IsNullOrWhiteSpace(customerCode)
             ? customers.FirstOrDefault()
             : customers.FirstOrDefault(c => string.Equals(c.CustomerCode, customerCode.Trim(), StringComparison.OrdinalIgnoreCase)
@@ -318,8 +318,8 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
         {
             Customer = target,
             Customers = customers,
-            GovIDTypes = await db.MstGovIdTypes.Where(g => g.FlagActive).OrderBy(g => g.GovIdType).ToListAsync(),
-            DynamicFields = await db.CustomerDynamicFields.Where(f => f.FlagActive).OrderBy(f => f.Code).ToListAsync(),
+            GovIDTypes = await db.MstGovIdTypes.AsNoTracking().Where(g => g.FlagActive).OrderBy(g => g.GovIdType).ToListAsync(),
+            DynamicFields = await db.CustomerDynamicFields.AsNoTracking().Where(f => f.FlagActive).OrderBy(f => f.Code).ToListAsync(),
             CustomDataDict = dict
         };
     }
@@ -415,8 +415,8 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
                 EF.Functions.Like(b.ProductCode, pat));
         }
 
-        var boms = await bomsQuery.OrderBy(b => b.ProductCodeParent).ThenBy(b => b.Id).ToListAsync();
-        var products = await db.Products.ToDictionaryAsync(p => p.Code, StringComparer.OrdinalIgnoreCase);
+        var boms = await bomsQuery.AsNoTracking().OrderBy(b => b.ProductCodeParent).ThenBy(b => b.Id).ToListAsync();
+        var products = await db.Products.AsNoTracking().ToDictionaryAsync(p => p.Code, StringComparer.OrdinalIgnoreCase);
 
         var result = new List<BomItemDto>();
         foreach (var b in boms)
@@ -452,6 +452,7 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
                     ((p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat)) ||
                      EF.Functions.Like(p.Code, pat) ||
                      EF.Functions.Like(p.Name, pat)))
+                .AsNoTracking()
                 .OrderBy(p => p.Code)
                 .Take(20)
                 .ToListAsync();
@@ -557,7 +558,7 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
                 EF.Functions.Like(c.CustomerName, pat) ||
                 (c.CustomerPhoneNo != null && EF.Functions.Like(c.CustomerPhoneNo, pat)));
         }
-        return await query.OrderBy(c => c.CustomerCode).Take(50).ToListAsync();
+        return await query.AsNoTracking().OrderBy(c => c.CustomerCode).Take(50).ToListAsync();
     }
 
     public async Task<List<MstInventory>> SearchInvOutWarehousesAsync(string? invoutSearch)
@@ -570,7 +571,7 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
                 EF.Functions.Like(i.InvCode, pat) ||
                 EF.Functions.Like(i.InvName, pat));
         }
-        return await query.OrderBy(i => i.InvCode).Take(50).ToListAsync();
+        return await query.AsNoTracking().OrderBy(i => i.InvCode).Take(50).ToListAsync();
     }
 
     public async Task<List<MstInvOutType>> SearchInvOutTypesAsync(string? keyword)
@@ -583,7 +584,7 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
                 EF.Functions.Like(t.InvOutType, pat) ||
                 EF.Functions.Like(t.InvOutTypeName, pat));
         }
-        return await query.OrderBy(t => t.InvOutType).Take(50).ToListAsync();
+        return await query.AsNoTracking().OrderBy(t => t.InvOutType).Take(50).ToListAsync();
     }
 
     public async Task<List<UnitCodeProductDto>> GetLstUnitCodeByProductAsync(string? productCode)
@@ -597,8 +598,8 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
             prodQuery = prodQuery.Where(p => p.Code == code || p.ProductCodeBase == baseCode || p.ProductCodeRoot == baseCode);
         }
 
-        var products = await prodQuery.OrderBy(p => p.Code).Take(30).ToListAsync();
-        var wh = await db.Warehouses.OrderBy(w => w.Id).FirstOrDefaultAsync();
+        var products = await prodQuery.AsNoTracking().OrderBy(p => p.Code).Take(30).ToListAsync();
+        var wh = await db.Warehouses.AsNoTracking().OrderBy(w => w.Id).FirstOrDefaultAsync();
         var invCode = wh?.Code ?? "KHO-HN";
         var balances = await GetStockByProductAsync();
 
@@ -649,8 +650,8 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(p => p.ProductCodeUser == pcu || p.Code == pcu);
         }
 
-        var products = await query.OrderBy(p => p.Code).Take(20).ToListAsync();
-        var wh = await db.Warehouses.OrderBy(w => w.Id).FirstOrDefaultAsync();
+        var products = await query.AsNoTracking().OrderBy(p => p.Code).Take(20).ToListAsync();
+        var wh = await db.Warehouses.AsNoTracking().OrderBy(w => w.Id).FirstOrDefaultAsync();
         var invCode = wh?.Code ?? "KHO-HN";
         var balances = await GetStockByProductAsync();
 
@@ -836,12 +837,13 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
                 throw new SkycicBizException(Wave5ErrorCodes.Inv_CostPriceHist_CalcX_InvCostPriceHistTblNotFound, "Vui lòng chọn ít nhất 1 hàng hóa khi không áp dụng tất cả vật tư.");
             productsQuery = productsQuery.Where(p => set.Contains(p.Code) || (p.ProductCodeUser != null && set.Contains(p.ProductCodeUser)));
         }
-        var products = await productsQuery.OrderBy(p => p.Code).ToListAsync();
+        var products = await productsQuery.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         if (products.Count == 0)
             throw new SkycicBizException(Wave5ErrorCodes.Inv_CostPriceHist_CalcX_InvCostPriceHistTblNotFound, "Không tìm thấy hàng hóa để tính giá vốn.");
 
         var toEnd = dtTo.Date.AddDays(1).AddSeconds(-1);
         var inDocs = await db.DocLines
+            .AsNoTracking()
             .Include(l => l.Doc)
             .Include(l => l.Doc!.ToWarehouse)
             .Where(l => l.Doc != null && l.Doc.Status == DocStatus.Posted && l.Doc.Type == DocType.In &&
@@ -986,15 +988,16 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
             query = query.Where(h => EF.Functions.Like(h.ProductCode, pat) ||
                                      (h.ProductCodeUser != null && EF.Functions.Like(h.ProductCodeUser, pat)));
         }
-        return await query.OrderByDescending(h => h.EffectDTimeUTC).ThenByDescending(h => h.Id).Take(100).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(h => h.EffectDTimeUTC).ThenByDescending(h => h.Id).Take(100).ToListAsync();
     }
 
     public Task<List<MstPart>> GetPartsAsync()
-        => db.MstParts.Where(p => p.FlagActive).OrderBy(p => p.PartCode).ToListAsync();
+        => db.MstParts.AsNoTracking().Where(p => p.FlagActive).OrderBy(p => p.PartCode).ToListAsync();
 
     private async Task<Dictionary<int, decimal>> GetStockByProductAsync()
     {
         var lines = await db.DocLines
+            .AsNoTracking()
             .Include(l => l.Doc)
             .Where(l => l.Doc != null && l.Doc.Status == DocStatus.Posted)
             .ToListAsync();

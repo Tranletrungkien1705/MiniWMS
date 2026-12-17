@@ -213,7 +213,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 || (p.Barcode != null && EF.Functions.Like(p.Barcode, pat)));
         }
 
-        var rawList = await query.OrderBy(p => p.Code).ToListAsync();
+        var rawList = await query.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         if (!string.IsNullOrWhiteSpace(f.ProductGrpCode))
         {
             var grp = f.ProductGrpCode.Trim();
@@ -292,12 +292,12 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
     {
         var q = db.InvCusReturnLots.Include(x => x.Product).Where(x => x.CusReturnId == cusReturnId);
         if (productId.HasValue && productId.Value > 0) q = q.Where(x => x.ProductId == productId.Value);
-        return await q.OrderBy(x => x.Id).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
     }
 
     public async Task<List<InvCusReturnSerial>> GetCusReturnSerialsAsync(int cusReturnId, int? productId = null)
     {
-        var q = db.InvCusReturnSerials.Include(x => x.Product).Where(x => x.CusReturnId == cusReturnId);
+        var q = db.InvCusReturnSerials.AsNoTracking().Include(x => x.Product).Where(x => x.CusReturnId == cusReturnId);
         if (productId.HasValue && productId.Value > 0) q = q.Where(x => x.ProductId == productId.Value);
         return await q.OrderBy(x => x.Id).ToListAsync();
     }
@@ -488,7 +488,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 || (o.CustomerCode != null && EF.Functions.Like(o.CustomerCode, pat))
                 || (o.CustomerName != null && EF.Functions.Like(o.CustomerName, pat)));
         }
-        return await query.OrderByDescending(o => o.OrderDate).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(o => o.OrderDate).ToListAsync();
     }
 
     public async Task<SalesOrder> CreateSalesOrderAsync(SalesOrder input, List<SalesOrderLine> lines, string actor)
@@ -575,7 +575,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 || EF.Functions.Like(l.Product.Name, pat));
         }
 
-        var lines = await query.OrderBy(l => l.SalesOrder.OrderNo).ThenBy(l => l.Product.Code).ToListAsync();
+        var lines = await query.AsNoTracking().OrderBy(l => l.SalesOrder.OrderNo).ThenBy(l => l.Product.Code).ToListAsync();
         if (!string.IsNullOrWhiteSpace(pkTrim) && !pkTrim.All(c => c < 128))
         {
             lines = lines.Where(l =>
@@ -717,7 +717,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                 || (a.Remark != null && EF.Functions.Like(a.Remark, pat))
                 || (a.CreatedBy != null && EF.Functions.Like(a.CreatedBy, pat)));
         }
-        return await query.OrderByDescending(a => a.CreatedAt).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(a => a.CreatedAt).ToListAsync();
     }
 
     public Task<InvAudit?> GetAuditAsync(int id) =>
@@ -891,7 +891,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
         }
         if (expFrom.HasValue) q = q.Where(x => x.ExpiredDate >= expFrom.Value.Date);
         if (expTo.HasValue) q = q.Where(x => x.ExpiredDate <= expTo.Value.Date);
-        return await q.OrderBy(x => x.Product.Code).ThenBy(x => x.ProductLotNo).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.Product.Code).ThenBy(x => x.ProductLotNo).ToListAsync();
     }
 
     public async Task<List<InvAuditLot>> SaveAuditLotsAsync(int auditId, int productId, List<InvAuditLotInput> lots, bool viewOnly, string actor)
@@ -1049,7 +1049,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             query = query.Where(x => EF.Functions.Like(x.SerialNo, pat)
                 || (x.SerialNoActual != null && EF.Functions.Like(x.SerialNoActual, pat)));
         }
-        return await query.OrderBy(x => x.Product.Code).ThenBy(x => x.SerialNo).ToListAsync();
+        return await query.AsNoTracking().OrderBy(x => x.Product.Code).ThenBy(x => x.SerialNo).ToListAsync();
     }
 
     public async Task<List<InvAuditSerial>> SaveAuditSerialsAsync(int auditId, int productId, List<InvAuditSerialInput> serials, bool viewOnly, string actor)
@@ -1423,7 +1423,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
     public async Task<List<InvBalanceLot>> ListBalanceLotsAsync(int? warehouseId, int? productId)
     {
-        var q = db.InvBalanceLots.Include(x => x.Warehouse).Include(x => x.Product).AsQueryable();
+        var q = db.InvBalanceLots.AsNoTracking().Include(x => x.Warehouse).Include(x => x.Product).AsQueryable();
         if (warehouseId.HasValue) q = q.Where(x => x.WarehouseId == warehouseId.Value);
         if (productId.HasValue) q = q.Where(x => x.ProductId == productId.Value);
         return await q.OrderBy(x => x.ProductLotNo).ToListAsync();
@@ -1431,7 +1431,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
     public async Task<List<InvBalanceSerial>> ListBalanceSerialsAsync(int? warehouseId, int? productId)
     {
-        var q = db.InvBalanceSerials.Include(x => x.Warehouse).Include(x => x.Product).AsQueryable();
+        var q = db.InvBalanceSerials.AsNoTracking().Include(x => x.Warehouse).Include(x => x.Product).AsQueryable();
         if (warehouseId.HasValue) q = q.Where(x => x.WarehouseId == warehouseId.Value);
         if (productId.HasValue) q = q.Where(x => x.ProductId == productId.Value);
         return await q.OrderBy(x => x.SerialNo).ToListAsync();
@@ -1468,7 +1468,7 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
             }
             else
             {
-                var list = await query.OrderByDescending(d => d.CreatedAt).ToListAsync();
+                var list = await query.AsNoTracking().OrderByDescending(d => d.CreatedAt).ToListAsync();
                 return list.Where(d =>
                     d.Code.Contains(qTrim, StringComparison.OrdinalIgnoreCase)
                     || (d.InvOutNoRoot?.Contains(qTrim, StringComparison.OrdinalIgnoreCase) ?? false)
@@ -1477,11 +1477,12 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
                     || (d.InvCfCode01?.Contains(qTrim, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
             }
         }
-        return await query.OrderByDescending(d => d.CreatedAt).ToListAsync();
+        return await query.AsNoTracking().OrderByDescending(d => d.CreatedAt).ToListAsync();
     }
 
     public Task<List<StockDoc>> ListExportCrossRootCandidatesAsync() =>
         db.Docs
+            .AsNoTracking()
             .Include(d => d.FromWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)
             .Where(d => d.Type == DocType.Out

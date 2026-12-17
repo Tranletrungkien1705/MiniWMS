@@ -238,7 +238,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
 
     public async Task<List<OsInosPackage>> ListPackagesAsync(bool onlyActive = true)
     {
-        var list = await db.OsInosPackages.Where(p => !onlyActive || p.FlagActive).OrderBy(p => p.Id).ToListAsync();
+        var list = await db.OsInosPackages.AsNoTracking().Where(p => !onlyActive || p.FlagActive).OrderBy(p => p.Id).ToListAsync();
         return list.OrderBy(p => p.Price).ThenBy(p => p.Id).ToList();
     }
 
@@ -250,7 +250,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
             var m = mst.Trim();
             q = q.Where(o => o.Mst == m);
         }
-        return await q.OrderByDescending(o => o.CreateDTime).ThenByDescending(o => o.Id).ToListAsync();
+        return await q.AsNoTracking().OrderByDescending(o => o.CreateDTime).ThenByDescending(o => o.Id).ToListAsync();
     }
 
     public Task<InosLicOrder?> GetLicOrderAsync(string orderCode)
@@ -448,7 +448,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
     // ═══════════════════════════════════════════════════════════
 
     public Task<List<SysUser>> ListUsersAsync() =>
-        db.SysUsers.OrderBy(u => u.UserCode).ToListAsync();
+        db.SysUsers.AsNoTracking().OrderBy(u => u.UserCode).ToListAsync();
 
     public Task<SysUser?> GetUserByCodeAsync(string userCode)
     {
@@ -508,7 +508,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
                 || (n.ContactName != null && EF.Functions.Like(n.ContactName, pat))
                 || (n.NntAddress != null && EF.Functions.Like(n.NntAddress, pat)));
         }
-        var list = await query.OrderBy(n => n.Mst).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(n => n.Mst).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qt) && !IsAscii(qt))
         {
             list = list.Where(n => n.Mst.Contains(qt, StringComparison.OrdinalIgnoreCase)
@@ -699,7 +699,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
                 || (c.CustomerMobilePhone != null && EF.Functions.Like(c.CustomerMobilePhone, pat)));
         }
 
-        var list = await query.OrderBy(c => c.CustomerCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(c => c.CustomerCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qt) && !IsAscii(qt))
         {
             list = list.Where(c => c.CustomerCode.Contains(qt, StringComparison.OrdinalIgnoreCase)
@@ -772,7 +772,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
                 || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
         }
 
-        var list = await query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
+        var list = await query.AsNoTracking().OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qt) && !IsAscii(qt))
         {
             list = list.Where(x => x.Code.Contains(qt, StringComparison.OrdinalIgnoreCase)
@@ -939,7 +939,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
             var bt = businessType.Trim();
             q = q.Where(g => g.BusinessType == bt);
         }
-        return await q.OrderBy(g => g.BusinessGroupCode).ToListAsync();
+        return await q.AsNoTracking().OrderBy(g => g.BusinessGroupCode).ToListAsync();
     }
 
     public async Task<List<StockDoc>> ListDocsForBusinessGroupPopupAsync(DocType type, int[]? ids)
@@ -948,7 +948,7 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
             .Where(d => d.Type == type);
         if (ids != null && ids.Length > 0)
             q = q.Where(d => ids.Contains(d.Id));
-        return await q.OrderByDescending(d => d.Date).ThenByDescending(d => d.Id).Take(100).ToListAsync();
+        return await q.AsNoTracking().OrderByDescending(d => d.Date).ThenByDescending(d => d.Id).Take(100).ToListAsync();
     }
 
     public async Task<BizOpResult> UpdMultiBusinessGroupAsync(DocType type, List<UpdBusinessGroupItemInput> items, string actor)
@@ -1006,11 +1006,11 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
     public async Task<MoveOrdInvInOutPopupVm> GetMoveOrdInvInOutPopupAsync(string productCode, string? buPatternOut, string? buPatternIn)
     {
         var pc = (productCode ?? "").Trim();
-        var prod = await db.Products.FirstOrDefaultAsync(p => p.Code == pc);
+        var prod = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Code == pc);
         if (prod == null)
             return new MoveOrdInvInOutPopupVm(pc, pc, "", [], []);
 
-        var whs = await db.Warehouses.OrderBy(w => w.Code).ToListAsync();
+        var whs = await db.Warehouses.AsNoTracking().OrderBy(w => w.Code).ToListAsync();
         var outWhs = string.IsNullOrWhiteSpace(buPatternOut)
             ? whs
             : whs.Where(w => w.Code.Contains(buPatternOut.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();

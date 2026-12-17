@@ -236,7 +236,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
                 || (x.Product != null && (EF.Functions.Like(x.Product.Code, pat, "\\") || EF.Functions.Like(x.Product.Name, pat, "\\"))));
         }
 
-        var items = await q.OrderBy(x => x.Id).ToListAsync();
+        var items = await q.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
         return (doc, items);
     }
 
@@ -334,7 +334,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
             doc.UpdatedBy = actor;
             await db.SaveChangesAsync();
             await tx.CommitAsync();
-            return await db.InvInQrs.Include(x => x.Product).Where(x => x.DocId == doc.Id).OrderBy(x => x.Id).ToListAsync();
+            return await db.InvInQrs.AsNoTracking().Include(x => x.Product).Where(x => x.DocId == doc.Id).OrderBy(x => x.Id).ToListAsync();
         }
         catch
         {
@@ -626,7 +626,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
                 || EF.Functions.Like(p.Name, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.AsNoTracking().OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         return new(items, total, page, pageSize);
     }
 
@@ -751,7 +751,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
             var pat = $"%{EscapeLike(filter.InvCodeSearch)}%";
             whQ = whQ.Where(w => EF.Functions.Like(w.Code, pat, "\\") || EF.Functions.Like(w.Name, pat, "\\"));
         }
-        var warehouses = await whQ.OrderBy(w => w.Code).Take(50).ToListAsync();
+        var warehouses = await whQ.AsNoTracking().OrderBy(w => w.Code).Take(50).ToListAsync();
 
         var custQ = db.Customers.Where(c => c.FlagActive);
         if (!string.IsNullOrWhiteSpace(filter.CustomerCodeSearch))
@@ -763,7 +763,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
                 || (c.CustomerPhoneNo != null && EF.Functions.Like(c.CustomerPhoneNo, pat, "\\")));
         }
         var custTotal = await custQ.CountAsync();
-        var custItems = await custQ.OrderBy(c => c.CustomerCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var custItems = await custQ.AsNoTracking().OrderBy(c => c.CustomerCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 
         var prodQ = db.Products.Where(p => p.FlagActive);
         if (!string.IsNullOrWhiteSpace(filter.ProductName))
@@ -775,7 +775,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
                 || EF.Functions.Like(p.Name, pat, "\\"));
         }
         var prodTotal = await prodQ.CountAsync();
-        var prodItems = await prodQ.OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var prodItems = await prodQ.AsNoTracking().OrderBy(p => p.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 
         var ordQ = db.SalesOrderLines.Include(l => l.SalesOrder).Include(l => l.Product).AsQueryable();
         if (!string.IsNullOrWhiteSpace(filter.RefNo))
@@ -788,7 +788,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
             var pat = $"%{EscapeLike(filter.ProductName)}%";
             ordQ = ordQ.Where(l => l.Product != null && (EF.Functions.Like(l.Product.Code, pat, "\\") || EF.Functions.Like(l.Product.Name, pat, "\\")));
         }
-        var orderLines = await ordQ.OrderBy(l => l.Id).Take(50).ToListAsync();
+        var orderLines = await ordQ.AsNoTracking().OrderBy(l => l.Id).Take(50).ToListAsync();
 
         return new CusReturnModelSearchResult
         {
@@ -816,7 +816,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
             var pat = $"%{EscapeLike(keyword)}%";
             q = q.Where(p => EF.Functions.Like(p.Code, pat, "\\") || EF.Functions.Like(p.Name, pat, "\\"));
         }
-        return await q.OrderBy(p => p.Code).ToListAsync();
+        return await q.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
     }
 
     public async Task<List<Product>> AssignProductsSolutionAsync(ProductSolutionAssignInput input, string actor)
@@ -874,8 +874,8 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
         else
             prod = await db.Products.OrderBy(p => p.Id).FirstOrDefaultAsync();
 
-        var customFields = await db.ProductCustomFields.Where(f => f.FlagActive).OrderBy(f => f.ProductCustomFieldCode).ToListAsync();
-        var ssccTypes = await db.MstSsccTypes.Where(s => s.FlagActive).OrderBy(s => s.SsccType).ToListAsync();
+        var customFields = await db.ProductCustomFields.AsNoTracking().Where(f => f.FlagActive).OrderBy(f => f.ProductCustomFieldCode).ToListAsync();
+        var ssccTypes = await db.MstSsccTypes.AsNoTracking().Where(s => s.FlagActive).OrderBy(s => s.SsccType).ToListAsync();
         return (prod, customFields, ssccTypes);
     }
 
@@ -938,7 +938,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
             throw new SkycicBizException("ErridnInventory.Rpt_InvFInventoryOutFGSum", "Ngày đến phải lớn hơn hoặc bằng ngày từ.");
 
         var toEnd = toDate.AddDays(1).AddTicks(-1);
-        var warehouses = await db.Warehouses.OrderBy(w => w.Code).ToListAsync();
+        var warehouses = await db.Warehouses.AsNoTracking().OrderBy(w => w.Code).ToListAsync();
         var whById = warehouses.ToDictionary(w => w.Id);
 
         var docsQuery = db.Docs
@@ -947,7 +947,7 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
         if (filter.WarehouseId.HasValue && filter.WarehouseId.Value > 0)
             docsQuery = docsQuery.Where(d => d.FromWarehouseId == filter.WarehouseId.Value);
 
-        var docs = await docsQuery.ToListAsync();
+        var docs = await docsQuery.AsNoTracking().ToListAsync();
         var prodFilterUpper = string.IsNullOrWhiteSpace(filter.ProductCode) ? null : filter.ProductCode.Trim().ToUpperInvariant();
 
         var rowMap = new Dictionary<string, SummaryOutPivotRow>(StringComparer.OrdinalIgnoreCase);
@@ -1022,8 +1022,8 @@ public class Wave10Service(AppDbContext db, IWmsService wms) : IWave10Service
             q = q.Where(x => x.Mst != null && x.Mst == mstVal);
         }
 
-        var docs = await q.ToListAsync();
-        var nntMap = (await db.MstNnts.ToListAsync()).ToDictionary(n => n.Mst ?? "", n => n.NntFullName, StringComparer.OrdinalIgnoreCase);
+        var docs = await q.AsNoTracking().ToListAsync();
+        var nntMap = (await db.MstNnts.AsNoTracking().ToListAsync()).ToDictionary(n => n.Mst ?? "", n => n.NntFullName, StringComparer.OrdinalIgnoreCase);
         var partFilter = string.IsNullOrWhiteSpace(filter.PartCode) || filter.PartCode.Equals("Tất cả", StringComparison.OrdinalIgnoreCase)
             ? null : filter.PartCode.Trim().ToUpperInvariant();
         var searchKw = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim();

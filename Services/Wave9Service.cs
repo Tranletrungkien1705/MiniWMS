@@ -337,7 +337,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             sq = sq.Where(s => EF.Functions.Like(s.SerialNo, pat, "\\")
                 || (s.Product != null && (EF.Functions.Like(s.Product.Code, pat, "\\") || EF.Functions.Like(s.Product.Name, pat, "\\"))));
         }
-        var serials = await sq.OrderBy(s => s.Id).ToListAsync();
+        var serials = await sq.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
 
         var existingSet = serials.Select(s => s.SerialNo).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var cq = db.InvBalanceSerials.Include(b => b.Product).Where(b => b.WarehouseId == doc.WarehouseId);
@@ -438,6 +438,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         if (audit == null) return (null, [], []);
 
         var existingLots = await db.InvAuditLots
+            .AsNoTracking()
             .Include(l => l.Product)
             .Where(l => l.AuditId == audit.Id)
             .OrderBy(l => l.Id)
@@ -458,7 +459,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
                 || (b.Product != null && (EF.Functions.Like(b.Product.Code, pat, "\\") || EF.Functions.Like(b.Product.Name, pat, "\\"))));
         }
 
-        var allBalance = await bq.OrderBy(b => b.Product!.Code).ThenBy(b => b.ProductLotNo).ToListAsync();
+        var allBalance = await bq.AsNoTracking().OrderBy(b => b.Product!.Code).ThenBy(b => b.ProductLotNo).ToListAsync();
         var unaudited = allBalance
             .Where(b => !existingKeys.Contains($"{b.ProductId}|{b.ProductLotNo.ToUpperInvariant()}|{b.InvCode.ToUpperInvariant()}"))
             .ToList();
@@ -554,7 +555,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             q = q.Where(l => (l.Product != null && (EF.Functions.Like(l.Product.Code, pat, "\\") || EF.Functions.Like(l.Product.Name, pat, "\\")))
                 || (l.InvCodeInit != null && EF.Functions.Like(l.InvCodeInit, pat, "\\")));
         }
-        var lines = await q.OrderBy(l => l.Id).ToListAsync();
+        var lines = await q.AsNoTracking().OrderBy(l => l.Id).ToListAsync();
         return (audit, lines);
     }
 
@@ -666,7 +667,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             q = q.Where(l => (l.Product != null && (EF.Functions.Like(l.Product.Code, pat, "\\") || EF.Functions.Like(l.Product.Name, pat, "\\")))
                 || (l.InvCodeActual != null && EF.Functions.Like(l.InvCodeActual, pat, "\\")));
         }
-        var lines = await q.OrderBy(l => l.Id).ToListAsync();
+        var lines = await q.AsNoTracking().OrderBy(l => l.Id).ToListAsync();
         return (audit, lines);
     }
 
@@ -714,11 +715,11 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             cust = await db.Customers.OrderBy(c => c.Id).FirstOrDefaultAsync();
         }
 
-        var cTypes = await db.MstCustomerTypes.Where(x => x.FlagActive).OrderBy(x => x.CustomerType).ToListAsync();
-        var gTypes = await db.MstGovIdTypes.Where(x => x.FlagActive).OrderBy(x => x.GovIdType).ToListAsync();
-        var provs = await db.MstProvinces.Where(x => x.FlagActive).OrderBy(x => x.ProvinceCode).ToListAsync();
-        var dists = await db.MstDistricts.Where(x => x.FlagActive).OrderBy(x => x.DistrictCode).ToListAsync();
-        var wards = await db.MstWards.Where(x => x.FlagActive).OrderBy(x => x.WardCode).ToListAsync();
+        var cTypes = await db.MstCustomerTypes.AsNoTracking().Where(x => x.FlagActive).OrderBy(x => x.CustomerType).ToListAsync();
+        var gTypes = await db.MstGovIdTypes.AsNoTracking().Where(x => x.FlagActive).OrderBy(x => x.GovIdType).ToListAsync();
+        var provs = await db.MstProvinces.AsNoTracking().Where(x => x.FlagActive).OrderBy(x => x.ProvinceCode).ToListAsync();
+        var dists = await db.MstDistricts.AsNoTracking().Where(x => x.FlagActive).OrderBy(x => x.DistrictCode).ToListAsync();
+        var wards = await db.MstWards.AsNoTracking().Where(x => x.FlagActive).OrderBy(x => x.WardCode).ToListAsync();
         var areas = cust == null
             ? []
             : await db.MstCustomerInAreas.Where(a => a.CustomerCodeSys.ToUpper() == cust.CustomerCodeSys.ToUpper()).Select(a => a.AreaCode).ToListAsync();
@@ -968,7 +969,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
 
     public async Task<(Product? Parent, List<PrdBomIngredientRow> Ingredients, List<Product> Catalog)> GetProductIngredientsAsync(string? productCodeParent, string? keyword)
     {
-        var catalog = await db.Products.OrderBy(p => p.Code).ToListAsync();
+        var catalog = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         Product? parent = null;
         if (!string.IsNullOrWhiteSpace(productCodeParent))
         {
@@ -987,7 +988,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             q = q.Where(b => EF.Functions.Like(b.ProductCode, pat, "\\")
                 || (b.Product != null && EF.Functions.Like(b.Product.Name, pat, "\\")));
         }
-        var boms = await q.OrderBy(b => b.Id).ToListAsync();
+        var boms = await q.AsNoTracking().OrderBy(b => b.Id).ToListAsync();
         var rows = boms.Select(b => MapBomRow(b, catalog)).ToList();
         return (parent, rows, catalog);
     }
@@ -1072,7 +1073,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             await db.SaveChangesAsync();
             await tx.CommitAsync();
 
-            var finalList = await db.PrdBoms.Include(b => b.Product).Where(b => b.ProductCodeParent.ToUpper() == pUpper).OrderBy(b => b.Id).ToListAsync();
+            var finalList = await db.PrdBoms.AsNoTracking().Include(b => b.Product).Where(b => b.ProductCodeParent.ToUpper() == pUpper).OrderBy(b => b.Id).ToListAsync();
             return finalList.Select(b => MapBomRow(b, catalog)).ToList();
         }
         catch
@@ -1280,7 +1281,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(b => b.InvCode).ThenBy(b => b.Product!.Code).ThenBy(b => b.SerialNo)
+        var items = await q.AsNoTracking().OrderBy(b => b.InvCode).ThenBy(b => b.Product!.Code).ThenBy(b => b.SerialNo)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 
         var mapped = items.Select(b => new RptInvBalanceSerialRow
@@ -1319,6 +1320,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         var endExclusive = endMonthStart.AddMonths(1);
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.FromWarehouse)
             .Include(d => d.ToWarehouse)
             .Include(d => d.Lines).ThenInclude(l => l.Product)

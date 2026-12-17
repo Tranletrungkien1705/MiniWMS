@@ -40,6 +40,7 @@ import MediaLibraryPage from './pages/MediaLibraryPage'
 import GenericModulePage from './pages/GenericModulePage'
 import AllScreensPage from './pages/AllScreensPage'
 import WmsExecutionPage from './pages/WmsExecutionPage'
+import CycleCountFefoPage from './pages/CycleCountFefoPage'
 import InvFTempPrintPage from './pages/InvFTempPrintPage'
 import WarehouseDocDetailPage from './pages/WarehouseDocDetailPage'
 
@@ -249,6 +250,7 @@ function Shell() {
 
           { to: '/inv-out', label: 'Đóng gói & Xuất kho', icon: 'out', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/cycle-count-fefo', label: 'Kiểm kê mù ABC & Xuất kho FEFO theo Hạn dùng', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/execution?tab=cycle', label: 'Duyệt chênh lệch kiểm kê', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/catalog/cost-price-hist', label: 'Giá vốn bình quân', icon: 'finance', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/inv-temp-print', label: 'Thiết kế Mẫu in Kho', icon: 'printer', section: 'Bước 3 · Xuất kho & kiểm kê' },
@@ -278,6 +280,7 @@ function Shell() {
         defaultTo: '/execution',
         items: [
           { to: '/execution', label: 'Xuất theo hạn dùng, Cất hàng lên kệ, Kiểm kê & Lấy hàng gộp', icon: 'truck', section: 'Thực thi kho' },
+          { to: '/cycle-count-fefo', label: 'Kiểm kê mù ABC & Xuất kho FEFO Bin Picking', icon: 'clipboard', section: 'Thực thi kho' },
           { to: '/move-ord', label: 'Chuyển kho nội bộ', icon: 'truck', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-temp-print', label: 'Mẫu in & Máy chủ in', icon: 'printer', section: 'In ấn & Đồng bộ' },
@@ -584,6 +587,7 @@ export default function App() {
           <Route path="/inv-audit/:id" element={<WarehouseDocDetailPage docType="inv-audit" />} />
           <Route path="/stock" element={<InventoryStockPage />} />
           <Route path="/execution" element={<WmsExecutionPage />} />
+          <Route path="/cycle-count-fefo" element={<CycleCountFefoPage />} />
           <Route path="/media" element={<MediaLibraryPage />} />
           <Route path="/inv-temp-print" element={<InvFTempPrintPage />} />
           <Route path="/reports" element={<ReportsHubPage />} />

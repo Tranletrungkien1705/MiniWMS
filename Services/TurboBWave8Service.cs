@@ -475,6 +475,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         if (page > totalPages) page = totalPages;
 
         var items = await query
+            .AsNoTracking()
             .OrderByDescending(x => x.EffectDTimeUTC)
             .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
@@ -1370,6 +1371,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         if (page > totalPages) page = totalPages;
 
         var rawLines = await query
+            .AsNoTracking()
             .OrderByDescending(l => l.DocId)
             .ThenBy(l => l.Id)
             .Skip((page - 1) * pageSize)
@@ -1552,6 +1554,7 @@ public sealed class TurboBWave8Service(AppDbContext db, ITenantContext tenant) :
         if (page > totalPages) page = totalPages;
 
         var rawLines = await query
+            .AsNoTracking()
             .OrderByDescending(l => l.DocId)
             .ThenBy(l => l.Id)
             .Skip((page - 1) * pageSize)

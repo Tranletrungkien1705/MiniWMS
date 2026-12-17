@@ -410,7 +410,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             query = query.Where(d => d.ToWarehouse != null && d.ToWarehouse.Code == invUpper);
         }
 
-        var docs = await query.OrderByDescending(d => d.ApprovedAt ?? d.Date).ToListAsync();
+        var docs = await query.AsNoTracking().OrderByDescending(d => d.ApprovedAt ?? d.Date).ToListAsync();
 
         var fromDt = f.ApprDTimeUTCFrom?.Date;
         var toDt = f.ApprDTimeUTCTo?.Date.AddDays(1).AddTicks(-1);
@@ -504,9 +504,9 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
     private async Task<List<RptInvBalanceRow>> ComputeInventoryBalanceRowsAsync(RptInvBalanceFilter f)
     {
         var cutoff = (f.ReportDateUTC ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
-        var warehouses = await db.Warehouses.ToDictionaryAsync(w => w.Id);
-        var products = await db.Products.ToDictionaryAsync(p => p.Id);
-        var docs = await db.Docs.Include(d => d.Lines)
+        var warehouses = await db.Warehouses.AsNoTracking().ToDictionaryAsync(w => w.Id);
+        var products = await db.Products.AsNoTracking().ToDictionaryAsync(p => p.Id);
+        var docs = await db.Docs.AsNoTracking().Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted)
             .ToListAsync();
         docs = docs.Where(d => (d.ApprovedAt ?? d.Date) <= cutoff).ToList();
@@ -620,7 +620,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
     public async Task<RptWarehouseCardResult> GetRptInvFWarehouseCardAsync(RptWarehouseCardFilter f)
     {
         var prodQ = f.ProductCodeUser?.Trim();
-        var products = await db.Products.ToListAsync();
+        var products = await db.Products.AsNoTracking().ToListAsync();
         Product? targetProd = null;
         if (!string.IsNullOrWhiteSpace(prodQ))
         {
@@ -643,6 +643,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                 .Select(NormCode).ToHashSet();
 
         var docs = await db.Docs
+            .AsNoTracking()
             .Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted && d.Lines.Any(l => l.ProductId == targetProd.Id))
             .OrderBy(d => d.ApprovedAt ?? d.Date).ThenBy(d => d.Id)
@@ -762,9 +763,9 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
     {
         var fromDt = (f.ApprDTimeUTCFrom ?? DateTime.Today.AddMonths(-1)).Date;
         var toDt = (f.ApprDTimeUTCTo ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
-        var warehouses = await db.Warehouses.ToDictionaryAsync(w => w.Id);
-        var products = await db.Products.ToListAsync();
-        var docs = await db.Docs.Include(d => d.Lines)
+        var warehouses = await db.Warehouses.AsNoTracking().ToDictionaryAsync(w => w.Id);
+        var products = await db.Products.AsNoTracking().ToListAsync();
+        var docs = await db.Docs.AsNoTracking().Include(d => d.Lines)
             .Where(d => d.Status == DocStatus.Posted)
             .ToListAsync();
 
@@ -1003,7 +1004,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.UnitCode, pat) || EF.Functions.Like(x.UnitCodeUser, pat) || EF.Functions.Like(x.UnitName, pat));
         }
-        var list = await query.OrderBy(x => x.UnitCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.UnitCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.UnitCode, qTrim) || MatchText(x.UnitCodeUser, qTrim) || MatchText(x.UnitName, qTrim)).ToList();
 
@@ -1097,7 +1098,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.CustomerGrpCode, pat) || EF.Functions.Like(x.CustomerGrpName, pat) || (x.CustomerGrpDesc != null && EF.Functions.Like(x.CustomerGrpDesc, pat)));
         }
-        var list = await query.OrderBy(x => x.CustomerGrpCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.CustomerGrpCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.CustomerGrpCode, qTrim) || MatchText(x.CustomerGrpName, qTrim) || MatchText(x.CustomerGrpDesc, qTrim)).ToList();
 
@@ -1188,7 +1189,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.CustomerSourceCode, pat) || EF.Functions.Like(x.CustomerSourceName, pat) || (x.CustomerSourceDesc != null && EF.Functions.Like(x.CustomerSourceDesc, pat)));
         }
-        var list = await query.OrderBy(x => x.CustomerSourceCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.CustomerSourceCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.CustomerSourceCode, qTrim) || MatchText(x.CustomerSourceName, qTrim) || MatchText(x.CustomerSourceDesc, qTrim)).ToList();
 
@@ -1278,7 +1279,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.ProductGrpCode, pat) || EF.Functions.Like(x.ProductGrpName, pat) || (x.ProductGrpDesc != null && EF.Functions.Like(x.ProductGrpDesc, pat)));
         }
-        var list = await query.OrderBy(x => x.ProductGrpCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.ProductGrpCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.ProductGrpCode, qTrim) || MatchText(x.ProductGrpName, qTrim) || MatchText(x.ProductGrpDesc, qTrim)).ToList();
 
@@ -1370,12 +1371,12 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
     // ═══════════════════════════════════════════════════════════
 
     public async Task<List<SysUser>> GetSysUsersAsync()
-        => await db.SysUsers.OrderBy(u => u.UserCode).ToListAsync();
+        => await db.SysUsers.AsNoTracking().OrderBy(u => u.UserCode).ToListAsync();
 
     public async Task<List<MstUserMapInventory>> GetUserMapInventoryByInvAsync(string invCode)
     {
         var norm = NormCode(invCode);
-        return await db.MstUserMapInventories.Where(x => x.InvCode == norm).OrderBy(x => x.UserCode).ToListAsync();
+        return await db.MstUserMapInventories.AsNoTracking().Where(x => x.InvCode == norm).OrderBy(x => x.UserCode).ToListAsync();
     }
 
     public async Task<List<MstUserMapInventory>> SaveUserMapInventoryAsync(UserMapInventorySaveReq req, string actor)
@@ -1425,7 +1426,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{qTrim}%";
             query = query.Where(x => EF.Functions.Like(x.GroupCode, pat) || EF.Functions.Like(x.GroupName, pat));
         }
-        var list = await query.OrderBy(x => x.GroupCode).ToListAsync();
+        var list = await query.AsNoTracking().OrderBy(x => x.GroupCode).ToListAsync();
         if (!string.IsNullOrWhiteSpace(qTrim) && !qTrim.All(c => c < 128))
             list = list.Where(x => MatchText(x.GroupCode, qTrim) || MatchText(x.GroupName, qTrim)).ToList();
 
@@ -1504,7 +1505,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
     public async Task<List<SysUserInGroup>> GetUsersInGroupAsync(string groupCode)
     {
         var norm = NormCode(groupCode);
-        return await db.SysUserInGroups.Where(x => x.GroupCode == norm).OrderBy(x => x.UserCode).ToListAsync();
+        return await db.SysUserInGroups.AsNoTracking().Where(x => x.GroupCode == norm).OrderBy(x => x.UserCode).ToListAsync();
     }
 
     public async Task<List<SysUserInGroup>> SaveUsersInGroupAsync(SysGroupUsersSaveReq req, string actor)
@@ -1530,12 +1531,12 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
     }
 
     public async Task<List<SysObject>> GetSysObjectsAsync()
-        => await db.SysObjects.OrderBy(o => o.ObjectCode).ToListAsync();
+        => await db.SysObjects.AsNoTracking().OrderBy(o => o.ObjectCode).ToListAsync();
 
     public async Task<List<SysAccess>> GetAccessByGroupAsync(string groupCode)
     {
         var norm = NormCode(groupCode);
-        return await db.SysAccesses.Where(x => x.GroupCode == norm).OrderBy(x => x.ObjectCode).ToListAsync();
+        return await db.SysAccesses.AsNoTracking().Where(x => x.GroupCode == norm).OrderBy(x => x.ObjectCode).ToListAsync();
     }
 
     public async Task<List<SysAccess>> SaveAccessByGroupAsync(SysGroupAccessSaveReq req, string actor)
