@@ -344,8 +344,8 @@ public class Wave2Service(AppDbContext db, IWmsService wms) : IWave2Service
             return new(false, "Số lượng trả phải là số nguyên dương.", "ErridnInventory.InvF_InventoryCusReturn_SaveX_InvalidValues");
 
         // Kiểm tra & đối soát Lô/Serial nếu phiếu có khai báo InvCusReturnLots / InvCusReturnSerials
-        var retLots = await db.InvCusReturnLots.Where(x => x.CusReturnId == doc.Id).ToListAsync();
-        var retSerials = await db.InvCusReturnSerials.Where(x => x.CusReturnId == doc.Id).ToListAsync();
+        var retLots = await db.InvCusReturnLots.AsNoTracking().Where(x => x.CusReturnId == doc.Id).ToListAsync();
+        var retSerials = await db.InvCusReturnSerials.AsNoTracking().Where(x => x.CusReturnId == doc.Id).ToListAsync();
         foreach (var line in doc.Lines)
         {
             var pLots = retLots.Where(x => x.ProductId == line.ProductId).ToList();

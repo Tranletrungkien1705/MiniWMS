@@ -1205,6 +1205,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         var prodIds = prods.Select(p => p.Id).ToHashSet();
 
         var postedLines = await db.DocLines
+            .AsNoTracking()
             .Include(l => l.Doc)
             .Where(l => prodIds.Contains(l.ProductId) && l.Doc.Status == DocStatus.Posted && l.Doc.Date <= rptDate)
             .ToListAsync();
@@ -1296,6 +1297,7 @@ public class Wave6Service(AppDbContext db, IWave3Service w3, IWave4Service w4, I
         var prodIds = bal.Rows.Select(r => r.ProductId).Distinct().ToHashSet();
         var prods = await db.Products.Where(p => prodIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
         var draftInLines = await db.DocLines
+            .AsNoTracking()
             .Include(l => l.Doc)
             .Where(l => prodIds.Contains(l.ProductId) && l.Doc.Status == DocStatus.Draft && l.Doc.Type == DocType.In)
             .ToListAsync();

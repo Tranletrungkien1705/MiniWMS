@@ -398,7 +398,7 @@ public class WmsEnterpriseService(AppDbContext db, IWmsService wms, IWave3Servic
         if (doc == null) return (false, "Không tìm thấy phiếu nhập kho.", []);
         if (!doc.ToWarehouseId.HasValue) return (false, "Phiếu nhập kho chưa gắn kho đích.", []);
 
-        var existing = await db.WmsPutawayTasks.Where(t => t.StockDocId == docId).ToListAsync();
+        var existing = await db.WmsPutawayTasks.AsNoTracking().Where(t => t.StockDocId == docId).ToListAsync();
         if (existing.Count > 0)
             return (true, $"Phiếu {doc.Code} đã có sẵn {existing.Count} nhiệm vụ Putaway.", existing);
 

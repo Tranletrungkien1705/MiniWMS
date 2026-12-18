@@ -340,7 +340,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
         var serials = await sq.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
 
         var existingSet = serials.Select(s => s.SerialNo).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var cq = db.InvBalanceSerials.Include(b => b.Product).Where(b => b.WarehouseId == doc.WarehouseId);
+        var cq = db.InvBalanceSerials.AsNoTracking().Include(b => b.Product).Where(b => b.WarehouseId == doc.WarehouseId);
         if (productId.HasValue && productId.Value > 0)
             cq = cq.Where(b => b.ProductId == productId.Value);
         var allCandidates = await cq.OrderBy(b => b.SerialNo).Take(200).ToListAsync();

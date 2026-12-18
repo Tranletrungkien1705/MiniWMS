@@ -825,7 +825,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
 
             await db.SaveChangesAsync();
 
-            var allLines = await db.InvCusReturnLines.Where(x => x.CusReturnId == doc.Id).ToListAsync();
+            var allLines = await db.InvCusReturnLines.AsNoTracking().Where(x => x.CusReturnId == doc.Id).ToListAsync();
             doc.TotalValCusReturn = allLines.Sum(x => x.ValCusReturn);
             doc.TotalValCusReturnDesc = allLines.Sum(x => x.ValCusReturnDesc);
             doc.TotalValVat = allLines.Sum(x => x.ValVat);
@@ -1135,7 +1135,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (codes.Count == 0)
             throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound, "Chưa chọn hàng hóa nào để thêm.");
 
-        var prods = await db.Products.Where(p => codes.Contains(p.Code)).ToListAsync();
+        var prods = await db.Products.AsNoTracking().Where(p => codes.Contains(p.Code)).ToListAsync();
         if (prods.Count == 0)
             throw new SkycicBizException(Wave7ErrorCodes.InvF_InventoryCusReturn_SaveX_InvF_InventoryCusReturnDtlTbl_ProductCodeNotFound, "Không tìm thấy hàng hóa hợp lệ.");
 
@@ -1268,7 +1268,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (codes.Count == 0)
             throw new SkycicBizException(Wave7ErrorCodes.Mst_Product_CheckListDB_MstProductTbl_ProductCodeNotFound, "Chưa chọn hàng hóa nào để thêm.");
 
-        var prods = await db.Products.Where(p => codes.Contains(p.Code)).ToListAsync();
+        var prods = await db.Products.AsNoTracking().Where(p => codes.Contains(p.Code)).ToListAsync();
         if (prods.Count == 0)
             throw new SkycicBizException(Wave7ErrorCodes.Mst_Product_CheckListDB_MstProductTbl_ProductCodeNotFound, "Không tìm thấy hàng hóa hợp lệ.");
 
@@ -1416,7 +1416,7 @@ public sealed class TurboBWave7Service(AppDbContext db, ITenantContext tenant) :
         if (codes.Count == 0)
             throw new SkycicBizException(Wave7ErrorCodes.InvF_InvAudit_SaveX_InvF_InvAuditDtlTbl_ProductCodeNotFound, "Chưa chọn hàng hóa nào để thêm vào phiếu kiểm kê.");
 
-        var prods = await db.Products.Where(p => codes.Contains(p.Code)).ToListAsync();
+        var prods = await db.Products.AsNoTracking().Where(p => codes.Contains(p.Code)).ToListAsync();
         if (prods.Count == 0)
             throw new SkycicBizException(Wave7ErrorCodes.InvF_InvAudit_SaveX_InvF_InvAuditDtlTbl_ProductCodeNotFound, "Không tìm thấy hàng hóa hợp lệ.");
 

@@ -1555,5 +1555,5 @@ public sealed class TurboBWave3Service(AppDbContext db) : ITurboBWave3Service
     }
 
     public Task<List<Customer>> GetCustomersAsync()
-        => db.Customers.OrderBy(c => c.CustomerName).ToListAsync();
+        => db.Customers.AsNoTracking().OrderBy(c => c.CustomerName).ToListAsync();
 }

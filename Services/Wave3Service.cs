@@ -416,8 +416,8 @@ public class Wave3Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
     private async Task SyncCusReturnLineFromInstAsync(InvCusReturn doc, Product prod, DateTime now, string actor)
     {
-        var lots = await db.InvCusReturnLots.Where(x => x.CusReturnId == doc.Id && x.ProductId == prod.Id).ToListAsync();
-        var serials = await db.InvCusReturnSerials.Where(x => x.CusReturnId == doc.Id && x.ProductId == prod.Id).ToListAsync();
+        var lots = await db.InvCusReturnLots.AsNoTracking().Where(x => x.CusReturnId == doc.Id && x.ProductId == prod.Id).ToListAsync();
+        var serials = await db.InvCusReturnSerials.AsNoTracking().Where(x => x.CusReturnId == doc.Id && x.ProductId == prod.Id).ToListAsync();
         var line = doc.Lines.FirstOrDefault(l => l.ProductId == prod.Id);
 
         if (line == null && lots.Count == 0 && serials.Count == 0) return;

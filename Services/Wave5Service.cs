@@ -1162,6 +1162,7 @@ public class Wave5Service(AppDbContext db, IWmsService wms, IInvOperationsServic
 
         var prodIds = mo.Lines.Select(l => l.ProductId).Distinct().ToList();
         var availLots = await db.InvBalanceLots
+            .AsNoTracking()
             .Include(b => b.Product)
             .Where(b => b.WarehouseId == mo.FromWarehouseId && b.QtyTotalOk > 0 && (prodIds.Count == 0 || prodIds.Contains(b.ProductId)))
             .OrderBy(b => b.ProductId).ThenBy(b => b.ProductLotNo)

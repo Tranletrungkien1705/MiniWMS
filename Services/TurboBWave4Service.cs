@@ -572,7 +572,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     private async Task<List<OsInosOrgLicense>> IssueLicensesForOrderAsync(OsInosOrder order, string actor)
     {
         var oc = order.OrderCode;
-        var existing = await db.OsInosOrgLicenses.Where(l => l.OrderCode == oc).ToListAsync();
+        var existing = await db.OsInosOrgLicenses.AsNoTracking().Where(l => l.OrderCode == oc).ToListAsync();
         if (existing.Count > 0) return existing;
 
         var details = order.Details.Count > 0
