@@ -23,6 +23,7 @@ public static class Seeder
         await TurboBWave2Seeder.SeedAsync(db);
         await TurboBWave3Seeder.SeedAsync(db);
         await TurboBWave4Seeder.SeedAsync(db);
+        await MiniWMS.Services.ApprovalMatrixService.EnsureSchemaAndSeedAsync(db);
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {

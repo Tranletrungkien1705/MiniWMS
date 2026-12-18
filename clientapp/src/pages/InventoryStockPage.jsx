@@ -129,6 +129,9 @@ export default function InventoryStockPage() {
           <div className="muted">Tra cứu tồn kho theo kho/mặt hàng, cảnh báo dưới định mức và lịch sử biến động Thẻ kho</div>
         </div>
         <div className="row">
+          <button type="button" className="btn sm" onClick={() => nav('/replenishment')}>
+            Hoạch định Bổ sung tồn
+          </button>
           {tab === 'balances' && (
             <>
               <button className="btn ghost sm" onClick={() => exportRowsToCsv('ton-kho.csv', filteredBalances)}>Xuất CSV Tồn kho</button>

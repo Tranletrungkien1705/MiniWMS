@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtNum } from '../api'
 import { Flash, Pager, StatusBadge } from '../components/UiKit'
-import { useVinaPageExport } from '../vinacore-ui/index.js'
+import VarianceReconcileDrawer from '../components/VarianceReconcileDrawer'
+import { VinaAuditDiffDrawer, useVinaPageExport } from '../vinacore-ui/index.js'
 
 /**
  * Trang danh sách Phiếu Kiểm kê kho — điều hướng toàn trang sang /inv-audit/new & /inv-audit/:id.
@@ -15,6 +16,8 @@ export default function InvAuditPage() {
   const [filter, setFilter] = useState({ Q: '', Status: '', Page: 1, PageSize: 15 })
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
+  const [reconcileAuditId, setReconcileAuditId] = useState(null)
+  const [auditDiff, setAuditDiff] = useState({ open: false, title: '', subtitle: '', entries: [] })
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
@@ -63,6 +66,7 @@ export default function InvAuditPage() {
             <div className="muted">Tạo phiếu kiểm kê tự nạp tồn kho · Kiểm đếm theo Lô SX (InvAuditLot) &amp; Quét Serial (InvAuditSerial) · Duyệt &amp; Điều chỉnh tồn</div>
           </div>
           <div className="row">
+            <button type="button" className="btn ghost sm" onClick={() => nav('/replenishment')}>Bổ sung tồn kho</button>
             <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('kiem-ke-kho.csv', rows)}>Xuất CSV</button>
             <button type="button" className="btn sm" onClick={() => nav('/inv-audit/new')}>+ Tạo Phiếu Kiểm kê</button>
           </div>
@@ -123,9 +127,14 @@ export default function InvAuditPage() {
                   <td>{fmtDateTime(r.createdAt)}</td>
                   <td><StatusBadge value={r.ifInvAuditStatus} /></td>
                   <td>
-                    <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); nav(`/inv-audit/${r.id}`) }}>
-                      Xem chi tiết
-                    </button>
+                    <div className="row">
+                      <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setReconcileAuditId(r.id) }}>
+                        Đối soát CL
+                      </button>
+                      <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); nav(`/inv-audit/${r.id}`) }}>
+                        Xem chi tiết
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -140,6 +149,42 @@ export default function InvAuditPage() {
           onPageSize={ps => setFilter({ ...filter, PageSize: ps, Page: 1 })}
         />
       </div>
+
+      <VarianceReconcileDrawer
+        open={reconcileAuditId !== null}
+        mode="audit"
+        auditId={reconcileAuditId}
+        onClose={() => setReconcileAuditId(null)}
+        onSuccess={() => load(filter)}
+        onOpenAuditDiff={(auditDoc) => {
+          if (!auditDoc) return
+          const entries = (auditDoc.lines || []).map((l, idx) => ({
+            id: l.id || idx,
+            actionLabel: `Dòng kiểm kê ${l.productCode || ''}`,
+            actor: auditDoc.approvedBy || auditDoc.createdBy || 'Thủ kho',
+            actorRole: 'Kiểm kê kho',
+            timestamp: auditDoc.approvedAt || auditDoc.createdAt,
+            note: l.remark || auditDoc.remark || '',
+            before: { productCode: l.productCode, qtyInit: l.qtyInit, qtyActual: l.qtyInit, diffQty: 0 },
+            after: { productCode: l.productCode, qtyInit: l.qtyInit, qtyActual: l.qtyActual, diffQty: (l.qtyActual ?? 0) - (l.qtyInit ?? 0) }
+          }))
+          setAuditDiff({
+            open: true,
+            title: `Audit Diff Kiểm kê — ${auditDoc.ifInvAudNo || ''}`,
+            subtitle: `${auditDoc.invCodeAudit || ''} · ${auditDoc.invNameAudit || ''}`,
+            entries
+          })
+        }}
+      />
+
+      <VinaAuditDiffDrawer
+        open={auditDiff.open}
+        onClose={() => setAuditDiff(d => ({ ...d, open: false }))}
+        title={auditDiff.title}
+        subtitle={auditDiff.subtitle}
+        entries={auditDiff.entries}
+        fieldLabels={{ productCode: 'Mã hàng', qtyInit: 'Tồn sổ sách', qtyActual: 'Thực đếm', diffQty: 'Chênh lệch' }}
+      />
     </div>
   )
 }

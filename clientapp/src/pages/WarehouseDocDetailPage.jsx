@@ -39,7 +39,32 @@ import {
 } from '../api'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
 import { SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
-import { openVinaMediaZoom, openVinaPdfPreview, useVinaPageExport } from '../vinacore-ui/index.js'
+import {
+  ApprovalProgressStepper,
+  DecisionReasonModal,
+  DelegateApproverModal
+} from '../components/ApprovalWorkflowComponents'
+import { VinaAuditDiffDrawer, openVinaMediaZoom, openVinaPdfPreview, useVinaPageExport } from '../vinacore-ui/index.js'
+
+const DOC_DIFF_LABELS = {
+  code: 'Số chứng từ',
+  status: 'Trạng thái',
+  warehouseCode: 'Kho chính',
+  toWarehouseCode: 'Kho nhận',
+  partnerCode: 'Mã đối tác',
+  partnerName: 'Tên đối tác',
+  invoiceNo: 'Số hóa đơn VAT',
+  refNo: 'Số tham chiếu SO/RO',
+  lineCount: 'Số dòng hàng',
+  totalQty: 'Tổng số lượng',
+  totalValue: 'Tổng giá trị (VNĐ)',
+  approvalLevel: 'Cấp duyệt ma trận',
+  approvalRole: 'Vai trò duyệt',
+  delegatedTo: 'Ủy quyền duyệt',
+  postedDocCode: 'Chứng từ ghi sổ',
+  approvedBy: 'Người duyệt',
+  remark: 'Ghi chú'
+}
 
 const DOC_META = {
   'inv-in': {
@@ -443,6 +468,11 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   const [editing, setEditing] = useState(isNew)
   const [msg, setMsg] = useState(null)
   const [warehouses, setWarehouses] = useState([])
+  const [approvalInst, setApprovalInst] = useState(null)
+  const [matchedRule, setMatchedRule] = useState(null)
+  const [auditDiffOpen, setAuditDiffOpen] = useState(false)
+  const [delegateModalOpen, setDelegateModalOpen] = useState(false)
+  const [reasonModal, setReasonModal] = useState({ open: false, action: 'Reject' })
 
   // Header & Lines form state (create / edit)
   const [form, setForm] = useState(() => ({
@@ -752,6 +782,25 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           productId: prev.productId || String(firstLine.productId),
           productCode: prev.productCode || firstLine.productCode || ''
         }))
+      }
+
+      // Load live Multi-Step Approval Matrix status & matched threshold rule
+      if (d) {
+        const dCode = d.ifInvInNo || d.ifInvOutNo || d.ifInvAudNo || d.ifMoNo || `#${numericId}`
+        const dAmount = docType === 'inv-in'
+          ? Number(d.totalValInAfterDesc ?? 0)
+          : docType === 'inv-out'
+            ? Number(d.totalValOutAfterVat ?? 0)
+            : docType === 'inv-move'
+              ? Number(d.totalValMove ?? 0)
+              : Math.abs((d.lines || []).reduce((s, l) => s + (Number(l.qtyActual ?? 0) - Number(l.qtyInit ?? 0)) * Number(l.upAudit ?? 0), 0))
+        Promise.all([
+          api.approvalMatrix.byDoc(docType, String(numericId), dCode).catch(() => null),
+          api.approvalMatrix.matchRule(docType, dAmount).catch(() => null)
+        ]).then(([byDoc, mr]) => {
+          setApprovalInst(byDoc?.instance || null)
+          setMatchedRule(mr?.rule || null)
+        })
       }
     } catch (e) {
       flash(false, e.message)
@@ -1622,6 +1671,218 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     ? (docStatus === 'FINISH' ? 3 : docStatus === 'APPROVE' ? 2 : docStatus === 'CANCEL' ? 0 : 1)
     : (docStatus === 'APPROVE' || docStatus === 'POSTED' ? 3 : docStatus === 'CANCEL' ? 0 : isNew ? 0 : 1)
 
+  const handleSubmitApprovalMatrix = async () => {
+    if (!doc || isNew) return
+    setBusy(true); setMsg(null)
+    try {
+      const amount = docType === 'inv-audit'
+        ? Math.abs((doc.lines || []).reduce((s, l) => s + (Number(auditEdits[l.id] ?? l.qtyActual ?? 0) - Number(l.qtyInit ?? 0)) * Number(l.upAudit ?? 0), 0))
+        : kpiStats.totalValue
+      const res = await api.approvalMatrix.submit({
+        docType,
+        docId: String(numericId),
+        docCode,
+        amount,
+        metadata: {
+          warehouse: doc.invCodeIn || doc.invCodeOut || doc.invCodeAudit || doc.fromWarehouseCode || '',
+          partner: doc.customerName || doc.toWarehouseCode || '',
+          lineCount: kpiStats.lineCount,
+          note: doc.remark || ''
+        }
+      })
+      setApprovalInst(res?.instance || null)
+      flash(true, res?.msg || `Đã trình duyệt ${docCode} lên Ma trận Phân quyền.`)
+    } catch (e) {
+      flash(false, e?.message || 'Trình duyệt Ma trận thất bại.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleMatrixApprove = async () => {
+    if (!approvalInst) return
+    setBusy(true); setMsg(null)
+    try {
+      const res = await api.approvalMatrix.decide(approvalInst.id, {
+        action: 'Approve',
+        comment: `Phê duyệt cấp ${approvalInst.currentLevel} tại trang chi tiết ${docCode}`
+      })
+      setApprovalInst(res?.instance || null)
+      flash(true, res?.msg || 'Đã phê duyệt cấp hiện tại.')
+    } catch (e) {
+      flash(false, e?.message || 'Phê duyệt thất bại.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleMatrixReasonConfirm = async (comment) => {
+    if (!approvalInst) return
+    setBusy(true); setMsg(null)
+    try {
+      const res = await api.approvalMatrix.decide(approvalInst.id, {
+        action: reasonModal.action,
+        comment
+      })
+      setApprovalInst(res?.instance || null)
+      setReasonModal({ open: false, action: 'Reject' })
+      flash(true, res?.msg || 'Đã cập nhật quyết định.')
+    } catch (e) {
+      flash(false, e?.message || 'Thao tác thất bại.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleMatrixDelegateConfirm = async (delegateTo, comment) => {
+    if (!approvalInst) return
+    setBusy(true); setMsg(null)
+    try {
+      const res = await api.approvalMatrix.decide(approvalInst.id, {
+        action: 'Delegate',
+        delegateTo,
+        comment
+      })
+      setApprovalInst(res?.instance || null)
+      setDelegateModalOpen(false)
+      flash(true, res?.msg || 'Đã ủy quyền phê duyệt.')
+    } catch (e) {
+      flash(false, e?.message || 'Ủy quyền thất bại.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const auditDiffEntries = useMemo(() => {
+    if (!doc) return []
+    const baseWh = doc.invCodeIn || doc.invCodeOut || doc.invCodeAudit || doc.fromWarehouseCode || ''
+    const currentSnap = {
+      code: docCode,
+      status: docStatus,
+      warehouseCode: baseWh,
+      toWarehouseCode: doc.toWarehouseCode || '',
+      partnerCode: doc.customerCode || '',
+      partnerName: doc.customerName || '',
+      invoiceNo: doc.invoiceNo || '',
+      refNo: doc.refNo || '',
+      lineCount: (doc.lines || []).length,
+      totalQty: (doc.lines || []).reduce((s, l) => s + Number(docType === 'inv-audit' ? (l.qtyActual ?? 0) : (l.qty ?? 0)), 0),
+      totalValue: kpiStats.totalValue,
+      approvalLevel: approvalInst ? `${approvalInst.currentLevel}/${approvalInst.totalLevels}` : '—',
+      approvalRole: approvalInst?.currentStepRole || '—',
+      delegatedTo: approvalInst?.delegatedTo || '',
+      postedDocCode: doc.postedDocCode || doc.postedInDocCode || doc.postedOutDocCode || '',
+      approvedBy: doc.approvedBy || '',
+      remark: doc.remark || ''
+    }
+
+    const entries = []
+
+    if (editing) {
+      const editQty = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0)
+      const editVal = docType === 'inv-in'
+        ? lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.upIn) || 0) * (1 + (Number(l.vat) || 0) / 100), 0)
+        : docType === 'inv-out'
+          ? lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.upOut) || 0) * (1 + (Number(l.vat) || 0) / 100), 0)
+          : lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.upMove) || 0), 0)
+      entries.push({
+        id: 'live-edit',
+        actionLabel: 'Bản nháp đang chỉnh sửa',
+        actor: 'Người dùng hiện tại',
+        actorRole: 'Đang sửa',
+        timestamp: new Date().toISOString(),
+        note: 'So sánh thay đổi trên biểu mẫu so với bản lưu gần nhất trong DB',
+        before: currentSnap,
+        after: {
+          ...currentSnap,
+          partnerCode: form.customerCode || '',
+          partnerName: form.customerName || '',
+          invoiceNo: form.invoiceNo || '',
+          refNo: form.refNo || '',
+          lineCount: lines.filter(l => Number(l.productId) > 0).length,
+          totalQty: editQty,
+          totalValue: editVal,
+          remark: form.remark || ''
+        }
+      })
+    }
+
+    if (approvalInst?.decisionLogs?.length) {
+      const logsDesc = [...approvalInst.decisionLogs].sort((a, b) => new Date(b.decidedAtUtc).getTime() - new Date(a.decidedAtUtc).getTime())
+      logsDesc.forEach((l) => {
+        entries.push({
+          id: `apr-${l.id}`,
+          actionLabel: `Ma trận: ${l.decision} (Cấp ${l.level})`,
+          actor: l.actorId,
+          actorRole: approvalInst.currentStepRole || 'Người duyệt',
+          timestamp: l.decidedAtUtc,
+          note: l.comment,
+          before: {
+            ...currentSnap,
+            status: l.decision === 'SUBMIT' ? 'DRAFT' : 'PENDING',
+            approvalLevel: l.level > 1 ? `${l.level - 1}/${approvalInst.totalLevels}` : `1/${approvalInst.totalLevels}`,
+            delegatedTo: ''
+          },
+          after: {
+            ...currentSnap,
+            status: l.decision === 'REJECT' ? 'REJECTED' : l.decision === 'RETURN' ? 'RETURNED' : l.decision === 'APPROVE' && l.level >= approvalInst.totalLevels ? 'APPROVED' : 'PENDING',
+            approvalLevel: `${Math.min(approvalInst.totalLevels, Math.max(1, l.level))}/${approvalInst.totalLevels}`,
+            delegatedTo: l.decision === 'DELEGATE' ? (approvalInst.delegatedTo || l.comment) : ''
+          }
+        })
+      })
+    }
+
+    if (doc.approvedAt) {
+      entries.push({
+        id: 'doc-approved',
+        actionLabel: 'Phê duyệt & Ghi sổ kho',
+        actor: doc.approvedBy || 'Quản lý kho',
+        actorRole: 'QL Kho vận',
+        timestamp: doc.approvedAt,
+        note: doc.postedDocCode ? `Sinh chứng từ ghi sổ ${doc.postedDocCode}` : 'Ghi sổ cập nhật tồn kho thực tế',
+        before: { ...currentSnap, status: 'PENDING', approvedBy: '', postedDocCode: '' },
+        after: { ...currentSnap, status: docStatus }
+      })
+    }
+
+    if (doc.updatedAt) {
+      entries.push({
+        id: 'doc-updated',
+        actionLabel: 'Cập nhật chứng từ',
+        actor: doc.updatedBy || 'Thủ kho',
+        actorRole: 'Thủ kho',
+        timestamp: doc.updatedAt,
+        note: 'Cập nhật thông tin chung & chi tiết hàng hóa',
+        before: { ...currentSnap, lineCount: Math.max(0, currentSnap.lineCount - 1), totalQty: 0, totalValue: 0 },
+        after: currentSnap
+      })
+    }
+
+    entries.push({
+      id: 'doc-created',
+      actionLabel: `Khởi tạo ${meta.title}`,
+      actor: doc.createdBy || doc.userNameCreate || 'Hệ thống',
+      actorRole: 'Người lập phiếu',
+      timestamp: doc.createdAt || new Date().toISOString(),
+      note: `Tạo mới chứng từ ${docCode}`,
+      before: null,
+      after: {
+        code: docCode,
+        status: 'PENDING',
+        warehouseCode: baseWh,
+        partnerCode: doc.customerCode || '',
+        partnerName: doc.customerName || '',
+        lineCount: (doc.lines || []).length,
+        totalQty: currentSnap.totalQty,
+        totalValue: kpiStats.totalValue,
+        remark: doc.remark || ''
+      }
+    })
+
+    return entries
+  }, [doc, docCode, docStatus, docType, editing, form, lines, kpiStats.totalValue, approvalInst, meta.title])
+
   const whParam = form.warehouseId ? { warehouseId: Number(form.warehouseId) } : null
 
   return (
@@ -1659,6 +1920,9 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           <div className="doc-actions">
             {!isNew && (
               <>
+                <button type="button" className="btn ghost sm" onClick={() => setAuditDiffOpen(true)}>
+                  <History size={15} /> Audit Diff
+                </button>
                 <button type="button" className="btn ghost sm" disabled={busy} onClick={handlePrintA4}>
                   <Printer size={15} /> In phiếu A4
                 </button>
@@ -1746,6 +2010,26 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           steps={docType === 'inv-audit' ? ['Nháp', 'Chờ duyệt', 'Đã duyệt', 'Hoàn tất'] : ['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
           currentIdx={stepperIdx}
         />
+
+        {!isNew && (approvalInst || matchedRule) && (
+          <ApprovalProgressStepper
+            instance={approvalInst}
+            matchedRule={matchedRule}
+            docAmount={kpiStats.totalValue}
+            compact
+            busy={busy}
+            canSubmit={!approvalInst && (isPending || canAuditEdit)}
+            onSubmit={handleSubmitApprovalMatrix}
+            onApprove={handleMatrixApprove}
+            onOpenReasonModal={(act) => setReasonModal({ open: true, action: act })}
+            onOpenDelegate={() => setDelegateModalOpen(true)}
+            inboxLink={
+              <Link to="/approval-matrix" className="btn ghost xs">
+                Mở Hộp thư Phê duyệt →
+              </Link>
+            }
+          />
+        )}
 
         <Flash msg={msg} onClose={() => setMsg(null)} />
       </div>
@@ -2674,6 +2958,9 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
 
                 <div className="section-h">
                   <span><History size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Dòng thời gian kiểm toán ({auditEvents.length} mốc)</span>
+                  <button type="button" className="btn ghost xs" onClick={() => setAuditDiffOpen(true)}>
+                    <History size={13} /> So sánh thay đổi cấp trường (Audit Diff)
+                  </button>
                 </div>
 
                 <div className="audit-timeline">
@@ -2727,6 +3014,32 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           onPickLines={applyOrderLines}
         />
       )}
+
+      <VinaAuditDiffDrawer
+        open={auditDiffOpen}
+        onClose={() => setAuditDiffOpen(false)}
+        title={`Audit Diff — ${docCode}`}
+        subtitle={`${meta.title} · Trạng thái: ${docStatus}`}
+        entries={auditDiffEntries}
+        fieldLabels={DOC_DIFF_LABELS}
+      />
+
+      <DelegateApproverModal
+        open={delegateModalOpen}
+        instance={approvalInst}
+        busy={busy}
+        onClose={() => setDelegateModalOpen(false)}
+        onConfirm={handleMatrixDelegateConfirm}
+      />
+
+      <DecisionReasonModal
+        open={reasonModal.open}
+        action={reasonModal.action}
+        instance={approvalInst}
+        busy={busy}
+        onClose={() => setReasonModal({ open: false, action: 'Reject' })}
+        onConfirm={handleMatrixReasonConfirm}
+      />
     </div>
   )
 }

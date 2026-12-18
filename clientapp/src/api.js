@@ -490,6 +490,27 @@ export const api = {
   },
   syncInvoiceTempGroups: () => apiFetch('/invoice-temp-groups/sync-inventory', { method: 'POST' }),
 
+  // Multi-Step Approval Matrix & Unified Inbox
+  approvalMatrix: {
+    rules: (docType) => apiFetch('/approval-matrix/rules' + qs({ docType })).then(extractList),
+    createRule: (b) => apiFetch('/approval-matrix/rules', { method: 'POST', body: b }),
+    updateRule: (id, b) => apiFetch(`/approval-matrix/rules/${id}`, { method: 'PUT', body: b }),
+    deleteRule: (id) => apiFetch(`/approval-matrix/rules/${id}`, { method: 'DELETE' }),
+    matchRule: (docType, amount) => apiFetch('/approvals/match-rule' + qs({ docType, amount })),
+    byDoc: (docType, docId, docCode) => apiFetch('/approvals/by-doc' + qs({ docType, docId, docCode })),
+    inbox: (f) => apiFetch('/approvals/inbox' + qs(f)),
+    getInstance: (id) => apiFetch(`/approvals/${id}`),
+    submit: (b) => apiFetch('/approvals/submit', { method: 'POST', body: b }),
+    decide: (id, b) => apiFetch(`/approvals/${id}/decide`, { method: 'POST', body: b }),
+    escalateOverdue: () => apiFetch('/approvals/escalate-overdue', { method: 'POST' }),
+  },
+
+  // Replenishment Planner
+  replenishment: {
+    plan: (f) => apiFetch('/replenishment/plan' + qs(f)),
+    createReceiptDraft: (b) => apiFetch('/replenishment/create-receipt-draft', { method: 'POST', body: b }),
+  },
+
   // Generic & Reports
   list: (path, f) => apiFetch(path + qs(f)).then(extractList),
   get: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`),

@@ -117,6 +117,7 @@ public sealed class DomainWorkflowE2ETests
         builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
         builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
         builder.Services.AddScoped<IWmsClosingService, WmsClosingService>();
+        builder.Services.AddScoped<IApprovalMatrixService, ApprovalMatrixService>();
         builder.Services.AddScoped<WmsExportService>();
         builder.Services.AddMiniWmsVinaPlatform($"Data Source={fefoDbPath}");
         builder.Services.AddControllers(o => o.Filters.Add(new AuthorizeFilter(requireAuthPolicy)))

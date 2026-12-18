@@ -81,6 +81,10 @@ public partial class AppDbContext : DbContext
     public DbSet<WmsPutawayTask> WmsPutawayTasks => Set<WmsPutawayTask>();
     public DbSet<WmsPickWave> WmsPickWaves => Set<WmsPickWave>();
     public DbSet<WmsPickWaveTask> WmsPickWaveTasks => Set<WmsPickWaveTask>();
+    // ── Enterprise Multi-Step Approval Matrix DbSets ──
+    public DbSet<ApprovalMatrixRule> ApprovalMatrixRules => Set<ApprovalMatrixRule>();
+    public DbSet<ApprovalInstance> ApprovalInstances => Set<ApprovalInstance>();
+    public DbSet<ApprovalDecisionLog> ApprovalDecisionLogs => Set<ApprovalDecisionLog>();
     // ── Turbo-B Wave 1–4 DbSets (Wave 5–8 ở TurboBWave*DbContext.cs) ──
     public DbSet<MstColumnConfigGroup> MstColumnConfigGroups => Set<MstColumnConfigGroup>();
     public DbSet<MstInventoryLevelType> MstInventoryLevelTypes => Set<MstInventoryLevelType>();
@@ -579,6 +583,26 @@ public partial class AppDbContext : DbContext
             e.Property(x => x.VarianceThresholdPct).HasPrecision(18, 2);
             e.Property(x => x.TotalVarianceQty).HasPrecision(18, 2);
             e.Property(x => x.TotalVarianceValue).HasPrecision(18, 2);
+        });
+        b.Entity<ApprovalMatrixRule>(e =>
+        {
+            e.Property(x => x.MinAmount).HasPrecision(18, 2);
+            e.Property(x => x.MaxAmount).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.OrgId, x.DocType, x.IsActive });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<ApprovalInstance>(e =>
+        {
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.OrgId, x.Status, x.DueAtUtc });
+            e.HasIndex(x => new { x.OrgId, x.DocType, x.DocId });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<ApprovalDecisionLog>(e =>
+        {
+            e.HasIndex(x => new { x.InstanceId, x.DecidedAtUtc });
+            e.HasOne(x => x.Instance).WithMany(i => i.DecisionLogs).HasForeignKey(x => x.InstanceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         TurboBModelBuilder.Configure(b, _orgId);
         TurboBWave2ModelBuilder.Configure(b, _orgId);

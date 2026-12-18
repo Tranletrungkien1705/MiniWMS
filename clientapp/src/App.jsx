@@ -43,6 +43,8 @@ import WmsExecutionPage from './pages/WmsExecutionPage'
 import CycleCountFefoPage from './pages/CycleCountFefoPage'
 import InvFTempPrintPage from './pages/InvFTempPrintPage'
 import WarehouseDocDetailPage from './pages/WarehouseDocDetailPage'
+import ApprovalMatrixPage from './pages/ApprovalMatrixPage'
+import ReplenishmentPlannerPage from './pages/ReplenishmentPlannerPage'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
@@ -67,7 +69,7 @@ function groupIcon(group = '', id = '') {
 function isExportScreen(pathname) {
   if (pathname.startsWith('/catalog/')) return true
   if (/^\/(inv-in|inv-out|inv-audit|inv-move|move-ord)(\/|$)/.test(pathname)) return true
-  return ['/stock', '/reports', '/all-screens', '/inv-temp-print'].includes(pathname)
+  return ['/stock', '/reports', '/all-screens', '/inv-temp-print', '/approval-matrix', '/replenishment'].includes(pathname)
 }
 
 function SessionModal({ session, onClose, onLogout }) {
@@ -250,6 +252,7 @@ function Shell() {
         items: [
           { to: '/', label: 'Tổng quan Điều hành', icon: 'dashboard', end: true, section: 'Bước 1 · Nhập kho' },
           { to: '/inv-in', label: 'Kế hoạch mua hàng & Phiếu nhập', icon: 'in', section: 'Bước 1 · Nhập kho' },
+          { to: '/replenishment', label: 'Hoạch định Bổ sung tồn kho', icon: 'layers', section: 'Bước 1 · Nhập kho' },
           { to: '/execution?tab=putaway', label: 'Kiểm tra chất lượng & Cất hàng lên kệ', icon: 'warehouse', section: 'Bước 1 · Nhập kho' },
           { to: '/catalog/inv-return-sup', label: 'Trả hàng Nhà cung cấp', icon: 'out', section: 'Bước 1 · Nhập kho' },
 
@@ -262,6 +265,7 @@ function Shell() {
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/cycle-count-fefo', label: 'Kiểm kê mù ABC & Xuất kho FEFO theo Hạn dùng', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/execution?tab=cycle', label: 'Duyệt chênh lệch kiểm kê', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/approval-matrix', label: 'Ma trận & Hộp thư Phê duyệt', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/catalog/cost-price-hist', label: 'Giá vốn bình quân', icon: 'finance', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/inv-temp-print', label: 'Thiết kế Mẫu in Kho', icon: 'printer', section: 'Bước 3 · Xuất kho & kiểm kê' },
 
@@ -293,6 +297,8 @@ function Shell() {
           { to: '/cycle-count-fefo', label: 'Kiểm kê mù ABC & Xuất kho FEFO Bin Picking', icon: 'clipboard', section: 'Thực thi kho' },
           { to: '/move-ord', label: 'Chuyển kho nội bộ', icon: 'truck', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Luân chuyển & Kiểm kê' },
+          { to: '/replenishment', label: 'Hoạch định Bổ sung tồn kho', icon: 'layers', section: 'Luân chuyển & Kiểm kê' },
+          { to: '/approval-matrix', label: 'Ma trận & Hộp thư Phê duyệt', icon: 'shield', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-temp-print', label: 'Mẫu in & Máy chủ in', icon: 'printer', section: 'In ấn & Đồng bộ' },
           ...transferCatalog.map(it => ({ ...it, section: 'Nghiệp vụ liên quan' })),
         ]
@@ -541,6 +547,7 @@ function Shell() {
             )}
             <NavLink to="/inv-in" className="btn ghost sm"><Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Nhập kho</NavLink>
             <NavLink to="/inv-out" className="btn ghost sm"><Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Xuất kho</NavLink>
+            <NavLink to="/approval-matrix" className="btn ghost sm">Hộp thư Duyệt</NavLink>
             <NavLink to="/reports" className="btn sm"><BarChart3 size={15} strokeWidth={1.85} aria-hidden="true" /> {REPORTS_CATALOG.length} Báo cáo</NavLink>
           </div>
         </div>
@@ -600,6 +607,8 @@ export default function App() {
           <Route path="/stock" element={<InventoryStockPage />} />
           <Route path="/execution" element={<WmsExecutionPage />} />
           <Route path="/cycle-count-fefo" element={<CycleCountFefoPage />} />
+          <Route path="/approval-matrix" element={<ApprovalMatrixPage />} />
+          <Route path="/replenishment" element={<ReplenishmentPlannerPage />} />
           <Route path="/media" element={<MediaLibraryPage />} />
           <Route path="/inv-temp-print" element={<InvFTempPrintPage />} />
           <Route path="/reports" element={<ReportsHubPage />} />

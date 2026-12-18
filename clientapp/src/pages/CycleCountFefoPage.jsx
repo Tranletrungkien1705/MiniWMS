@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { apiFetch, qs } from '../api'
+import VarianceReconcileDrawer from '../components/VarianceReconcileDrawer'
 import {
   VinaAuditDiffDrawer,
   VinaEmptyState,
@@ -118,6 +119,7 @@ export default function CycleCountFefoPage() {
     subtitle: '',
     entries: [],
   })
+  const [reconcileDrawer, setReconcileDrawer] = useState({ open: false, focusBin: null })
 
   const notify = (ok, text) => {
     setFlash({ ok, text })
@@ -371,6 +373,13 @@ export default function CycleCountFefoPage() {
           <button
             type="button"
             className="btn ghost sm"
+            onClick={() => setReconcileDrawer({ open: true, focusBin: null })}
+          >
+            <AlertTriangle size={15} /> Đối soát Chênh lệch ({summary.varianceCount})
+          </button>
+          <button
+            type="button"
+            className="btn ghost sm"
             onClick={() => openAuditDrawer('Nhật ký Kiểm kê mù & Phê duyệt FEFO', `${audits.length} giao dịch gần nhất`, audits)}
           >
             <History size={15} /> Audit Diff ({audits.length})
@@ -608,14 +617,24 @@ export default function CycleCountFefoPage() {
                             </button>
                           )}
                           {(b.status === 'COUNTED_VARIANCE' || b.status === 'COUNTED_MATCH') && (
-                            <button
-                              type="button"
-                              className="btn ghost xs"
-                              disabled={busy}
-                              onClick={() => handleBatchApprove([b.id])}
-                            >
-                              <CheckCircle2 size={13} /> Duyệt
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                className="btn ghost xs"
+                                disabled={busy}
+                                onClick={() => setReconcileDrawer({ open: true, focusBin: b })}
+                              >
+                                Đối soát
+                              </button>
+                              <button
+                                type="button"
+                                className="btn ghost xs"
+                                disabled={busy}
+                                onClick={() => handleBatchApprove([b.id])}
+                              >
+                                <CheckCircle2 size={13} /> Duyệt
+                              </button>
+                            </>
                           )}
                           <button
                             type="button"
@@ -737,6 +756,30 @@ export default function CycleCountFefoPage() {
         subtitle={auditDrawer.subtitle}
         entries={auditDrawer.entries}
         fieldLabels={AUDIT_FIELD_LABELS}
+      />
+
+      <VarianceReconcileDrawer
+        open={reconcileDrawer.open}
+        mode="fefo"
+        fefoBins={bins}
+        focusBin={reconcileDrawer.focusBin}
+        onClose={() => setReconcileDrawer({ open: false, focusBin: null })}
+        onSuccess={async (res) => {
+          setReconcileDrawer({ open: false, focusBin: null })
+          await loadBins()
+          if (res?.audits?.length) {
+            openAuditDrawer('Nhật ký Đối soát & Chốt sổ FEFO', `${res.approvedCount} vị trí vừa chốt sổ`, res.audits)
+          }
+        }}
+        onOpenAuditDiff={() => {
+          const target = reconcileDrawer.focusBin
+          const list = target ? audits.filter((a) => a.binId === target.id || a.binCode === target.binCode) : audits
+          openAuditDrawer(
+            target ? `Audit Diff · ${target.binCode}` : 'Nhật ký Kiểm kê mù & Phê duyệt FEFO',
+            target ? `${target.sku} · ${target.productName}` : `${audits.length} giao dịch gần nhất`,
+            list
+          )
+        }}
       />
     </div>
   )

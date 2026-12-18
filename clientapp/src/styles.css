@@ -376,3 +376,65 @@ html, body, #root, .vsky-shell, .vsky-main, .content-body, .wrap {
     max-width: 100%;
   }
 }
+
+/* ── ERP Multi-Step Approval Matrix & Split-Pane Inbox ─────────────────── */
+.approval-split-pane {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.95fr) minmax(380px, 1.35fr);
+  gap: 16px;
+  align-items: start;
+}
+.approval-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 640px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.approval-queue-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  border-radius: 11px;
+  padding: 12px 13px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color .14s, background .14s, box-shadow .14s;
+}
+.approval-queue-item:hover {
+  border-color: var(--brand-border);
+  background: #fafdfb;
+}
+.approval-queue-item.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: 0 0 0 2px rgba(0, 112, 60, 0.14);
+}
+.approval-chain-row {
+  display: grid;
+  grid-template-columns: 60px minmax(120px, 1fr) 92px minmax(120px, 1fr) 34px;
+  gap: 8px;
+  align-items: end;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+@media (max-width: 1024px) {
+  .approval-split-pane {
+    grid-template-columns: 1fr;
+  }
+  .approval-queue-list {
+    max-height: 360px;
+  }
+}
+@media (max-width: 640px) {
+  .approval-chain-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
