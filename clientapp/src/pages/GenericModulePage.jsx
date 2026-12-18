@@ -228,9 +228,9 @@ export default function GenericModulePage() {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
         return !['orgId', 'logLuAt', 'logLuBy', 'codeGuid', 'networkId', 'imageUrl', 'productImagePathList', 'productFilePathList'].includes(k)
-      })
+      }).slice(0, 8)
     }
-    return mod.fields.map(f => f.name).filter(n => !['imageUrl', 'productImagePathList', 'productFilePathList'].includes(n))
+    return mod.fields.map(f => f.name).filter(n => !['imageUrl', 'productImagePathList', 'productFilePathList'].includes(n)).slice(0, 8)
   }, [rows, mod])
   const hasImageCol = mod.fields.some(f => f.type === 'image' || f.type === 'media-images') || mod.id === 'mst-products'
 

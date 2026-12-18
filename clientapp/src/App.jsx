@@ -45,6 +45,8 @@ import InvFTempPrintPage from './pages/InvFTempPrintPage'
 import WarehouseDocDetailPage from './pages/WarehouseDocDetailPage'
 import ApprovalMatrixPage from './pages/ApprovalMatrixPage'
 import ReplenishmentPlannerPage from './pages/ReplenishmentPlannerPage'
+import LotGenealogyPage from './pages/LotGenealogyPage'
+import AuditInspectorPage from './pages/AuditInspectorPage'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
@@ -69,7 +71,7 @@ function groupIcon(group = '', id = '') {
 function isExportScreen(pathname) {
   if (pathname.startsWith('/catalog/')) return true
   if (/^\/(inv-in|inv-out|inv-audit|inv-move|move-ord)(\/|$)/.test(pathname)) return true
-  return ['/stock', '/reports', '/all-screens', '/inv-temp-print', '/approval-matrix', '/replenishment'].includes(pathname)
+  return ['/stock', '/reports', '/all-screens', '/inv-temp-print', '/approval-matrix', '/replenishment', '/genealogy', '/mock-recall', '/audit-trail'].includes(pathname)
 }
 
 function SessionModal({ session, onClose, onLogout }) {
@@ -264,6 +266,8 @@ function Shell() {
           { to: '/inv-out', label: 'Đóng gói & Xuất kho', icon: 'out', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/cycle-count-fefo', label: 'Kiểm kê mù ABC & Xuất kho FEFO theo Hạn dùng', icon: 'clipboard', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/genealogy', label: 'Phả hệ Lô hàng & Mô phỏng Thu hồi', icon: 'layers', section: 'Bước 3 · Xuất kho & kiểm kê' },
+          { to: '/audit-trail', label: 'Nhật ký Kiểm toán & Field Diff', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/execution?tab=cycle', label: 'Duyệt chênh lệch kiểm kê', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/approval-matrix', label: 'Ma trận & Hộp thư Phê duyệt', icon: 'shield', section: 'Bước 3 · Xuất kho & kiểm kê' },
           { to: '/catalog/cost-price-hist', label: 'Giá vốn bình quân', icon: 'finance', section: 'Bước 3 · Xuất kho & kiểm kê' },
@@ -295,8 +299,11 @@ function Shell() {
         items: [
           { to: '/execution', label: 'Xuất theo hạn dùng, Cất hàng lên kệ, Kiểm kê & Lấy hàng gộp', icon: 'truck', section: 'Thực thi kho' },
           { to: '/cycle-count-fefo', label: 'Kiểm kê mù ABC & Xuất kho FEFO Bin Picking', icon: 'clipboard', section: 'Thực thi kho' },
+          { to: '/genealogy', label: 'Phả hệ Lô hàng Đa chặng', icon: 'layers', section: 'Thực thi kho' },
+          { to: '/mock-recall', label: 'Mô phỏng Thu hồi & Cách ly Kho', icon: 'shield', section: 'Thực thi kho' },
           { to: '/move-ord', label: 'Chuyển kho nội bộ', icon: 'truck', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-audit', label: 'Kiểm kê kho định kỳ', icon: 'clipboard', section: 'Luân chuyển & Kiểm kê' },
+          { to: '/audit-trail', label: 'Thanh tra Nhật ký Audit Diff', icon: 'shield', section: 'Luân chuyển & Kiểm kê' },
           { to: '/replenishment', label: 'Hoạch định Bổ sung tồn kho', icon: 'layers', section: 'Luân chuyển & Kiểm kê' },
           { to: '/approval-matrix', label: 'Ma trận & Hộp thư Phê duyệt', icon: 'shield', section: 'Luân chuyển & Kiểm kê' },
           { to: '/inv-temp-print', label: 'Mẫu in & Máy chủ in', icon: 'printer', section: 'In ấn & Đồng bộ' },
@@ -609,6 +616,9 @@ export default function App() {
           <Route path="/cycle-count-fefo" element={<CycleCountFefoPage />} />
           <Route path="/approval-matrix" element={<ApprovalMatrixPage />} />
           <Route path="/replenishment" element={<ReplenishmentPlannerPage />} />
+          <Route path="/genealogy" element={<LotGenealogyPage />} />
+          <Route path="/mock-recall" element={<LotGenealogyPage />} />
+          <Route path="/audit-trail" element={<AuditInspectorPage />} />
           <Route path="/media" element={<MediaLibraryPage />} />
           <Route path="/inv-temp-print" element={<InvFTempPrintPage />} />
           <Route path="/reports" element={<ReportsHubPage />} />

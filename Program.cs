@@ -54,6 +54,8 @@ builder.Services.AddScoped<IInvOutModalService, InvOutModalService>();
 builder.Services.AddScoped<IWmsEnterpriseService, WmsEnterpriseService>();
 builder.Services.AddScoped<IWmsClosingService, WmsClosingService>();
 builder.Services.AddScoped<IApprovalMatrixService, ApprovalMatrixService>();
+builder.Services.AddScoped<IAuditTrailService, AuditTrailService>();
+builder.Services.AddScoped<ILotGenealogyService, LotGenealogyService>();
 builder.Services.AddScoped<WmsExportService>();
 builder.Services.AddHostedService<MediaGarbageCollectorService>();
 builder.Services.AddSingleton(new CycleCountFefoStore(usePostgres ? DbUtil.ToNpgsql(conn) : conn));

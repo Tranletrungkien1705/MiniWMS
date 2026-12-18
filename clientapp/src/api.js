@@ -511,6 +511,23 @@ export const api = {
     createReceiptDraft: (b) => apiFetch('/replenishment/create-receipt-draft', { method: 'POST', body: b }),
   },
 
+  // Lot Genealogy & Mock Recall
+  genealogy: {
+    catalog: () => apiFetch('/trace/genealogy'),
+    trace: (lotOrSerial, params = {}) =>
+      apiFetch(`/trace/genealogy/${encodeURIComponent(lotOrSerial)}` + qs(params)),
+    campaigns: () => apiFetch('/recalls').then(extractList),
+    simulate: (b) => apiFetch('/recalls/simulate', { method: 'POST', body: b }),
+    quarantine: (id, b) => apiFetch(`/recalls/${id}/quarantine`, { method: 'POST', body: b || {} }),
+  },
+
+  // Enterprise Audit Trail & Field-Level Diff
+  auditTrail: {
+    list: (f = {}) => apiFetch('/audit-trail' + qs(f)),
+    diff: (entryId) => apiFetch(`/audit-trail/${entryId}/diff`),
+    restorePreview: (entryId) => apiFetch(`/audit-trail/${entryId}/restore-preview`, { method: 'POST' }),
+  },
+
   // Generic & Reports
   list: (path, f) => apiFetch(path + qs(f)).then(extractList),
   get: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`),

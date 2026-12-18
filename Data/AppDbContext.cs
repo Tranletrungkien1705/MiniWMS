@@ -85,6 +85,10 @@ public partial class AppDbContext : DbContext
     public DbSet<ApprovalMatrixRule> ApprovalMatrixRules => Set<ApprovalMatrixRule>();
     public DbSet<ApprovalInstance> ApprovalInstances => Set<ApprovalInstance>();
     public DbSet<ApprovalDecisionLog> ApprovalDecisionLogs => Set<ApprovalDecisionLog>();
+    // ── Lot Genealogy, Mock Recall & Entity Audit Trail DbSets ──
+    public DbSet<LotGenealogyEdge> LotGenealogyEdges => Set<LotGenealogyEdge>();
+    public DbSet<RecallCampaign> RecallCampaigns => Set<RecallCampaign>();
+    public DbSet<EntityAuditLog> EntityAuditLogs => Set<EntityAuditLog>();
     // ── Turbo-B Wave 1–4 DbSets (Wave 5–8 ở TurboBWave*DbContext.cs) ──
     public DbSet<MstColumnConfigGroup> MstColumnConfigGroups => Set<MstColumnConfigGroup>();
     public DbSet<MstInventoryLevelType> MstInventoryLevelTypes => Set<MstInventoryLevelType>();
@@ -602,6 +606,31 @@ public partial class AppDbContext : DbContext
         {
             e.HasIndex(x => new { x.InstanceId, x.DecidedAtUtc });
             e.HasOne(x => x.Instance).WithMany(i => i.DecisionLogs).HasForeignKey(x => x.InstanceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<LotGenealogyEdge>(e =>
+        {
+            e.Property(x => x.Qty).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.OrgId, x.EdgeCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.LotNo, x.SerialNo });
+            e.HasIndex(x => new { x.OrgId, x.SourceNodeId, x.TargetNodeId });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RecallCampaign>(e =>
+        {
+            e.Property(x => x.TotalAffectedQty).HasPrecision(18, 2);
+            e.Property(x => x.InStockQty).HasPrecision(18, 2);
+            e.Property(x => x.ShippedQty).HasPrecision(18, 2);
+            e.Property(x => x.QuarantinedQty).HasPrecision(18, 2);
+            e.Property(x => x.EstimatedExposureValue).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.OrgId, x.CampaignCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.TargetLotOrSerial, x.Status });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EntityAuditLog>(e =>
+        {
+            e.HasIndex(x => new { x.OrgId, x.EntryCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.EntityType, x.EntityId, x.CreatedAtUtc });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         TurboBModelBuilder.Configure(b, _orgId);
