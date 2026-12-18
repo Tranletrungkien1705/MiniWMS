@@ -133,7 +133,15 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
 
     public async Task<int> CreateDocAsync(StockDoc doc, List<(int productId, int qty, decimal unitPrice, string? lot)> lines)
     {
-        doc.Code = $"{Prefix(doc.Type)}{DateTime.Now:yyMMdd}-{await db.Docs.AsNoTracking().CountAsync() + 1:D3}";
+        var prefix = $"{Prefix(doc.Type)}{DateTime.Now:yyMMdd}";
+        var seq = await db.Docs.AsNoTracking().CountAsync() + 1;
+        var candidate = $"{prefix}-{seq:D3}";
+        while (await db.Docs.AsNoTracking().AnyAsync(d => d.Code == candidate))
+        {
+            seq++;
+            candidate = $"{prefix}-{seq:D3}";
+        }
+        doc.Code = candidate;
         doc.Status = DocStatus.Draft;
         foreach (var (pid, qty, price, lot) in lines.Where(l => l.productId > 0 && l.qty > 0))
             doc.Lines.Add(new StockDocLine { ProductId = pid, Quantity = qty, UnitPrice = price, LotNo = lot });
