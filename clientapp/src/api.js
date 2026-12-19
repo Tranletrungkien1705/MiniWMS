@@ -387,8 +387,8 @@ export const api = {
     shipPickWave: (waveId, b) => apiFetch(`/wms-pro/pick-waves/${waveId}/ship`, { method: 'POST', body: b }),
     deliverPickWave: (waveId, podSignedBy) => apiFetch(`/wms-pro/pick-waves/${waveId}/deliver`, { method: 'POST', body: { podSignedBy } }),
     biAgingTurnover: (f) => apiFetch('/wms-pro/bi/aging-turnover' + qs(f)),
-    getBom: (prdid = '') => apiFetch('/products/bom' + qs(prdid ? { prdid } : {})),
-    saveBom: (b) => apiFetch('/products/bom', { method: 'POST', body: b }),
+    getBom: (prdid = '') => apiFetch('/w5/products/bom' + qs(prdid ? { prdid } : {})),
+    saveBom: (b) => apiFetch('/w5/products/bom', { method: 'POST', body: b }),
   },
 
   // InvF_TempPrint & Closing Server APIs

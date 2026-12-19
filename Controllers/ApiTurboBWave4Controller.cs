@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniWMS.Models;
 using MiniWMS.Services;
@@ -9,6 +10,7 @@ namespace MiniWMS.Controllers;
 // ═══════════════════════════════════════════════════════════════════════════
 
 [ApiController]
+[Authorize]
 [Route("api/v1")]
 [Produces("application/json")]
 public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
@@ -87,6 +89,7 @@ public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
             : Ok(net);
     }
 
+    [AllowAnonymous]
     [HttpGet("register/vnpay-return")]
     public async Task<IActionResult> RegisterVnPayReturn([FromQuery] VnPayReturnReq req)
         => Ok(await w4.ProcessRegisterVnPayReturnAsync(req, Actor()));
@@ -131,6 +134,7 @@ public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
         catch (SkycicBizException ex) { return BadRequest(new { ok = false, error = ex.Message, errorCode = ex.ErrCode }); }
     }
 
+    [AllowAnonymous]
     [HttpGet("license/vnpay-return")]
     public async Task<IActionResult> LicenseVnPayReturn([FromQuery] VnPayReturnReq req)
         => Ok(await w4.ProcessLicenseVnPayReturnAsync(req, Actor()));

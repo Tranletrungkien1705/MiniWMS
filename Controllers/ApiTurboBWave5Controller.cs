@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniWMS.Models;
 using MiniWMS.Services;
@@ -9,6 +10,7 @@ namespace MiniWMS.Controllers;
 // ═══════════════════════════════════════════════════════════════════════════
 
 [ApiController]
+[Authorize]
 [Route("api/v1/w5")]
 [Produces("application/json")]
 public class ApiTurboBWave5Controller(ITurboBWave5Service w5) : ControllerBase
