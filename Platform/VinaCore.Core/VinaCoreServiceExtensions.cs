@@ -45,6 +45,16 @@ public sealed class VinaCoreOptions
     public Func<HttpContext, string?>? ResolveMediaOrg { get; set; }
     /// <summary>Ai được đổi ảnh gắn với bản ghi có khóa cho trước; mặc định mọi người đã đăng nhập.</summary>
     public Func<HttpContext, string, bool, bool>? CanAccessMediaBundle { get; set; }
+    /// <summary>
+    /// Lệnh POST chỉ tính toán, không ghi dữ liệu, mà vai chỉ xem được gọi. Khai nguyên đường dẫn, {id} thay cho một đoạn bất kỳ:
+    /// "/api/v1/automation-rules/{id}/dry-run". Phải đọc thân hàm trước khi khai.
+    /// </summary>
+    public IReadOnlyCollection<string> ReadOnlyPostPaths { get; set; } = [];
+    /// <summary>
+    /// Phiên này đã chứng minh sở hữu email chưa (mã gửi qua email, đăng nhập Google). Mặc định là chưa.
+    /// Không đọc claim email_verified: MiniSSO luôn ghi "true" dù chưa hề xác minh.
+    /// </summary>
+    public Func<HttpContext, bool>? IsEmailVerified { get; set; }
 }
 
 public static class VinaCoreServiceExtensions

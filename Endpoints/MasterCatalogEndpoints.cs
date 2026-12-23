@@ -653,7 +653,9 @@ public static class MasterCatalogEndpoints
                 return Results.BadRequest(new { error = "Mã người dùng và Họ tên là bắt buộc." });
             if (await db.SysUsers.AnyAsync(u => u.UserCode == code))
                 return Results.BadRequest(new { error = $"Người dùng '{code}' đã tồn tại." });
-            var rawPwd = string.IsNullOrWhiteSpace(req.Password) ? "Skycic@123" : req.Password!;
+            var rawPwd = req.Password?.Trim() ?? "";
+            if (rawPwd.Length < 6)
+                return Results.BadRequest(new { error = "Hãy đặt mật khẩu cho người dùng mới, từ 6 ký tự." });
             var item = new SysUser
             {
                 UserCode = code,

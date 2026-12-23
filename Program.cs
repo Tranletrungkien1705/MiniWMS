@@ -160,6 +160,9 @@ app.UseVinaSsoSilentRefresh();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Quản lý tài khoản và đặt lại mật khẩu của người khác: chỉ quản trị viên.
+app.Use(MiniWMS.Services.UserAdminGuard.Run);
+
 // Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
 app.Use(async (ctx, next) =>
 {

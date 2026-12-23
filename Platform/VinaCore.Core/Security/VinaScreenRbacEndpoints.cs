@@ -698,10 +698,10 @@ public static class VinaScreenRbacEndpoints
                 return (false, "Vai trò hiện tại không có quyền truy cập nhóm Danh mục dùng chung.");
         }
 
-        // 6. Vai trò chỉ xem: chặn mọi lệnh ghi, trừ POST chỉ để tìm, xuất, in
+        // 6. Vai trò chỉ xem: chặn mọi lệnh ghi, trừ POST đã xác nhận là không ghi
         var method = ctx.Request.Method;
         var readsOnly = HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method) ||
-                        (HttpMethods.IsPost(method) && ReadOnlyPost.IsMatch(path)) ||
+                        (HttpMethods.IsPost(method) && IsReadOnlyPost(ctx, path)) ||
                         // Việc của chính tài khoản. Trợ lý thực hiện lệnh ghi bằng cách gọi lại API nên vẫn bị chặn ở đó.
                         path.StartsWith("/api/v1/auth/") || path.StartsWith("/api/v1/saved-views") || path.StartsWith("/api/v1/copilot/");
         if (!readsOnly && eff.Actions.Count == 1 && eff.Actions[0].Equals("view", StringComparison.OrdinalIgnoreCase))
@@ -710,7 +710,18 @@ public static class VinaScreenRbacEndpoints
         return (true, null);
     }
 
-    private static readonly System.Text.RegularExpressions.Regex ReadOnlyPost = new(@"/(search|query|get|export|print|preview|validate|calculate)[^/]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private static bool IsReadOnlyPost(HttpContext ctx, string path)
+    {
+        var parts = path.TrimEnd('/').Split('/');
+        bool Matches(string route)
+        {
+            var want = route.TrimEnd('/').Split('/');
+            return want.Length == parts.Length &&
+                   want.Zip(parts).All(x => x.First.StartsWith('{') ? x.Second.Length > 0 : x.First.Equals(x.Second, StringComparison.OrdinalIgnoreCase));
+        }
+        return VinaReadOnlyPostRoutes.All.Any(Matches) ||
+               ctx.RequestServices?.GetService<VinaCoreOptions>()?.ReadOnlyPostPaths.Any(Matches) == true;
+    }
 
     public static bool IsScreenAllowed(EffectiveScreenPermissions eff, string? groupId, string? groupLabel, string? path, string? screenLabel)
     {

@@ -199,13 +199,27 @@ public sealed class VinaMediaMeshAccessTests : IDisposable
     [InlineData("Viewer", "PUT", "/api/v1/orders/1", false)]
     [InlineData("Viewer", "DELETE", "/api/v1/orders/1", false)]
     [InlineData("Viewer", "GET", "/api/v1/orders", true)]
-    [InlineData("Viewer", "POST", "/api/v1/orders/search", true)]
+    [InlineData("Viewer", "POST", "/api/v1/guest/search", true)]
+    [InlineData("Viewer", "POST", "/API/v1/Guest/Search/", true)]
+    [InlineData("Viewer", "POST", "/api/v1/inv-temp-print/7/preview", true)]
+    [InlineData("Viewer", "PUT", "/api/v1/guest/search", false)]
+    [InlineData("Viewer", "POST", "/api/v1/orders/search", false)] // tên giống lệnh tìm nhưng chưa ai xác nhận
+    [InlineData("Viewer", "POST", "/api/v1/split-payouts/calculate-and-disburse", false)]
+    [InlineData("Viewer", "POST", "/api/v1/x/validate-and-post", false)]
+    [InlineData("Viewer", "POST", "/api/v1/inv-out/export-cross", false)]
+    [InlineData("Viewer", "POST", "/api/v1/print-temps", false)]
+    [InlineData("Viewer", "POST", "/api/v1/simulator/shock", true)] // app khai
+    [InlineData("Viewer", "POST", "/api/v1/rules/12/dry-run", true)]
+    [InlineData("Viewer", "POST", "/api/v1/rules//dry-run", false)]
+    [InlineData("Viewer", "POST", "/api/v1/rules/12/dry-run/apply", false)]
+    [InlineData("Viewer", "POST", "/api/v1/rules/12/run", false)]
     [InlineData("Viewer", "POST", "/api/v1/auth/logout", true)]
     [InlineData("Viewer", "POST", "/api/v1/saved-views", true)]
     [InlineData("VaiTroRieng", "POST", "/api/v1/orders", true)]
     public void View_only_role_cannot_write(string role, string method, string path, bool allowed)
     {
         var ctx = new DefaultHttpContext();
+        ctx.RequestServices = new ServiceCollection().AddSingleton(new VinaCore.Core.VinaCoreOptions { ReadOnlyPostPaths = ["/api/v1/simulator/shock", "/api/v1/rules/{id}/dry-run"] }).BuildServiceProvider();
         ctx.Request.Method = method;
         ctx.Request.Path = path;
         ctx.User = new ClaimsPrincipal(new ClaimsIdentity([new("email", "v@x.vn"), new("role", role)], "Test", "name", "role"));

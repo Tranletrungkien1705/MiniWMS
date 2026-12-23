@@ -668,7 +668,7 @@ public static class CycleCountFefoEndpoints
         http.User.Identity?.Name
         ?? http.User.FindFirstValue("email")
         ?? http.User.FindFirstValue("sub")
-        ?? "thukho@vinawms.vn";
+        ?? "không xác định";
 
     public static WebApplication MapCycleCountFefoEndpoints(this WebApplication app)
     {

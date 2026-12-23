@@ -29,6 +29,7 @@ public class VinaConsentAccessTests
             builder.Logging.ClearProviders();
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Services.AddSingleton(new VinaConsentStore($"Data Source={host._db}", "Test"));
+            builder.Services.AddSingleton(new VinaCore.Core.VinaCoreOptions { IsEmailVerified = http => http.User.HasClaim("verified", "1") });
             host._app = builder.Build();
             host._app.Use(async (ctx, next) =>
             {
@@ -66,6 +67,7 @@ public class VinaConsentAccessTests
     }
 
     private const string A = "sub=u-a;email=a@x.vn;tenant=org1", B = "sub=u-b;email=b@x.vn;tenant=org1";
+    private const string VerifiedA = A + ";verified=1";
     private static object Form(string email, string name = "Tên", string? userId = null, bool ai = true) =>
         new { userId, email, fullName = name, phone = "0900000000", consentProfileAndLogin = true, consentPreferencesAndAiHistory = ai };
 
@@ -108,14 +110,14 @@ public class VinaConsentAccessTests
     }
 
     [Fact]
-    public async Task Signup_WorksForGuest_ThenBelongsToThatEmail_ButNeverTouchesExistingConsent()
+    public async Task Signup_WorksForGuest_ThenBelongsToVerifiedOwnerOfThatEmail_ButNeverTouchesExistingConsent()
     {
         await using var host = await Host.StartAsync();
         var guest = host.As(null);
         // Đăng ký, có gửi kèm userId của người khác: không được gắn vào người đó.
         Assert.Equal(HttpStatusCode.OK, (await guest.PostAsJsonAsync(Accept, Form("a@x.vn", "An", "u-b"))).StatusCode);
         Assert.False((await host.As(B).GetFromJsonAsync<JsonElement>(Me)).GetProperty("hasAcceptedTier1").GetBoolean());
-        var a = host.As(A);
+        var a = host.As(VerifiedA);
         Assert.True((await a.GetFromJsonAsync<JsonElement>(Me)).GetProperty("hasAcceptedTier1").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, (await a.PostAsJsonAsync(Revoke, new { userId = "u-a", email = "a@x.vn" })).StatusCode);
 
@@ -136,6 +138,37 @@ public class VinaConsentAccessTests
         using var other = host.As(null); other.DefaultRequestHeaders.Add("CF-Connecting-IP", "203.0.113.8");
         Assert.Equal(HttpStatusCode.OK, (await other.PostAsJsonAsync(Accept, Form("khac@x.vn"))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await guest.PostAsJsonAsync(Accept, Form("khac2@x.vn"))).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("sub=u-a;email=a@x.vn;tenant=org1")]
+    [InlineData("sub=u-a;email=a@x.vn;tenant=org1;email_verified=true")] // MiniSSO luôn ghi true, không phải bằng chứng
+    [InlineData("sub=a@x.vn;email=a@x.vn")]                               // mã tài khoản cũng là email
+    [InlineData("email=a@x.vn")]
+    public async Task UnverifiedAccount_CannotSeeOrRevoke_WhatAGuestSentWithThatEmail(string session)
+    {
+        await using var host = await Host.StartAsync();
+        await host.As(null).PostAsJsonAsync(Accept, Form("a@x.vn", "Chủ thật"));
+        var thief = host.As(session);
+        foreach (var url in new[] { Me, $"{Me}?email=a@x.vn", Export, $"{Export}?download=1" })
+        {
+            var text = await thief.GetStringAsync(url);
+            Assert.DoesNotContain("0900000000", text); Assert.DoesNotContain("ipAddress", text);
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await thief.PostAsJsonAsync(Revoke, new { email = "a@x.vn" })).StatusCode);
+
+        // Tự đồng ý thì thấy và rút được dòng của mình; chủ email thật không bị ảnh hưởng.
+        Assert.Equal(HttpStatusCode.OK, (await thief.PostAsJsonAsync(Accept, Form("a@x.vn", "Tự khai"))).StatusCode);
+        var export = await thief.GetFromJsonAsync<JsonElement>(Export);
+        Assert.Equal("Tự khai", Assert.Single(export.GetProperty("history").EnumerateArray()).GetProperty("fullName").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await thief.PostAsJsonAsync(Revoke, new { })).StatusCode);
+        Assert.True((await thief.GetFromJsonAsync<JsonElement>(Me)).GetProperty("isRevoked").GetBoolean());
+        if (session.Contains("sub=u-a"))
+        {
+            var owner = (await host.As("sub=u-that;email=a@x.vn;verified=1").GetFromJsonAsync<JsonElement>(Me));
+            Assert.False(owner.GetProperty("isRevoked").GetBoolean());
+            Assert.Equal("Chủ thật", owner.GetProperty("latestRecord").GetProperty("fullName").GetString());
+        }
     }
 
     [Fact]
@@ -167,7 +200,8 @@ public class VinaConsentAccessTests
     public async Task TableFromOlderVersion_KeepsItsRows()
     {
         await using var host = await Host.StartAsync(oldTable: true);
-        Assert.Equal("Cũ", (await host.As(A).GetFromJsonAsync<JsonElement>(Me)).GetProperty("latestRecord").GetProperty("fullName").GetString());
+        Assert.Null((await host.As(A).GetFromJsonAsync<JsonElement>(Me)).GetProperty("latestRecord").GetString());
+        Assert.Equal("Cũ", (await host.As(VerifiedA).GetFromJsonAsync<JsonElement>(Me)).GetProperty("latestRecord").GetProperty("fullName").GetString());
         Assert.Equal(HttpStatusCode.OK, (await host.As(A).PostAsJsonAsync(Accept, Form("a@x.vn"))).StatusCode);
     }
 }

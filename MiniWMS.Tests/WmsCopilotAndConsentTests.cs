@@ -95,7 +95,11 @@ public sealed class WmsCopilotAndConsentTests
     }
 
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void CauHinhKhoaPhien() => Environment.SetEnvironmentVariable(WmsActorAuth.SecretName, "khoa-chi-dung-trong-test");
+    internal static void CauHinhKhoaPhien()
+    {
+        Environment.SetEnvironmentVariable(WmsActorAuth.SecretName, "khoa-chi-dung-trong-test");
+        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development"); // tài khoản mẫu chỉ đăng nhập được ở máy phát triển
+    }
 
     [Theory]
     [InlineData("Production", null, null, false)]

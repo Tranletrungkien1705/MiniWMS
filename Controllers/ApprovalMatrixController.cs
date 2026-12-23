@@ -29,7 +29,7 @@ public class ApprovalMatrixController(IApprovalMatrixService svc) : ControllerBa
             .Where(v => !string.IsNullOrWhiteSpace(v))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray() ?? [];
-        return roles.Length > 0 ? roles : ["Admin", "QL Kho vận"];
+        return roles;
     }
 
     // ── 1. Approval Matrix Rules ──

@@ -244,7 +244,7 @@ public class Wave9Service(AppDbContext db, IWmsService wms) : IWave9Service
             throw new SkycicBizException("ErridnInventoryBank.Sys_User_CheckDB_FlagActiveNotMatched", $"Tài khoản '{user.UserCode}' đã bị ngừng hoạt động.");
 
         var hash = Seeder.HashPassword(pwd);
-        if (!string.Equals(user.UserPasswordHash, hash, StringComparison.OrdinalIgnoreCase))
+        if (TenantContext.IsBlockedSampleKey(pwd) || !string.Equals(user.UserPasswordHash, hash, StringComparison.OrdinalIgnoreCase))
         {
             user.FailedLoginCount += 1;
             user.LogLuAt = DateTime.Now;

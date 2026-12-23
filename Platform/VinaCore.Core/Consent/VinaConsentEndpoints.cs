@@ -40,7 +40,7 @@ public static class VinaConsentEndpoints
         {
             if (Authorize(http, options, userId, email, out var who) is { } denied) return denied;
 
-            var status = await store.GetStatusAsync(who.UserId, who.Email, ct, who.OnlyOrgId);
+            var status = await store.GetStatusAsync(who.UserId, who.Email, ct, who.OnlyOrgId, who.Rows);
             return Results.Ok(status);
         });
 
@@ -108,7 +108,7 @@ public static class VinaConsentEndpoints
             var effectiveReq = request with { UserId = who.UserId, Email = who.Email };
             var ip = ExtractClientIp(http);
             var ua = http.Request.Headers.UserAgent.ToString();
-            var updated = await store.RevokeAsync(effectiveReq, ip, ua, ct, who.OnlyOrgId);
+            var updated = await store.RevokeAsync(effectiveReq, ip, ua, ct, who.OnlyOrgId, who.Rows);
             if (updated is null)
             {
                 return Results.NotFound(new { error = "NOT_FOUND", message = "Không tìm thấy bản ghi đồng thuận để thu hồi." });
@@ -126,7 +126,7 @@ public static class VinaConsentEndpoints
         {
             if (Authorize(http, options, userId, email, out var who) is { } denied) return denied;
 
-            var package = await store.ExportAsync(who.UserId, who.Email, ct, who.OnlyOrgId);
+            var package = await store.ExportAsync(who.UserId, who.Email, ct, who.OnlyOrgId, who.Rows);
             if (download == 1)
             {
                 var json = JsonSerializer.SerializeToUtf8Bytes(package, new JsonSerializerOptions { WriteIndented = true });
@@ -139,17 +139,18 @@ public static class VinaConsentEndpoints
     }
 
     /// <summary>Người được phép đọc: OnlyOrgId khác null khi quản trị xem người khác, chỉ thấy dòng thuộc tổ chức mình.</summary>
-    private readonly record struct Target(string? UserId, string? Email, string? OnlyOrgId);
+    private readonly record struct Target(string? UserId, string? Email, string? OnlyOrgId, ConsentRows Rows);
 
     /// <summary>
     /// null = được phép. Chưa đăng nhập: 401. Hỏi tài khoản khác: 403, trừ quản trị trong phạm vi tổ chức của mình.
-    /// Dữ liệu của chính mình luôn tìm theo mã và email trong phiên, không theo tham số người gọi gửi lên.
+    /// Dữ liệu của chính mình luôn tìm theo mã trong phiên. Đăng ký không xác minh email, nên dòng khách gửi bằng email đó
+    /// chỉ hiện khi app cho biết email đã được xác minh.
     /// </summary>
     private static IResult? Authorize(
         HttpContext http, VinaCoreOptions? options, string? askedUserId, string? askedEmail, out Target target, bool allowAdmin = true)
     {
         var (uid, email) = Identity(http);
-        target = new Target(uid, email, null);
+        target = new Target(uid ?? email, email, null, options?.IsEmailVerified?.Invoke(http) == true ? ConsentRows.AccountAndGuest : ConsentRows.Account);
         if (http.User.Identity?.IsAuthenticated != true || (uid is null && email is null))
         {
             return Results.Json(
@@ -164,7 +165,7 @@ public static class VinaConsentEndpoints
         var org = Org(http, options);
         if (!allowAdmin || org is null || !(http.User.IsInRole("Admin") || http.User.IsInRole("SuperAdmin"))) return OtherAccount();
 
-        target = new Target(Clean(askedUserId), Clean(askedEmail), org);
+        target = new Target(Clean(askedUserId), Clean(askedEmail), org, ConsentRows.Any);
         return null;
     }
 

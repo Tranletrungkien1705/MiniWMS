@@ -769,6 +769,7 @@ export const CATALOG_REGISTRY = [
     fields: [
       { name: 'userCode', label: 'Mã người dùng', type: 'text', required: true },
       { name: 'userName', label: 'Họ tên', type: 'text', required: true },
+      { name: 'password', label: 'Mật khẩu (từ 6 ký tự, chỉ dùng khi tạo mới)', type: 'text' },
       { name: 'eMail', label: 'Email', type: 'text' },
       { name: 'phoneNo', label: 'Số ĐT', type: 'text' },
       { name: 'departmentCode', label: 'Bộ phận', type: 'text' },

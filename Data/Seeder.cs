@@ -960,7 +960,7 @@ public static class Seeder
                 new SysUser
                 {
                     UserCode = "kien.nguyen@hyundai.vn", NetworkID = "NET-MINIWMS-01", UserName = "Nguyễn Trung Kiên",
-                    UserPasswordHash = HashPassword("Skycic@123"), UserPassword = TurboBWave4Seeder.HashPassword("Skycic@123"),
+                    UserPasswordHash = HashPassword(TenantContext.SeedKey("Skycic@123")), UserPassword = TurboBWave4Seeder.HashPassword(TenantContext.SeedKey("Skycic@123")),
                     PhoneNo = "0904556677", EMail = "kien.nguyen@hyundai.vn",
                     Mst = "0100100100", OrganCode = "0100100100", DepartmentCode = "IT", Position = "Quản trị hệ thống",
                     FlagSysAdmin = "1", FlagNNTAdmin = "1", OrgIdRef = "ORG-HTV-01", FlagActive = true,
@@ -969,7 +969,7 @@ public static class Seeder
                 new SysUser
                 {
                     UserCode = "lan.tran@hyundai.vn", NetworkID = "NET-MINIWMS-01", UserName = "Trần Ngọc Lan",
-                    UserPasswordHash = HashPassword("Skycic@123"), UserPassword = TurboBWave4Seeder.HashPassword("Skycic@123"),
+                    UserPasswordHash = HashPassword(TenantContext.SeedKey("Skycic@123")), UserPassword = TurboBWave4Seeder.HashPassword(TenantContext.SeedKey("Skycic@123")),
                     PhoneNo = "0988111222", EMail = "lan.tran@hyundai.vn",
                     Mst = "0100100100", OrganCode = "0100100100", DepartmentCode = "KHO", Position = "Thủ kho trưởng",
                     FlagNNTAdmin = "0", OrgIdRef = "ORG-HTV-01", FlagActive = true,

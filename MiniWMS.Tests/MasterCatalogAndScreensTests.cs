@@ -205,7 +205,7 @@ public class MasterCatalogAndScreensTests
                 "0999888777", el => el.GetProperty("mst").GetString()!);
 
             await AssertCrudRoundTripAsync(client, "/api/v1/master/sys-users",
-                new { userCode = "test.wms@miniwms.vn", userName = "Test User WMS", position = "Thủ kho" },
+                new { userCode = "test.wms@miniwms.vn", userName = "Test User WMS", password = "mat-khau-thu", position = "Thủ kho" },
                 new { userName = "Test User WMS Updated", position = "Trưởng kho" },
                 "test.wms@miniwms.vn", el => el.GetProperty("userCode").GetString()!);
 

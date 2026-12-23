@@ -10,8 +10,13 @@ using Xunit;
 namespace MiniWMS.Tests;
 
 /// <summary>Khóa API mẫu có trong mã nguồn: ngoài máy phát triển phải bị từ chối kể cả khi còn trong cơ sở dữ liệu.</summary>
-public class SampleApiKeyTests
+[Collection("VinaProcessEnvironment")] // đổi biến môi trường của cả tiến trình
+public sealed class SampleApiKeyTests : IDisposable
 {
+    private readonly string? _oldEnv = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+    public SampleApiKeyTests() => Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Production");
+    public void Dispose() => Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", _oldEnv);
+
     [Fact]
     public async Task KhoaMau_OProduction_Nhan401_KhoaThatVanChay()
     {
@@ -36,9 +41,31 @@ public class SampleApiKeyTests
     }
 
     [Fact]
+    public async Task Khach_KhongDungDuocTroLyVaKhongGhiDuoc()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"miniwms_guest_{Guid.NewGuid():N}.db");
+        Environment.SetEnvironmentVariable("CONNECTION_STRING", $"Data Source={dbPath}");
+        Environment.SetEnvironmentVariable("SSO_AUTHORITY", "http://127.0.0.1:9");
+        await using var factory = new WebApplicationFactory<TenantContext>().WithWebHostBuilder(b => b.UseEnvironment("Production"));
+        using var http = factory.CreateClient();
+        foreach (var path in new[] { "/api/v1/copilot/apis", "/api/v1/copilot/history", "/api/v1/copilot/audit" })
+        {
+            using var res = await http.GetAsync(path);
+            Assert.True(res.StatusCode == HttpStatusCode.Unauthorized, $"{path}: {res.StatusCode}");
+        }
+        foreach (var path in new[] { "/api/v1/copilot/chat", "/api/v1/copilot/confirm/thu", "/api/v1/copilot/cancel/thu", "/api/v1/cycle-count-fefo/bins/thu/submit-blind-count", "/api/v1/cycle-count-fefo/bins/batch-approve" })
+        {
+            using var res = await http.PostAsJsonAsync(path, new { message = "Liệt kê dữ liệu", role = "Admin", ids = new[] { "thu" } });
+            Assert.True(res.StatusCode == HttpStatusCode.Unauthorized, $"{path}: {res.StatusCode}");
+        }
+    }
+
+    [Fact]
     public void KhoaMau_ChiDungDuocOMayPhatTrien()
     {
         Assert.False(TenantContext.IsBlockedSampleKey(TenantContext.DefaultApiKey, "Development"));
+        Assert.True(TenantContext.IsBlockedSampleKey("Skycic@123", "Production"));
+        Assert.NotEqual("Skycic@123", TenantContext.SeedKey("Skycic@123", "Production"));
         Assert.True(TenantContext.IsBlockedSampleKey(TenantContext.DefaultApiKey, "Staging"));
         Assert.Equal(TenantContext.DefaultApiKey, TenantContext.SeedKey(TenantContext.DefaultApiKey, "Development"));
         Assert.NotEqual(TenantContext.DefaultApiKey, TenantContext.SeedKey(TenantContext.DefaultApiKey, "Production"));
