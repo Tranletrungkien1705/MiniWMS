@@ -62,6 +62,7 @@ public sealed class VnPayReturnReq
     public string? vnp_OrderInfo { get; set; }
     public string? vnp_PayDate { get; set; }
     public string? vnp_TmnCode { get; set; }
+    public string? vnp_TransactionStatus { get; set; }
     public string? vnp_SecureHash { get; set; }
     public string? NetworkId { get; set; }
     public string? Mst { get; set; }
@@ -148,7 +149,7 @@ public interface ITurboBWave4Service
     // Register (Màn 4, 5)
     Task<List<MstNetwork>> GetNetworksAsync();
     Task<MstNetwork?> GetNetworkAsync(string networkId);
-    Task<VnPayReturnResult> ProcessRegisterVnPayReturnAsync(VnPayReturnReq req, string actor);
+    Task<VnPayReturnResult> ProcessRegisterVnPayReturnAsync(VnPayReturnReq req, string actor, IEnumerable<KeyValuePair<string, string?>> query);
     Task<GenNetworkStatusResult> CheckRegisterOrderAndGenNetworkAsync(string? orderCode, string? networkId, string actor);
 
     // License (Màn 6, 7)
@@ -157,7 +158,7 @@ public interface ITurboBWave4Service
     Task<OsInosOrder> CreateLicenseOrderAsync(CreateLicenseOrderReq req, string actor);
     Task<OsInosOrder?> GetOrderAsync(string orderCode);
     Task<List<OsInosOrder>> GetOrdersAsync();
-    Task<VnPayReturnResult> ProcessLicenseVnPayReturnAsync(VnPayReturnReq req, string actor);
+    Task<VnPayReturnResult> ProcessLicenseVnPayReturnAsync(VnPayReturnReq req, string actor, IEnumerable<KeyValuePair<string, string?>> query);
     Task<GenNetworkStatusResult> CheckLicenseOrderAndActivateAsync(string? orderCode, string actor);
     Task<List<OsInosOrgLicense>> GetOrgLicensesAsync();
     Task<OsInosOrgLicense> UpdateOrgLicensePartialAsync(string licenseKey, OrgLicensePartialUpdateReq req, string actor);
@@ -305,22 +306,31 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         return db.MstNetworks.FirstOrDefaultAsync(x => x.NetworkId == id);
     }
 
-    public async Task<VnPayReturnResult> ProcessRegisterVnPayReturnAsync(VnPayReturnReq req, string actor)
+    public async Task<VnPayReturnResult> ProcessRegisterVnPayReturnAsync(VnPayReturnReq req, string actor, IEnumerable<KeyValuePair<string, string?>> query)
     {
-        var refKey = req.OrderCode?.Trim();
-        var txnRef = req.vnp_TxnRef?.Trim();
-        OsInosOrder? order = null;
-        if (!string.IsNullOrEmpty(refKey))
-            order = await db.OsInosOrders.Include(o => o.Details).FirstOrDefaultAsync(o => o.OrderCode == refKey);
-        if (order == null && !string.IsNullOrEmpty(txnRef))
-            order = await db.OsInosOrders.Include(o => o.Details).FirstOrDefaultAsync(o => o.VnpTxnRef == txnRef || o.PaymentCode == txnRef);
+        // Đường này mở ẩn danh: chỉ tin những trường vnp_* đã được VNPay ký.
+        var rejected = VnPaySignature.Reject(query);
+        if (rejected != null) return new VnPayReturnResult { Success = false, Message = rejected };
 
-        if (order == null)
+        var txnRef = req.vnp_TxnRef?.Trim();
+        var order = string.IsNullOrEmpty(txnRef) ? null : await db.OsInosOrders.Include(o => o.Details)
+            .FirstOrDefaultAsync(o => o.VnpTxnRef == txnRef || o.PaymentCode == txnRef);
+        var orderCode = req.OrderCode?.Trim();
+        if (order == null || (!string.IsNullOrEmpty(orderCode) && orderCode != order.OrderCode))
+            return new VnPayReturnResult { Success = false, Message = "Không tìm thấy giao dịch đăng ký mạng." };
+        if (!VnPaySignature.AmountMatches(req.vnp_Amount, order.TotalAmountActual))
+            return new VnPayReturnResult { Success = false, Message = "Số tiền VNPay báo về không khớp đơn hàng." };
+
+        // Hai lời gọi cùng lúc: cột Status là khóa chống ghi đè nên lời gọi sau bị từ chối khi lưu.
+        if (order.Status != "PENDING")
         {
+            var approved = order.Status == "APPROVED";
             return new VnPayReturnResult
             {
-                Success = false,
-                Message = "Không tìm thấy giao dịch đăng ký mạng."
+                Success = approved,
+                Message = approved ? "Đơn hàng đã được ghi nhận thanh toán trước đó." : "Đơn hàng không còn chờ thanh toán.",
+                Order = order,
+                Network = await db.MstNetworks.FirstOrDefaultAsync(n => n.OrderCode == order.OrderCode)
             };
         }
 
@@ -337,18 +347,12 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         order.LogLuAt = DateTime.UtcNow;
         order.LogLuBy = actor;
 
-        var ok = string.Equals(req.vnp_ResponseCode, "00", StringComparison.Ordinal);
-        if (ok)
-        {
-            order.Status = "APPROVED";
-            order.ApproveDTime = DateTime.UtcNow;
-            order.PaymentStatusDesc = "Giao dịch được thực hiện thành công";
-        }
-        else if (!string.IsNullOrEmpty(req.vnp_ResponseCode))
-        {
-            order.Status = "FAILED";
-            order.PaymentStatusDesc = $"Giao dịch bị lỗi (Mã {req.vnp_ResponseCode})";
-        }
+        var ok = VnPaySignature.IsPaid(req.vnp_ResponseCode, req.vnp_TransactionStatus);
+        order.Status = ok ? "APPROVED" : "FAILED";
+        if (ok) order.ApproveDTime = DateTime.UtcNow;
+        order.PaymentStatusDesc = ok
+            ? "Giao dịch được thực hiện thành công"
+            : $"Giao dịch bị lỗi (Mã {req.vnp_ResponseCode})";
         await db.SaveChangesAsync();
 
         MstNetwork? net = null;
@@ -611,9 +615,9 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     public Task<List<OsInosOrder>> GetOrdersAsync()
         => db.OsInosOrders.AsNoTracking().Include(o => o.Details).OrderByDescending(o => o.Id).ToListAsync();
 
-    public async Task<VnPayReturnResult> ProcessLicenseVnPayReturnAsync(VnPayReturnReq req, string actor)
+    public async Task<VnPayReturnResult> ProcessLicenseVnPayReturnAsync(VnPayReturnReq req, string actor, IEnumerable<KeyValuePair<string, string?>> query)
     {
-        var res = await ProcessRegisterVnPayReturnAsync(req, actor);
+        var res = await ProcessRegisterVnPayReturnAsync(req, actor, query);
         if (res.Order != null && string.Equals(res.Order.Status, "APPROVED", StringComparison.OrdinalIgnoreCase))
             res.Licenses = await IssueLicensesForOrderAsync(res.Order, actor);
         return res;

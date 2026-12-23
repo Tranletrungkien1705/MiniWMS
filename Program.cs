@@ -195,6 +195,7 @@ app.Use(async (ctx, next) =>
     {
         var key = ctx.Request.Headers["X-Api-Key"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(key)) ctx.Request.Cookies.TryGetValue(TenantContext.CookieName, out key);
+        if (TenantContext.IsBlockedSampleKey(key, app.Environment.EnvironmentName)) key = null;
         if (!string.IsNullOrWhiteSpace(key))
         {
             using var lookup = app.Services.CreateScope();
@@ -220,7 +221,8 @@ app.MapPost("/api/ext/issue", async (HttpContext http, IssueDto dto, IWmsService
     if (http.User.Identity?.IsAuthenticated != true)
     {
         var apiKey = http.Request.Headers["X-Api-Key"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(apiKey) || !await db.Orgs.IgnoreQueryFilters().AnyAsync(o => o.ApiKey == apiKey))
+        if (string.IsNullOrWhiteSpace(apiKey) || MiniWMS.Data.TenantContext.IsBlockedSampleKey(apiKey, app.Environment.EnvironmentName)
+            || !await db.Orgs.IgnoreQueryFilters().AnyAsync(o => o.ApiKey == apiKey))
             return Results.Json(new { ok = false, error = "Yêu cầu xác thực hoặc X-Api-Key hợp lệ." }, statusCode: 401);
     }
     var wh = await db.Warehouses.OrderBy(w => w.Id).FirstOrDefaultAsync();
@@ -239,7 +241,7 @@ app.MapPost("/api/ext/issue", async (HttpContext http, IssueDto dto, IWmsService
     var (posted, msg) = await svc.PostDocAsync(id);
     var d = await svc.GetDocAsync(id);
     return Results.Ok(new { ok = posted, docCode = d!.Code, posted, msg, traceCode = d.TraceCode, warehouse = wh.Name, missing });
-});
+}).AllowAnonymous(); // tự kiểm phiên hoặc X-Api-Key ở đầu hàm; để chính sách mặc định chặn thì khóa thật cũng bị 401
 
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 {

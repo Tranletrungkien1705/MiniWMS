@@ -29,7 +29,7 @@ public static class Seeder
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {
-            db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "Demo WMS", ApiKey = TenantContext.DefaultApiKey });
+            db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "Demo WMS", ApiKey = TenantContext.SeedKey(TenantContext.DefaultApiKey) });
             await db.SaveChangesAsync();
         }
         if (!await db.Warehouses.AnyAsync())

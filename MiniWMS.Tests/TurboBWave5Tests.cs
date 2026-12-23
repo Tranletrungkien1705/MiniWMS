@@ -369,11 +369,8 @@ public class TurboBWave5Tests
             Assert.False(lic.Ready);
             Assert.Equal("FAILED", lic.GenStatus);
 
-            var vnp = await w4.ProcessRegisterVnPayReturnAsync(new VnPayReturnReq
-            {
-                OrderCode = "ORD-NOT-EXISTS-999",
-                vnp_ResponseCode = "00"
-            }, "test");
+            var unknown = VnPayTestSigner.Query("KHONG-CO", 1_000m);
+            var vnp = await w4.ProcessRegisterVnPayReturnAsync(VnPayTestSigner.Req(unknown, "ORD-NOT-EXISTS-999"), "test", unknown);
             Assert.False(vnp.Success);
             Assert.Null(vnp.Order);
         }

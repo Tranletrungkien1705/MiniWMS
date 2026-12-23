@@ -269,7 +269,7 @@ tr.clickable { cursor: pointer; }
 .doc-crumb-link { color: var(--text-secondary); text-decoration: none; font-weight: 500; }
 .doc-crumb-link:hover { color: var(--brand); text-decoration: underline; }
 .doc-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.doc-main-title { margin: 0; font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+.doc-main-title { margin: 0; font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: 0; }
 .doc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .doc-code-link {

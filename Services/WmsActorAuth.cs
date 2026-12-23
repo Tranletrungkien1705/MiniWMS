@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using MiniWMS.Data;
 using MiniWMS.Models;
@@ -16,14 +17,28 @@ public static class WmsActorAuth
 {
     public const string CookieName = "vc_wms_actor";
 
-    private static readonly Lazy<byte[]> SecretKey = new(() =>
+    public const string SecretName = "VINACORE_ACTOR_SECRET";
+    public const string MissingKeyMessage = "Máy chủ chưa cấu hình khóa ký phiên. Quản trị viên cần đặt biến môi trường " + SecretName + ".";
+
+    /// <summary>Khóa ký phiên; null khi máy chủ chưa cấu hình. Mã nguồn công khai nên khóa viết sẵn chỉ dùng khi phát triển.</summary>
+    public static byte[]? ResolveKey(Func<string, string?> env)
     {
-        var raw = Environment.GetEnvironmentVariable("VINACORE_ACTOR_SECRET")
-            ?? Environment.GetEnvironmentVariable("CONNECTION_STRING")
-            ?? Environment.GetEnvironmentVariable("DATABASE_URL")
-            ?? "miniwms-vinacore-session-key-2026";
-        return SHA256.HashData(Encoding.UTF8.GetBytes($"MiniWMS|{raw}"));
-    });
+        var raw = env(SecretName);
+        // Chuỗi kết nối chỉ thay được khóa khi có mật khẩu trong đó; đường dẫn tệp SQLite thì ai cũng đoán ra.
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = new[] { env("CONNECTION_STRING"), env("DATABASE_URL") }.FirstOrDefault(s => s is not null && Regex.IsMatch(s, @"(password|pwd)\s*=\s*[^;\s]+|://[^:/@]+:[^@]+@", RegexOptions.IgnoreCase));
+        if (string.IsNullOrWhiteSpace(raw) && string.Equals(env("ASPNETCORE_ENVIRONMENT") ?? env("DOTNET_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase))
+            raw = "miniwms-development-only";
+        return string.IsNullOrWhiteSpace(raw) ? null : SHA256.HashData(Encoding.UTF8.GetBytes($"MiniWMS|{raw}"));
+    }
+
+    private static byte[]? Key(HttpContext? http)
+    {
+        var key = ResolveKey(Environment.GetEnvironmentVariable);
+        if (key is null)
+            http?.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger(nameof(WmsActorAuth)).LogError("Từ chối phiên đăng nhập nội bộ: thiếu biến môi trường {Variable}.", SecretName);
+        return key;
+    }
 
     private sealed record SignedSessionPayload(
         string UserId,
@@ -99,8 +114,12 @@ public static class WmsActorAuth
         return roles.ToArray();
     }
 
-    public static void IssueCookie(HttpResponse response, string userId, string? email, string? fullName, IEnumerable<string> roles, bool rememberMe = true)
+    /// <summary>Trả về false, không cấp cookie, khi máy chủ chưa có khóa ký phiên.</summary>
+    public static bool IssueCookie(HttpResponse response, string userId, string? email, string? fullName, IEnumerable<string> roles, bool rememberMe = true)
     {
+        var key = Key(response.HttpContext);
+        if (key is null) return false;
+
         var payload = new SignedSessionPayload(
             UserId: userId,
             Email: email,
@@ -110,7 +129,7 @@ public static class WmsActorAuth
 
         var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(payload);
         var b64 = Base64UrlEncode(jsonBytes);
-        var sig = ComputeSignature(b64);
+        var sig = ComputeSignature(key, b64);
         var token = $"{b64}.{sig}";
 
         response.Cookies.Append(CookieName, token, new CookieOptions
@@ -121,6 +140,7 @@ public static class WmsActorAuth
             Path = "/",
             Expires = rememberMe ? DateTimeOffset.UtcNow.AddDays(7) : DateTimeOffset.UtcNow.AddHours(12)
         });
+        return true;
     }
 
     public static void ClearCookie(HttpResponse response)
@@ -135,7 +155,7 @@ public static class WmsActorAuth
             return VinaCopilotEndpoints.DefaultResolveActor(http, null);
         }
 
-        if (http.Request.Cookies.TryGetValue(CookieName, out var rawToken) && TryVerifyToken(rawToken, out var parsed) && parsed is not null)
+        if (http.Request.Cookies.TryGetValue(CookieName, out var rawToken) && TryVerifyToken(http, rawToken, out var parsed) && parsed is not null)
         {
             return new CopilotActorContext(
                 UserId: parsed.UserId,
@@ -153,7 +173,7 @@ public static class WmsActorAuth
             IpAddress: http.Connection.RemoteIpAddress?.ToString());
     }
 
-    private static bool TryVerifyToken(string? rawToken, out SignedSessionPayload? payload)
+    private static bool TryVerifyToken(HttpContext http, string? rawToken, out SignedSessionPayload? payload)
     {
         payload = null;
         if (string.IsNullOrWhiteSpace(rawToken)) return false;
@@ -161,7 +181,9 @@ public static class WmsActorAuth
         var parts = rawToken.Split('.', 2);
         if (parts.Length != 2) return false;
 
-        var expectedSig = ComputeSignature(parts[0]);
+        var key = Key(http);
+        if (key is null) return false;
+        var expectedSig = ComputeSignature(key, parts[0]);
         if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(parts[1]), Encoding.ASCII.GetBytes(expectedSig)))
         {
             return false;
@@ -182,9 +204,9 @@ public static class WmsActorAuth
         }
     }
 
-    private static string ComputeSignature(string data)
+    private static string ComputeSignature(byte[] key, string data)
     {
-        using var hmac = new HMACSHA256(SecretKey.Value);
+        using var hmac = new HMACSHA256(key);
         return Base64UrlEncode(hmac.ComputeHash(Encoding.UTF8.GetBytes(data)));
     }
 

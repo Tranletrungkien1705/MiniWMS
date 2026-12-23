@@ -16,6 +16,8 @@ namespace MiniWMS.Controllers;
 public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
 {
     private string Actor() => User.Identity?.Name ?? User.FindFirst("sub")?.Value ?? "api";
+    private IEnumerable<KeyValuePair<string, string?>> VnPayQuery()
+        => Request.Query.Select(q => KeyValuePair.Create(q.Key, (string?)q.Value.ToString()));
 
     // ── Sys_User (Màn 1, 2, 3) ──
     [HttpGet("sys-users-tb")]
@@ -92,7 +94,7 @@ public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
     [AllowAnonymous]
     [HttpGet("register/vnpay-return")]
     public async Task<IActionResult> RegisterVnPayReturn([FromQuery] VnPayReturnReq req)
-        => Ok(await w4.ProcessRegisterVnPayReturnAsync(req, Actor()));
+        => Ok(await w4.ProcessRegisterVnPayReturnAsync(req, Actor(), VnPayQuery()));
 
     [HttpPost("register/check-order-status")]
     public async Task<IActionResult> CheckRegisterOrderStatus([FromQuery] string? orderCode, [FromQuery] string? networkId)
@@ -126,6 +128,9 @@ public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
     [HttpPost("license/orders")]
     public async Task<IActionResult> CreateLicenseOrder([FromBody] CreateLicenseOrderReq req)
     {
+        // Tự duyệt đơn là cấp giấy phép không cần thanh toán.
+        if (req.AutoApprove && !User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+            return StatusCode(403, new { ok = false, error = "Chỉ quản trị viên được duyệt đơn không qua thanh toán." });
         try
         {
             var ord = await w4.CreateLicenseOrderAsync(req, Actor());
@@ -137,7 +142,7 @@ public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
     [AllowAnonymous]
     [HttpGet("license/vnpay-return")]
     public async Task<IActionResult> LicenseVnPayReturn([FromQuery] VnPayReturnReq req)
-        => Ok(await w4.ProcessLicenseVnPayReturnAsync(req, Actor()));
+        => Ok(await w4.ProcessLicenseVnPayReturnAsync(req, Actor(), VnPayQuery()));
 
     [HttpPost("license/check-order-status")]
     public async Task<IActionResult> CheckLicenseOrderStatus([FromQuery] string? orderCode)

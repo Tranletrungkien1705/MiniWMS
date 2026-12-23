@@ -44,10 +44,8 @@ public class Wave9ApiController(IWave9Service w9) : ControllerBase
                 if (u is not null)
                 {
                     roles = await WmsActorAuth.ResolveRolesForUserAsync(db, u);
-                    if (Response is not null)
-                    {
-                        WmsActorAuth.IssueCookie(Response, u.UserCode, u.EMail, u.UserName, roles, req.RememberMe);
-                    }
+                    if (Response is not null && !WmsActorAuth.IssueCookie(Response, u.UserCode, u.EMail, u.UserName, roles, req.RememberMe))
+                        return Unauthorized(new { error = WmsActorAuth.MissingKeyMessage });
                 }
             }
             return Ok(new { ok = true, data = res, roles });

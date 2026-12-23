@@ -123,7 +123,8 @@ public static class VinaCoreServiceExtensions
         services.AddSingleton(sp => new VinaConsentStore(options.ConnectionString, options.SystemCode));
         services.AddSingleton(sp => new VinaSavedViewStore(options.ConnectionString, options.SystemCode));
         services.TryAddSingleton(_ => new VinaMediaVaultStore(options.MediaStorageDir, options.SystemCode, options.ConnectionString));
-        services.TryAddSingleton(_ => new VinaEventMeshStore(options.SystemCode));
+        services.TryAddSingleton(_ => new VinaEventMeshStore(options.SystemCode, options.ConnectionString));
+        services.AddHostedService<VinaMeshRetryService>();
 
         // Cookieless, redirect-disabled HttpClient for Cross-App Live HMAC Event Mesh & MiniGeo lookup
         services.AddHttpClient(VinaEventMeshHeaders.HttpClientName, client =>

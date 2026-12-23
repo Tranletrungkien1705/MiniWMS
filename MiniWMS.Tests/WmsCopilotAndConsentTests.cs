@@ -94,6 +94,39 @@ public sealed class WmsCopilotAndConsentTests
         if (File.Exists(dbPath)) File.Delete(dbPath);
     }
 
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void CauHinhKhoaPhien() => Environment.SetEnvironmentVariable(WmsActorAuth.SecretName, "khoa-chi-dung-trong-test");
+
+    [Theory]
+    [InlineData("Production", null, null, false)]
+    [InlineData(null, null, null, false)]
+    [InlineData("Production", null, "Data Source=/data/app.db", false)]
+    [InlineData("Production", "khoa-rieng", null, true)]
+    [InlineData("Production", null, "Host=db;Username=u;Password=x1", true)]
+    [InlineData("Production", null, "postgres://u:x1@db/app", true)]
+    [InlineData("Development", null, null, true)]
+    public void KhoaPhien_NgoaiMayPhatTrien_KhongDungKhoaVietSan(string? moiTruong, string? khoa, string? ketNoi, bool co) =>
+        Assert.Equal(co, WmsActorAuth.ResolveKey(ten => ten switch { "ASPNETCORE_ENVIRONMENT" => moiTruong, WmsActorAuth.SecretName => khoa, "DATABASE_URL" => ketNoi, _ => null }) is not null);
+
+    [Fact]
+    public void ThieuKhoaPhien_KhongCapCookie()
+    {
+        // Các biến này có thể có sẵn trên máy chạy test nên tạm bỏ hết.
+        string[] ten = [WmsActorAuth.SecretName, "CONNECTION_STRING", "DATABASE_URL", "ASPNETCORE_ENVIRONMENT", "DOTNET_ENVIRONMENT"];
+        var cu = ten.Select(Environment.GetEnvironmentVariable).ToArray();
+        try
+        {
+            foreach (var t in ten) Environment.SetEnvironmentVariable(t, null);
+            var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+            Assert.False(WmsActorAuth.IssueCookie(http.Response, "u1", null, "U1", ["Admin"]));
+            Assert.False(http.Response.Headers.ContainsKey("Set-Cookie"));
+        }
+        finally
+        {
+            for (var i = 0; i < ten.Length; i++) Environment.SetEnvironmentVariable(ten[i], cu[i]);
+        }
+    }
+
     [Fact]
     public async Task ConsentEndpoints_Policy_And_Accept400And200_Work()
     {

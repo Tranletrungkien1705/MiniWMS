@@ -126,15 +126,8 @@ public class TurboBWave4Tests
             Assert.Equal("PENDING", pending.GenStatus);
 
             // Callback VNPay Return thành công (vnp_ResponseCode=00)
-            var ret = await w4.ProcessRegisterVnPayReturnAsync(new VnPayReturnReq
-            {
-                OrderCode = "ORD-2026-0002",
-                vnp_TxnRef = "VNP20260002",
-                vnp_ResponseCode = "00",
-                vnp_TransactionNo = "99887766",
-                vnp_BankCode = "NCB",
-                NetworkId = "NET-HTC-02"
-            }, "vnpay");
+            var paid = VnPayTestSigner.Query("VNP20260002", 3_600_000m);
+            var ret = await w4.ProcessRegisterVnPayReturnAsync(VnPayTestSigner.Req(paid, "ORD-2026-0002", "NET-HTC-02"), "vnpay", paid);
             Assert.True(ret.Success);
             Assert.Equal("APPROVED", ret.Order!.Status);
 
@@ -172,14 +165,15 @@ public class TurboBWave4Tests
             Assert.Equal(4_440_000m, ord.TotalAmountActual);
 
             // VNPay return kích hoạt License
-            var ret = await w4.ProcessLicenseVnPayReturnAsync(new VnPayReturnReq
-            {
-                OrderCode = ord.OrderCode,
-                vnp_ResponseCode = "00",
-                vnp_TransactionNo = "123456"
-            }, "vnpay");
+            var paid = VnPayTestSigner.Query(ord.PaymentCode!, 4_440_000m);
+            var ret = await w4.ProcessLicenseVnPayReturnAsync(VnPayTestSigner.Req(paid, ord.OrderCode), "vnpay", paid);
             Assert.True(ret.Success);
             Assert.Equal(2, ret.Licenses.Count);
+
+            // Gọi lặp cùng kết quả: vẫn báo thành công nhưng không cấp thêm giấy phép
+            var before = await db.OsInosOrgLicenses.CountAsync();
+            Assert.True((await w4.ProcessLicenseVnPayReturnAsync(VnPayTestSigner.Req(paid), "vnpay", paid)).Success);
+            Assert.Equal(before, await db.OsInosOrgLicenses.CountAsync());
 
             // Partial PUT anti-wipe trên OrgLicense
             var licKey = ret.Licenses[0].LicenseKey;
@@ -189,6 +183,42 @@ public class TurboBWave4Tests
             Assert.Equal(ord.OrderCode, upd.OrderCode);
         }
     }
+
+    [Theory]
+    [InlineData("sai chữ ký")]
+    [InlineData("thiếu chữ ký")]
+    [InlineData("sai số tiền")]
+    [InlineData("sai mã website")]
+    [InlineData("đơn khác")]
+    public async Task VnPay_KetQuaKhongDangTin_KhongGhiGiVaoDon(string kind)
+    {
+        var (db, _, _, w4, conn) = NewEnv();
+        using (conn)
+        {
+            await TurboBWave4Seeder.SeedAsync(db);
+            var q = VnPayTestSigner.Query("VNP20260002", kind == "sai số tiền" ? 1_000m : 3_600_000m,
+                tmnCode: kind == "sai mã website" ? "WEBKHAC1" : VnPayTestSigner.TmnCode);
+            if (kind == "sai chữ ký") q["vnp_SecureHash"] = new string('0', 128);
+            if (kind == "thiếu chữ ký") q["vnp_SecureHash"] = null;
+            var licences = await db.OsInosOrgLicenses.CountAsync();
+
+            var ret = await w4.ProcessLicenseVnPayReturnAsync(VnPayTestSigner.Req(q, kind == "đơn khác" ? "ORD-2026-0001" : null), "vnpay", q);
+
+            Assert.False(ret.Success);
+            var order = await db.OsInosOrders.AsNoTracking().FirstAsync(o => o.OrderCode == "ORD-2026-0002");
+            Assert.Equal("PENDING", order.Status);
+            Assert.Null(order.VnpResponseCode);
+            Assert.Null(order.VnpSecureHash);
+            Assert.Equal(licences, await db.OsInosOrgLicenses.CountAsync());
+        }
+    }
+
+    [Theory]
+    [InlineData(null, VnPayTestSigner.TmnCode)]
+    [InlineData(VnPayTestSigner.Secret, null)]
+    [InlineData("RAOEXHYVSDDIIENYWSLDIIZTANRPADBB", VnPayTestSigner.TmnCode)]
+    public void VnPay_ThieuKhoaHoacDungKhoaCongKhai_ThiTuChoi(string? secret, string? tmnCode)
+        => Assert.NotNull(VnPaySignature.Reject(VnPayTestSigner.Query("X", 1000m), n => n == "VNP_HASHSECRET" ? secret : tmnCode));
 
     [Fact]
     public async Task Screens11_12_InvFInventoryInFG_Update_Serial_And_AntiWipe()

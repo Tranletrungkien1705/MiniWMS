@@ -72,6 +72,21 @@ public sealed class VinaConsentStore : IAsyncDisposable
                       """;
 
                 await VinaSafeMigrator.ExecuteDdlAsync(conn, ddl, ct);
+
+                // Tổ chức của người đồng thuận, để quản trị chỉ xem được người cùng tổ chức. Dòng cũ để trống.
+                if (_pool.IsPostgreSql)
+                {
+                    await VinaSafeMigrator.ExecuteDdlAsync(conn, """ALTER TABLE "VinaCoreUserConsents" ADD COLUMN IF NOT EXISTS "OrgId" VARCHAR(128) NULL;""", ct);
+                }
+                else
+                {
+                    await using var find = conn.CreateCommand();
+                    find.CommandText = "SELECT COUNT(*) FROM pragma_table_info('VinaCoreUserConsents') WHERE name = 'OrgId'";
+                    if (Convert.ToInt64(await find.ExecuteScalarAsync(ct)) == 0)
+                    {
+                        await VinaSafeMigrator.ExecuteDdlAsync(conn, """ALTER TABLE "VinaCoreUserConsents" ADD COLUMN "OrgId" TEXT NULL;""", ct);
+                    }
+                }
             }, ct);
             _schemaReady = true;
         }
@@ -81,11 +96,29 @@ public sealed class VinaConsentStore : IAsyncDisposable
         }
     }
 
-    public async Task<UserConsentRecord> AcceptAsync(
+    /// <summary>
+    /// Ghi đồng thuận của người chưa đăng nhập. Email chưa được xác minh nên chỉ ghi khi email này chưa có dòng nào:
+    /// không thay, không kích hoạt lại đồng thuận đã có, và không nhận UserId do người gọi tự khai.
+    /// </summary>
+    public async Task AcceptGuestAsync(
         AcceptConsentRequest request,
         string? ipAddress = null,
         string? userAgent = null,
         CancellationToken ct = default)
+    {
+        var email = request.Email.Trim();
+        if ((await GetHistoryAsync(email, email, ct)).Count == 0)
+        {
+            await AcceptAsync(request with { UserId = null }, ipAddress, userAgent, ct);
+        }
+    }
+
+    public async Task<UserConsentRecord> AcceptAsync(
+        AcceptConsentRequest request,
+        string? ipAddress = null,
+        string? userAgent = null,
+        CancellationToken ct = default,
+        string? orgId = null)
     {
         var check = VinaConsentValidator.ValidateRequest(request);
         if (!check.IsValid)
@@ -114,7 +147,8 @@ public sealed class VinaConsentStore : IAsyncDisposable
             AcceptedAtUtc: now,
             IpAddress: Truncate(ipAddress, 128),
             UserAgent: Truncate(userAgent, 512),
-            RevokedAtUtc: null);
+            RevokedAtUtc: null,
+            OrgId: Truncate(orgId, 128));
 
         await _pool.ExecuteAsync(async conn =>
         {
@@ -127,16 +161,19 @@ public sealed class VinaConsentStore : IAsyncDisposable
     public async Task<UserConsentRecord?> GetLatestAsync(
         string? userId,
         string? email,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? onlyOrgId = null)
     {
-        var history = await GetHistoryAsync(userId, email, ct);
+        var history = await GetHistoryAsync(userId, email, ct, onlyOrgId);
         return history.FirstOrDefault();
     }
 
+    /// <param name="onlyOrgId">Khác null: chỉ lấy dòng thuộc tổ chức này (quản trị xem người khác).</param>
     public async Task<IReadOnlyList<UserConsentRecord>> GetHistoryAsync(
         string? userId,
         string? email,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? onlyOrgId = null)
     {
         if (string.IsNullOrWhiteSpace(userId) && string.IsNullOrWhiteSpace(email))
         {
@@ -160,12 +197,14 @@ public sealed class VinaConsentStore : IAsyncDisposable
                 VinaDbUtil.AddParameter(cmd, "@email", email.Trim());
             }
 
+            if (onlyOrgId is not null) VinaDbUtil.AddParameter(cmd, "@org", onlyOrgId);
+
             cmd.CommandText = $"""
                 SELECT "Id", "UserId", "Email", "FullName", "Phone", "Role", "SystemCode",
                        "ConsentProfileAndLogin", "ConsentPreferencesAndAiHistory",
-                       "PolicyVersion", "AcceptedAtUtc", "IpAddress", "UserAgent", "RevokedAtUtc"
+                       "PolicyVersion", "AcceptedAtUtc", "IpAddress", "UserAgent", "RevokedAtUtc", "OrgId"
                 FROM "VinaCoreUserConsents"
-                WHERE {string.Join(" OR ", clauses)}
+                WHERE ({string.Join(" OR ", clauses)}){(onlyOrgId is null ? "" : " AND \"OrgId\" = @org")}
                 ORDER BY "AcceptedAtUtc" DESC;
                 """;
 
@@ -179,11 +218,16 @@ public sealed class VinaConsentStore : IAsyncDisposable
         }, ct);
     }
 
+    /// <summary>
+    /// Người gọi phải đã xác minh UserId và Email là của cùng một người. Khớp một trong hai là đủ,
+    /// vì dòng ghi lúc đăng ký (chưa đăng nhập) có UserId là email, khác mã người dùng trong phiên.
+    /// </summary>
     public async Task<UserConsentRecord?> RevokeAsync(
         RevokeConsentRequest request,
         string? ipAddress = null,
         string? userAgent = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? onlyOrgId = null)
     {
         if (request is null || (string.IsNullOrWhiteSpace(request.UserId) && string.IsNullOrWhiteSpace(request.Email)))
         {
@@ -191,20 +235,9 @@ public sealed class VinaConsentStore : IAsyncDisposable
         }
 
         await EnsureSchemaAsync(ct);
-        var latest = await GetLatestAsync(request.UserId, request.Email, ct);
+        var latest = await GetLatestAsync(request.UserId, request.Email, ct, onlyOrgId);
         if (latest is null) return null;
-
-        // Prevent cross-user splicing if both UserId and Email are passed for different accounts
-        if (!string.IsNullOrWhiteSpace(request.UserId) &&
-            !latest.UserId.Equals(request.UserId.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-        if (!string.IsNullOrWhiteSpace(request.Email) &&
-            !latest.Email.Equals(request.Email.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
+        if (request.RevokeTier2Only && latest.RevokedAtUtc.HasValue) return latest; // tắt Mức 2 không được mở lại Mức 1 đã rút
 
         var now = DateTimeOffset.UtcNow;
 
@@ -223,11 +256,12 @@ public sealed class VinaConsentStore : IAsyncDisposable
                     clauses.Add("lower(\"Email\") = lower(@email)");
                     VinaDbUtil.AddParameter(cmd, "@email", request.Email.Trim());
                 }
+                if (onlyOrgId is not null) VinaDbUtil.AddParameter(cmd, "@org", onlyOrgId);
 
                 cmd.CommandText = $"""
                     UPDATE "VinaCoreUserConsents"
                     SET "RevokedAtUtc" = @revoked
-                    WHERE ({string.Join(" AND ", clauses)})
+                    WHERE ({string.Join(" OR ", clauses)}){(onlyOrgId is null ? "" : " AND \"OrgId\" = @org")}
                       AND "RevokedAtUtc" IS NULL;
                     """;
                 VinaDbUtil.AddParameter(cmd, "@revoked", now.ToString("O"));
@@ -257,9 +291,10 @@ public sealed class VinaConsentStore : IAsyncDisposable
     public async Task<ConsentStatusResponse> GetStatusAsync(
         string? userId,
         string? email,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? onlyOrgId = null)
     {
-        var latest = await GetLatestAsync(userId, email, ct);
+        var latest = await GetLatestAsync(userId, email, ct, onlyOrgId);
         if (latest is null)
         {
             return new ConsentStatusResponse(false, false, false, VinaConsentPolicy.Default.PolicyVersion, null);
@@ -277,9 +312,10 @@ public sealed class VinaConsentStore : IAsyncDisposable
     public async Task<ConsentExportPackage> ExportAsync(
         string? userId,
         string? email,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? onlyOrgId = null)
     {
-        var history = await GetHistoryAsync(userId, email, ct);
+        var history = await GetHistoryAsync(userId, email, ct, onlyOrgId);
         var latest = history.FirstOrDefault();
         var isRevoked = latest?.RevokedAtUtc.HasValue == true;
         var status = latest is null
@@ -316,10 +352,10 @@ public sealed class VinaConsentStore : IAsyncDisposable
             INSERT INTO "VinaCoreUserConsents" (
                 "Id", "UserId", "Email", "FullName", "Phone", "Role", "SystemCode",
                 "ConsentProfileAndLogin", "ConsentPreferencesAndAiHistory",
-                "PolicyVersion", "AcceptedAtUtc", "IpAddress", "UserAgent", "RevokedAtUtc"
+                "PolicyVersion", "AcceptedAtUtc", "IpAddress", "UserAgent", "RevokedAtUtc", "OrgId"
             ) VALUES (
                 @id, @uid, @email, @name, @phone, @role, @sys,
-                @t1, @t2, @ver, @acc, @ip, @ua, @rev
+                @t1, @t2, @ver, @acc, @ip, @ua, @rev, @org
             );
             """;
 
@@ -337,6 +373,7 @@ public sealed class VinaConsentStore : IAsyncDisposable
         VinaDbUtil.AddParameter(cmd, "@ip", record.IpAddress);
         VinaDbUtil.AddParameter(cmd, "@ua", record.UserAgent);
         VinaDbUtil.AddParameter(cmd, "@rev", record.RevokedAtUtc?.ToString("O"));
+        VinaDbUtil.AddParameter(cmd, "@org", record.OrgId);
 
         await cmd.ExecuteNonQueryAsync(ct);
     }
@@ -361,7 +398,8 @@ public sealed class VinaConsentStore : IAsyncDisposable
             AcceptedAtUtc: DateTimeOffset.Parse(reader.GetString(10)),
             IpAddress: reader.IsDBNull(11) ? null : reader.GetString(11),
             UserAgent: reader.IsDBNull(12) ? null : reader.GetString(12),
-            RevokedAtUtc: string.IsNullOrWhiteSpace(revokedRaw) ? null : DateTimeOffset.Parse(revokedRaw));
+            RevokedAtUtc: string.IsNullOrWhiteSpace(revokedRaw) ? null : DateTimeOffset.Parse(revokedRaw),
+            OrgId: reader.IsDBNull(14) ? null : reader.GetString(14));
     }
 
     private static string? Truncate(string? value, int maxLen) =>
