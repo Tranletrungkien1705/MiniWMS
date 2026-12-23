@@ -126,7 +126,7 @@ public static class Seeder
                 CreatedBy = "seed", ApprovedBy = "seed", ApprovedAt = DateTime.Now.AddDays(-18),
                 Date = DateTime.Now.AddDays(-18)
             };
-            foreach (var p in prods.Take(8))
+            foreach (var p in prods)
             {
                 var valBefore = 80 * p.CostPrice;
                 var valVat = valBefore * 0.08m;

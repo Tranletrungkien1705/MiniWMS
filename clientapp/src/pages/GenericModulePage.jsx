@@ -16,7 +16,7 @@ import {
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { useVinaPageExport, VinaImageUploader } from '../vinacore-ui/index.js'
 
-const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i
 
 function splitMediaList(raw) {
   const s = String(raw || '').trim()
@@ -106,17 +106,14 @@ async function uploadWmsMediaFile(file, kind, ownerId = '') {
       }
     } catch { /* fallback */ }
   }
-  try {
-    const fd = new FormData()
-    fd.append('file', file)
-    fd.append('title', ownerId ? `${ownerId} - ${file.name}` : file.name)
-    const res = await fetch('/api/v1/vina-media/upload', { method: 'POST', credentials: 'same-origin', body: fd })
-    if (res.ok) {
-      const j = await res.json()
-      if (j?.url) return j.url
-    }
-  } catch { /* fallback */ }
-  return await toDataUrl()
+  // Kho tệp lỗi thì báo cho người dùng; không nhét base64 vào bản ghi rồi giả vờ đã tải lên.
+  const fd = new FormData()
+  fd.append('file', file)
+  fd.append('title', ownerId ? `${ownerId} - ${file.name}` : file.name)
+  const res = await fetch('/api/v1/vina-media/upload', { method: 'POST', credentials: 'same-origin', body: fd })
+  const j = await res.json().catch(() => ({}))
+  if (!res.ok || !j?.url) throw new Error(j?.error || `Không tải được tệp ${file.name} lên kho ảnh (lỗi ${res.status}).`)
+  return j.url
 }
 
 function detectPickerType(fieldName = '') {
@@ -174,7 +171,7 @@ function formatScalarValue(key, val) {
   if (typeof val === 'boolean') return val ? 'Có' : 'Không'
   const low = key.toLowerCase()
   if (low.includes('status') || low === 'flagactive') return <StatusBadge value={val} />
-  if (low.includes('date') || low.endsWith('at') || low.endsWith('utc')) return fmtDateTime(val)
+  if (typeof val !== 'number' && (low.includes('date') || low.endsWith('at') || low.endsWith('utc'))) return fmtDateTime(val)
   if (typeof val === 'number') {
     if (low.includes('val') || low.startsWith('up') || low.includes('price') || low.includes('amt')) {
       return fmtMoney(val)
@@ -266,6 +263,7 @@ export default function GenericModulePage() {
   const doDelete = async (row) => {
     const k = getRowKey(row)
     if (!k) return flash(false, 'Không xác định được khóa bản ghi để xóa.')
+    if (!window.confirm(`Xóa bản ghi ${k}? Không thể khôi phục.`)) return
     setDetailBusy(true)
     try {
       await api.remove(mod.deletePath || mod.path, k)
@@ -824,7 +822,7 @@ function TransactionalDocModal({ mod, mode, initialRow, editKey, onClose, onSave
           productId: Number(l.productId),
           qty: Number(l.qty),
           upOut: Number(l.unitPrice) || 0,
-          vatRate: Number(l.vat) || 10,
+          vatRate: l.vat === '' || l.vat == null ? 10 : Number(l.vat),
           unitCode: l.unitCode || 'cái',
           remark: l.remark || undefined
         }))
@@ -996,7 +994,7 @@ function TransactionalDocModal({ mod, mode, initialRow, editKey, onClose, onSave
 }
 
 function CostPriceCalcModal({ onClose, onSaved }) {
-  const firstDay = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10)
+  const firstDay = `${todayIso().slice(0, 8)}01`
   const [filter, setFilter] = useState({
     EffectDTimeFrom: firstDay,
     EffectDTimeTo: todayIso(),
@@ -1249,8 +1247,10 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
                             const file = e.target.files?.[0]
                             e.target.value = ''
                             if (!file) return
-                            const url = await uploadWmsMediaFile(file, 'image', form.productCode || editKey)
-                            setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                            try {
+                              const url = await uploadWmsMediaFile(file, 'image', form.productCode || editKey)
+                              setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                            } catch (ex) { setErr(ex.message) }
                           }}
                         />
                       </label>
@@ -1264,8 +1264,10 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
                             const file = e.target.files?.[0]
                             e.target.value = ''
                             if (!file) return
-                            const url = await uploadWmsMediaFile(file, 'video', form.productCode || editKey)
-                            setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                            try {
+                              const url = await uploadWmsMediaFile(file, 'video', form.productCode || editKey)
+                              setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                            } catch (ex) { setErr(ex.message) }
                           }}
                         />
                       </label>
@@ -1279,8 +1281,10 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
                             const file = e.target.files?.[0]
                             e.target.value = ''
                             if (!file) return
-                            const url = await uploadWmsMediaFile(file, 'pdf', form.productCode || editKey)
-                            setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                            try {
+                              const url = await uploadWmsMediaFile(file, 'pdf', form.productCode || editKey)
+                              setForm(prev => ({ ...prev, [f.name]: appendMediaUrl(prev[f.name], url) }))
+                            } catch (ex) { setErr(ex.message) }
                           }}
                         />
                       </label>

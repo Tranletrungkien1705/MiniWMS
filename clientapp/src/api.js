@@ -196,7 +196,8 @@ export function fmtDateTime(s) {
 }
 
 export function todayIso() {
-  return new Date().toISOString().slice(0, 10)
+  // Ngày theo giờ máy người dùng: toISOString lùi một ngày trước 7 giờ sáng ở Việt Nam.
+  return new Date().toLocaleDateString('sv-SE')
 }
 
 // Lookups used by Popup Pickers across all WMS workflows

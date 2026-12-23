@@ -326,6 +326,9 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 return new(false, "Số lượng Serial nhập không khớp số lượng trên chi tiết phiếu.", "ErridnInventory.myCheck_InvF_InventoryIn_TotalQtySerial_QtySerialNoEqualQtyDtl");
         }
 
+        // Ghi sổ và cộng tồn lô phải cùng thành công hoặc cùng không
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync() : null;
         doc.ApprovedBy = actor;
         var (ok, msg) = await wms.PostDocAsync(docId);
         if (!ok) return new(false, msg, "ErridnInventory.InvF_InventoryIn_Appr");
@@ -382,6 +385,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
             }
             await db.SaveChangesAsync();
         }
+        if (tx != null) await tx.CommitAsync();
         return new(true, msg);
     }
 
@@ -711,6 +715,32 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         // Tự động trừ tồn theo lô FEFO (hoặc đúng lô chỉ định) và giải phóng StockReservation nếu có
         if (doc.FromWarehouseId is { } whId)
         {
+            // Nếu phiếu có RefNo trùng StockReservation đang giữ -> nhả giữ chỗ trước rồi mới trừ lô, để hàng giữ cho chính đơn này được xuất đúng
+            if (!string.IsNullOrWhiteSpace(doc.RefNo))
+            {
+                var refNo = doc.RefNo.Trim();
+                var resList = await db.WmsStockReservations
+                    .Where(r => r.WarehouseId == whId && r.RefNo == refNo && r.Status == "RESERVED")
+                    .ToListAsync();
+                foreach (var r in resList)
+                {
+                    if (!string.IsNullOrWhiteSpace(r.ProductLotNo) && r.ProductLotNo != "GENERAL")
+                    {
+                        var rLot = await db.InvBalanceLots.FirstOrDefaultAsync(l => l.WarehouseId == whId && l.ProductId == r.ProductId && l.ProductLotNo == r.ProductLotNo);
+                        if (rLot != null)
+                        {
+                            rLot.QtyBlockOk = Math.Max(0m, rLot.QtyBlockOk - r.QtyReserved);
+                            rLot.QtyAvailOk = Math.Max(0m, rLot.QtyTotalOk - rLot.QtyBlockOk);
+                        }
+                    }
+                    r.QtyPicked = r.QtyReserved;
+                    r.Status = "PICKED";
+                    r.ReleasedAt = DateTime.UtcNow;
+                    r.ReleasedBy = actor;
+                }
+            }
+            await db.SaveChangesAsync();
+
             var today = DateTime.UtcNow.Date;
             foreach (var line in doc.Lines)
             {
@@ -758,30 +788,6 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
                 }
             }
 
-            // Nếu phiếu có RefNo trùng StockReservation đang giữ -> chuyển sang PICKED
-            if (!string.IsNullOrWhiteSpace(doc.RefNo))
-            {
-                var refNo = doc.RefNo.Trim();
-                var resList = await db.WmsStockReservations
-                    .Where(r => r.WarehouseId == whId && r.RefNo == refNo && r.Status == "RESERVED")
-                    .ToListAsync();
-                foreach (var r in resList)
-                {
-                    if (!string.IsNullOrWhiteSpace(r.ProductLotNo) && r.ProductLotNo != "GENERAL")
-                    {
-                        var rLot = await db.InvBalanceLots.FirstOrDefaultAsync(l => l.WarehouseId == whId && l.ProductId == r.ProductId && l.ProductLotNo == r.ProductLotNo);
-                        if (rLot != null)
-                        {
-                            rLot.QtyBlockOk = Math.Max(0m, rLot.QtyBlockOk - r.QtyReserved);
-                            rLot.QtyAvailOk = Math.Max(0m, rLot.QtyTotalOk - rLot.QtyBlockOk);
-                        }
-                    }
-                    r.QtyPicked = r.QtyReserved;
-                    r.Status = "PICKED";
-                    r.ReleasedAt = DateTime.UtcNow;
-                    r.ReleasedBy = actor;
-                }
-            }
             await db.SaveChangesAsync();
         }
         if (tx != null) await tx.CommitAsync();
@@ -1101,6 +1107,8 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
             Date = DateTime.Now
         };
         var outLines = doc.Lines.Select(l => (l.ProductId, (int)l.Qty, l.UpReturnSup, l.LotNo)).ToList();
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync() : null;
         var outId = await wms.CreateDocAsync(outDoc, outLines);
         var (posted, postMsg) = await wms.PostDocAsync(outId);
         if (!posted) return new(false, $"Không ghi sổ được xuất trả NCC: {postMsg}", "ErridnInventory.InvF_InventoryReturnSup_Appr");
@@ -1144,6 +1152,7 @@ public class InvOperationsService(AppDbContext db, IWmsService wms) : IInvOperat
         }
 
         await db.SaveChangesAsync();
+        if (tx != null) await tx.CommitAsync();
         return new(true, $"Đã duyệt phiếu trả NCC {doc.Code} và ghi sổ phiếu xuất {doc.PostedDocCode}.");
     }
 

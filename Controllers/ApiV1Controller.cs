@@ -112,7 +112,7 @@ public class ApiV1Controller(IWmsService svc, ICache cache, ITenantContext tenan
             UserDeliver = r.UserDeliver, InvoiceNo = r.InvoiceNo, InvoiceDate = r.InvoiceDate, InvoiceSign = r.InvoiceSign,
             BusinessGroupCode = r.BusinessGroupCode, ProfileStatus = r.ProfileStatus,
             InvCfCode01 = r.InvCfCode01, InvCfCode02 = r.InvCfCode02, InvCfCode03 = r.InvCfCode03,
-            CreatedBy = r.CreatedBy ?? "api",
+            CreatedBy = User?.Identity?.Name ?? User?.FindFirst("email")?.Value ?? r.CreatedBy ?? "api",
             Date = r.Date == default ? DateTime.Now : r.Date
         };
         var id = await svc.CreateDocAsync(doc, lines);

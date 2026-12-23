@@ -9,10 +9,11 @@ using MiniWMS.Endpoints;
 using MiniWMS.Models;
 using MiniWMS.Services;
 using Serilog;
+using VinaCore.Core.SavedViews;
 using VinaCore.Core;
 using VinaCore.Core.Auth;
 
-JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giá»¯ claim gá»‘c (role/name/tenant) tá»« MiniSSO
+JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc (role/name/tenant) từ MiniSSO
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 FleetObs.ConfigureLogger("miniwms");
 
@@ -57,7 +58,6 @@ builder.Services.AddScoped<IApprovalMatrixService, ApprovalMatrixService>();
 builder.Services.AddScoped<IAuditTrailService, AuditTrailService>();
 builder.Services.AddScoped<ILotGenealogyService, LotGenealogyService>();
 builder.Services.AddScoped<WmsExportService>();
-builder.Services.AddHostedService<MediaGarbageCollectorService>();
 builder.Services.AddSingleton(new CycleCountFefoStore(usePostgres ? DbUtil.ToNpgsql(conn) : conn));
 builder.Services.AddMiniWmsVinaPlatform(conn);
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
@@ -66,10 +66,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(opts =>
     opts.KnownNetworks.Clear();
     opts.KnownProxies.Clear();
 });
-builder.Services.AddHttpClient();   // gá»i MiniTrace khi ghi sá»• phiáº¿u
-// SSO chung: tin token do MiniSSO cáº¥p (OIDC RS256). Authority tá»± náº¡p discovery + JWKS.
+builder.Services.AddHttpClient();   // gọi MiniTrace khi ghi sổ phiếu
+// SSO chung: tin token do MiniSSO cấp (OIDC RS256). Authority tự nạp discovery + JWKS.
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY")?.TrimEnd('/')
-    ?? throw new InvalidOperationException("Thiáº¿u biáº¿n mĂ´i trÆ°á»ng báº¯t buá»™c SSO_AUTHORITY (URL MiniSSO).");
+    ?? throw new InvalidOperationException("Thiếu biến môi trường bắt buộc SSO_AUTHORITY (URL MiniSSO).");
 var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? string.Empty;
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
@@ -92,7 +92,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization(o =>
 {
-    // Máº·c Ä‘á»‹nh khĂ³a toĂ n bá»™ endpoint; chá»‰ AllowAnonymous tÆ°á»ng minh Ä‘Æ°á»£c má»Ÿ.
+    // Mặc định khóa toàn bộ endpoint; chỉ AllowAnonymous tường minh được mở.
     o.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 builder.Services.AddFleetObs();
@@ -104,11 +104,12 @@ builder.Services.AddControllers(o =>
 
 var app = builder.Build();
 
-static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger)
+static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger, string conn)
 {
+    await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "miniwms");
     using var scope = services.CreateScope();
     await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
-    logger.LogInformation("Khá»Ÿi táº¡o cÆ¡ sá»Ÿ dá»¯ liá»‡u MiniWMS hoĂ n táº¥t.");
+    logger.LogInformation("Khởi tạo cơ sở dữ liệu MiniWMS hoàn tất.");
 }
 
 if (usePostgres && !app.Environment.IsEnvironment("Testing"))
@@ -121,12 +122,12 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
             {
                 try
                 {
-                    await InitializeDatabaseAsync(app.Services, app.Logger);
+                    await InitializeDatabaseAsync(app.Services, app.Logger, conn);
                     return;
                 }
                 catch (Exception ex)
                 {
-                    app.Logger.LogError(ex, "Lá»—i khi seed dá»¯ liá»‡u PostgreSQL trĂªn ná»n (láº§n {Attempt}/2).", attempt);
+                    app.Logger.LogError(ex, "Lỗi khi seed dữ liệu PostgreSQL trên nền (lần {Attempt}/2).", attempt);
                     if (attempt < 2)
                     {
                         await Task.Delay(TimeSpan.FromSeconds(3));
@@ -138,7 +139,7 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
 }
 else
 {
-    await InitializeDatabaseAsync(app.Services, app.Logger);
+    await InitializeDatabaseAsync(app.Services, app.Logger, conn);
 }
 
 app.UseForwardedHeaders();
@@ -154,12 +155,26 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseDefaultFiles();
-app.UseStaticFiles();   // static cháº¡y trÆ°á»›c UseAuthorization â†’ khĂ´ng bá»‹ FallbackPolicy cháº·n 401
+app.UseStaticFiles();   // static chạy trước UseAuthorization → không bị FallbackPolicy chặn 401
 app.UseVinaSsoSilentRefresh();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// SSO chung: endpoint xĂ¡c thá»±c báº±ng token MiniSSO (Ä‘Äƒng nháº­p 1 láº§n dĂ¹ng chung fleet).
+// Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
+app.Use(async (ctx, next) =>
+{
+    try { await next(); }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (!ctx.Response.HasStarted)
+    {
+        app.Logger.LogWarning(ex, "Không lưu được dữ liệu: {Path}", ctx.Request.Path);
+        ctx.Response.StatusCode = StatusCodes.Status409Conflict;
+        await ctx.Response.WriteAsJsonAsync(new { error = ex is Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException
+            ? "Dữ liệu vừa được người khác thay đổi. Hãy tải lại rồi thử lại."
+            : "Không lưu được: dữ liệu bị trùng mã, thiếu bản ghi liên quan hoặc đang được chứng từ khác sử dụng." });
+    }
+});
+
+// SSO chung: endpoint xác thực bằng token MiniSSO (đăng nhập 1 lần dùng chung fleet).
 app.MapGet("/api/whoami", (ClaimsPrincipal u) => Results.Ok(new
 {
     app = "miniwms",
@@ -194,22 +209,22 @@ app.Use(async (ctx, next) =>
 app.MapGet("/healthz", () => "ok").AllowAnonymous();
 app.MapGet("/health", () => "ok").AllowAnonymous();
 
-// API tá»“n kho (MiniDMS kiá»ƒm tra tá»“n trÆ°á»›c khi bĂ¡n)
+// API tồn kho (MiniDMS kiểm tra tồn trước khi bán)
 app.MapGet("/api/balance", async (int? warehouseId, IWmsService svc) =>
     Results.Ok((await svc.BalancesAsync(warehouseId)).Select(b => new { b.Warehouse, b.ProductCode, b.ProductName, b.Uom, b.Qty })));
 
-// API tĂ­ch há»£p: MiniDMS giao Ä‘Æ¡n â†’ xuáº¥t kho theo mĂ£ SP (chung mĂ£ danh má»¥c PIM). Best-effort.
+// API tích hợp: MiniDMS giao đơn → xuất kho theo mã SP (chung mã danh mục PIM). Best-effort.
 app.MapPost("/api/ext/issue", async (HttpContext http, IssueDto dto, IWmsService svc, MiniWMS.Data.AppDbContext db) =>
 {
-    // Báº¯t buá»™c: ngÆ°á»i dĂ¹ng Ä‘Ă£ xĂ¡c thá»±c HOáº¶C X-Api-Key há»£p lá»‡ khá»›p Org trong DB (tuyá»‡t Ä‘á»‘i khĂ´ng má»Ÿ áº©n danh).
+    // Bắt buộc: người dùng đã xác thực HOẶC X-Api-Key hợp lệ khớp Org trong DB (tuyệt đối không mở ẩn danh).
     if (http.User.Identity?.IsAuthenticated != true)
     {
         var apiKey = http.Request.Headers["X-Api-Key"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(apiKey) || !await db.Orgs.IgnoreQueryFilters().AnyAsync(o => o.ApiKey == apiKey))
-            return Results.Json(new { ok = false, error = "YĂªu cáº§u xĂ¡c thá»±c hoáº·c X-Api-Key há»£p lá»‡." }, statusCode: 401);
+            return Results.Json(new { ok = false, error = "Yêu cầu xác thực hoặc X-Api-Key hợp lệ." }, statusCode: 401);
     }
     var wh = await db.Warehouses.OrderBy(w => w.Id).FirstOrDefaultAsync();
-    if (wh == null) return Results.BadRequest(new { ok = false, error = "ChÆ°a cĂ³ kho." });
+    if (wh == null) return Results.BadRequest(new { ok = false, error = "Chưa có kho." });
     var lines = new List<(int, int, decimal, string?)>();
     var missing = new List<string>();
     foreach (var l in dto.Lines ?? [])
@@ -218,8 +233,8 @@ app.MapPost("/api/ext/issue", async (HttpContext http, IssueDto dto, IWmsService
         if (p != null && l.Qty > 0) lines.Add((p.Id, l.Qty, p.SalePrice, dto.RefNo));
         else if (p == null) missing.Add(l.Code);
     }
-    if (lines.Count == 0) return Results.Ok(new { ok = false, msg = "KhĂ´ng máº·t hĂ ng nĂ o khá»›p mĂ£ trong WMS.", missing });
-    var doc = new MiniWMS.Models.StockDoc { Type = MiniWMS.Models.DocType.Out, FromWarehouseId = wh.Id, PartnerName = dto.PartnerName, RefNo = dto.RefNo, Note = "Xuáº¥t bĂ¡n (MiniDMS)" };
+    if (lines.Count == 0) return Results.Ok(new { ok = false, msg = "Không mặt hàng nào khớp mã trong WMS.", missing });
+    var doc = new MiniWMS.Models.StockDoc { Type = MiniWMS.Models.DocType.Out, FromWarehouseId = wh.Id, PartnerName = dto.PartnerName, RefNo = dto.RefNo, Note = "Xuất bán (MiniDMS)" };
     var id = await svc.CreateDocAsync(doc, lines);
     var (posted, msg) = await svc.PostDocAsync(id);
     var d = await svc.GetDocAsync(id);
@@ -228,16 +243,16 @@ app.MapPost("/api/ext/issue", async (HttpContext http, IssueDto dto, IWmsService
 
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 {
-    if (string.IsNullOrWhiteSpace(dto.Name)) return Results.BadRequest(new { error = "Cáº§n Name." });
+    if (string.IsNullOrWhiteSpace(dto.Name)) return Results.BadRequest(new { error = "Cần Name." });
     var org = new Org { Name = dto.Name.Trim(), ApiKey = "wms_" + Guid.NewGuid().ToString("N") };
     db.Orgs.Add(org); await db.SaveChangesAsync();
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
 });
 
-// Import kho tháº­t tá»« DB nguá»“n (dedupe theo Code)
+// Import kho thật từ DB nguồn (dedupe theo Code)
 app.MapPost("/api/import/warehouses", async (List<ImportWhDto> rows, AppDbContext db, ITenantContext tc) =>
 {
-    if (rows == null || rows.Count == 0) return Results.BadRequest(new { error = "KhĂ´ng cĂ³ dá»¯ liá»‡u." });
+    if (rows == null || rows.Count == 0) return Results.BadRequest(new { error = "Không có dữ liệu." });
     int added = 0, skipped = 0;
     var orgId = tc.OrgId;
     var existCodes = db.Warehouses.Where(w => w.OrgId == orgId).Select(w => w.Code).ToHashSet();
@@ -252,10 +267,10 @@ app.MapPost("/api/import/warehouses", async (List<ImportWhDto> rows, AppDbContex
     return Results.Ok(new { added, skipped, total = added + skipped });
 });
 
-// Import váº­t tÆ°/phá»¥ tĂ¹ng tháº­t tá»« DB nguá»“n (dedupe theo Code)
+// Import vật tư/phụ tùng thật từ DB nguồn (dedupe theo Code)
 app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbContext db, ITenantContext tc) =>
 {
-    if (rows == null || rows.Count == 0) return Results.BadRequest(new { error = "KhĂ´ng cĂ³ dá»¯ liá»‡u." });
+    if (rows == null || rows.Count == 0) return Results.BadRequest(new { error = "Không có dữ liệu." });
     int added = 0, skipped = 0;
     var orgId = tc.OrgId;
     var existCodes = db.Products.Where(p => p.OrgId == orgId).Select(p => p.Code).ToHashSet();
@@ -267,7 +282,7 @@ app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbCon
         db.Products.Add(new Product
         {
             OrgId = orgId, Code = code, Name = row.Name?.Trim() ?? code,
-            Uom = row.Uom?.Trim() ?? "cĂ¡i", Category = row.Category,
+            Uom = row.Uom?.Trim() ?? "cái", Category = row.Category,
             CostPrice = row.CostPrice, SalePrice = row.SalePrice,
             MinStock = row.MinStock, MaxStock = row.MaxStock
         });
@@ -281,6 +296,7 @@ app.MapExportEndpoints();
 app.MapMasterCatalogEndpoints();
 app.MapCycleCountFefoEndpoints();
 app.UseVinaCorePlatform();
+app.MapVinaSavedViews(); // màn Kiểm kê FEFO lưu bộ lọc; đã có FallbackPolicy bắt đăng nhập
 app.MapControllers();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Run();

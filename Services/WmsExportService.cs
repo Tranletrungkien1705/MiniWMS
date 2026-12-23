@@ -619,6 +619,7 @@ public sealed class WmsExportService(AppDbContext db, IWmsService wms, IWmsEnter
 
     private static object? TryGetRowValue(Dictionary<string, object?> row, string key)
     {
+        if (row == null) return null;
         if (row.TryGetValue(key, out var v)) return v;
         foreach (var kv in row)
         {

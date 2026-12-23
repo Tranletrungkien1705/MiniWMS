@@ -1,358 +1,158 @@
 /**
- * DashboardPage.jsx — Bảng điều hành tổng quan SkyCIC WMS Pro.
- * Hiển thị KPI điều hành, Biểu đồ cột tồn kho theo kho, Biểu đồ tròn trạng thái chứng từ,
- * Cảnh báo tồn dưới định mức và tác vụ nhanh.
+ * DashboardPage.jsx: toàn cảnh kho. Mỗi kệ trong cảnh là một kho, số pallet theo tồn thật, biển treo ghi số tồn và số mã sắp hết.
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, downloadExportFile, fmtMoney, fmtNum } from '../api'
-import { REPORTS_CATALOG } from '../data/reportsCatalog'
-import { CATALOG_REGISTRY } from '../data/catalogRegistry'
-import { DetailDrawer, Flash, formatFieldLabel } from '../components/UiKit'
-import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
+import { api, downloadExportFile, fmtMoney, fmtNum, todayIso } from '../api'
 import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui/index.js'
+import { VinaScene } from '../scene/VinaScene.jsx'
+import { Part, useSources } from './useSources.jsx'
+import '@fontsource-variable/saira/wght.css'
+import './dashboard.css'
 
-/**
- * Trang Tổng quan Điều hành Kho vận (Dashboard).
- * @returns {JSX.Element}
- */
+const SOURCES = {
+  dash: () => api.dashboard(),
+  balances: () => api.balances(null),
+  docs: () => api.docs(),
+  reservations: () => api.wmsPro.reservations({ status: 'RESERVED' }),
+  putaways: () => api.wmsPro.putawayTasks({}),
+  waves: () => api.wmsPro.pickWaves({}),
+  cycles: () => api.wmsPro.cycleCounts({})
+}
+const DOC_PATH = { 0: '/inv-in', 1: '/inv-out', 2: '/inv-move' }
+const upper = (v) => String(v || '').toUpperCase()
+
 export default function DashboardPage() {
   const nav = useNavigate()
-  const [dash, setDash] = useState(null)
-  const [balances, setBalances] = useState([])
-  const [docs, setDocs] = useState([])
-  const [putaways, setPutaways] = useState([])
-  const [waves, setWaves] = useState([])
-  const [cycles, setCycles] = useState([])
-  const [inDocs, setInDocs] = useState([])
-  const [outDocs, setOutDocs] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [err, setErr] = useState('')
-  const [selectedLowStock, setSelectedLowStock] = useState(null)
-
+  const { data, part } = useSources(SOURCES)
   useVinaPageExport({
-    title: 'Tổng quan Điều hành & Tồn kho Tổng hợp',
+    title: 'Tồn kho tổng hợp',
     onExportExcel: () => downloadExportFile('/api/v1/export/inventory.xlsx', 'MiniWMS-TonKho-TongHop.xlsx'),
-    onExportPdf: () => downloadExportFile('/api/v1/export/inventory.pdf', 'MiniWMS-TonKho-TongHop.pdf'),
+    onExportPdf: () => downloadExportFile('/api/v1/export/inventory.pdf', 'MiniWMS-TonKho-TongHop.pdf')
   }, [])
 
-  const load = async () => {
-    setLoading(true); setErr('')
-    try {
-      const [dRes, bRes, dcRes, pwRes, wvRes, cyRes, inRes, outRes] = await Promise.allSettled([
-        api.dashboard(),
-        api.balances(null),
-        api.docs(),
-        api.wmsPro.putawayTasks({}),
-        api.wmsPro.pickWaves({}),
-        api.wmsPro.cycleCounts({}),
-        api.invInSearch({ Page: 1, PageSize: 50 }),
-        api.invOutSearch({ Page: 1, PageSize: 50 }),
-      ])
-      if (dRes.status === 'fulfilled') setDash(dRes.value)
-      if (bRes.status === 'fulfilled') setBalances(bRes.value.items || [])
-      if (dcRes.status === 'fulfilled') setDocs(dcRes.value.items || [])
-      if (pwRes.status === 'fulfilled') setPutaways(pwRes.value.items || [])
-      if (wvRes.status === 'fulfilled') setWaves(wvRes.value.items || [])
-      if (cyRes.status === 'fulfilled') setCycles(cyRes.value.items || [])
-      if (inRes.status === 'fulfilled') setInDocs(inRes.value.items || [])
-      if (outRes.status === 'fulfilled') setOutDocs(outRes.value.items || [])
-      if (dRes.status === 'rejected') setErr(dRes.reason?.message || 'Lỗi tải dữ liệu điều hành kho')
-    } catch (e) { setErr(e.message) }
-    finally { setLoading(false) }
-  }
+  const balances = data.balances?.items || []
+  const docs = data.docs?.items || []
+  const held = (data.reservations?.items || []).reduce((s, r) => s + Number(r.qtyReserved || 0), 0)
+  const total = balances.reduce((s, b) => s + b.qty, 0)
 
-  useEffect(() => { load() }, [])
+  const racks = useMemo(() => {
+    const m = new Map()
+    balances.forEach(b => { const r = m.get(b.warehouseId) || { id: b.warehouseId, full: b.warehouse, name: b.warehouse.replace(/^Kho\s+(Phụ tùng\s+)?/i, ''), qty: 0, low: 0 }; r.qty += b.qty; if (b.low) r.low += 1; m.set(b.warehouseId, r) })
+    return [...m.values()].sort((a, b) => b.qty - a.qty)
+  }, [data.balances]) // eslint-disable-line react-hooks/exhaustive-deps
+  const low = useMemo(() => balances.filter(b => b.low).sort((a, b) => a.qty / a.minStock - b.qty / b.minStock), [data.balances]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const lowStockRows = useMemo(
-    () => balances.filter(b => b.low || (b.minStock > 0 && b.qty <= b.minStock)),
-    [balances]
-  )
+  const flow = useMemo(() => { // 14 ngày gần nhất có phiếu đã ghi sổ
+    const m = new Map()
+    docs.filter(d => d.status === 1 && d.type !== 2).forEach(d => { const k = String(d.date).slice(0, 10); const x = m.get(k) || { day: k, in: 0, out: 0 }; x[d.type === 0 ? 'in' : 'out'] += d.totalQty; m.set(k, x) })
+    return [...m.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-14)
+  }, [data.docs]) // eslint-disable-line react-hooks/exhaustive-deps
+  const peak = Math.max(1, ...flow.flatMap(f => [f.in, f.out]))
 
-  const whChartData = useMemo(() => {
-    const map = new Map()
-    for (const b of balances) {
-      const key = b.warehouse || 'Kho khác'
-      const shortLabel = key.replace(/^Kho\s+Phụ\s+tùng\s+/i, '').replace(/^Kho\s+/i, '')
-      map.set(shortLabel, (map.get(shortLabel) || 0) + (Number(b.qty) || 0))
-    }
-    return Array.from(map.entries()).map(([label, value]) => ({ label, value }))
-  }, [balances])
+  const drafts = docs.filter(d => d.status === 0)
+  const putPending = (data.putaways?.items || []).filter(p => !['DONE', 'CONFIRMED'].includes(upper(p.status))).length
+  const wavePending = (data.waves?.items || []).filter(w => !['SHIPPED', 'DELIVERED', 'DONE'].includes(upper(w.waveStatus || w.status))).length
+  const cyclePending = (data.cycles?.items || []).filter(c => !['APPROVED', 'ADJUSTED', 'DONE'].includes(upper(c.cycleStatus))).length
+  const todos = [
+    { n: drafts.length, label: 'phiếu chờ duyệt', to: drafts[0] ? DOC_PATH[drafts[0].type] || '/inv-in' : '/inv-in' },
+    { n: low.length, label: 'mã dưới định mức', to: '/stock' },
+    { n: putPending, label: 'pallet chờ cất lên kệ', to: '/execution?tab=putaway' },
+    { n: wavePending, label: 'đợt soạn hàng dở', to: '/execution?tab=wave' },
+    { n: cyclePending, label: 'phiếu kiểm kê chưa chốt', to: '/execution?tab=cycle' }
+  ].filter(t => t.n > 0)
 
-  const docSlices = useMemo(() => {
-    const posted = docs.filter(d => d.status === 1 || d.skycicStatus === 'APPROVE').length
-    const draft = docs.filter(d => d.status === 0 || d.skycicStatus === 'PENDING').length
-    const cancelled = docs.filter(d => d.status === 2 || d.skycicStatus === 'CANCEL').length
-    return [
-      { label: 'Đã ghi sổ', value: posted || dash?.postedDocs || 0, color: '#047857' },
-      { label: 'Chờ duyệt / Nháp', value: draft || dash?.draftDocs || 0, color: '#d97706' },
-      { label: 'Đã hủy', value: cancelled, color: '#94a3b8' },
-    ]
-  }, [docs, dash])
-
-  const cards = [
-    { label: 'Kho hàng hoạt động', val: dash?.warehouses, icon: 'warehouse', to: '/catalog/warehouses', hint: 'Mạng lưới kho toàn quốc' },
-    { label: 'Danh mục Hàng hóa / SKU', val: dash?.products, icon: 'layers', to: '/catalog/mst-products', hint: 'Phụ tùng & Vật tư chuẩn' },
-    { label: 'Tổng số lượng tồn kho', val: dash?.totalOnHand, icon: 'truck', to: '/stock', hint: 'Theo dõi tồn & Thẻ kho' },
-    { label: 'Tổng giá trị tồn kho', val: dash ? fmtMoney(dash.inventoryValue) : null, raw: true, icon: 'finance', to: '/stock', hint: 'Định giá vốn bình quân', delta: '+100% đồng bộ', up: true },
-    { label: 'Phiếu kho đã ghi sổ', val: dash?.postedDocs, icon: 'order', to: '/inv-in', hint: `Đang chờ duyệt: ${dash?.draftDocs ?? 0}` },
-    { label: 'Cảnh báo dưới định mức', val: dash?.lowStock, icon: 'shield', to: '/stock', hint: 'Mặt hàng cần bổ sung', delta: dash?.lowStock > 0 ? 'Cần nhập' : 'An toàn', up: !(dash?.lowStock > 0) },
-    { label: 'Phân hệ Vận hành', val: CATALOG_REGISTRY.length + 7, icon: 'settings', to: '/catalog/mst-inventories', hint: 'Kho · Đối tác · Phân quyền' },
-    { label: 'Báo cáo Quản trị', val: REPORTS_CATALOG.length, icon: 'chart', to: '/reports', hint: 'Tồn · Nhập/Xuất · Thẻ kho' },
+  const n = (key, v) => (data[key] ? v : '…')
+  const inDraft = drafts.filter(d => d.type === 0).length
+  const outDraft = drafts.filter(d => d.type === 1).length
+  const steps = [
+    { id: 'b1', stepNo: 1, phase: 'input', title: 'Lập phiếu nhập', subtitle: 'Từ đơn mua hoặc điều chỉnh', role: 'Mua hàng', count: n('docs', docs.filter(d => d.type === 0).length), pendingCount: inDraft || undefined, countLabel: 'phiếu', status: inDraft ? 'warn' : 'ok', route: '/inv-in' },
+    { id: 'b2', stepNo: 2, phase: 'input', title: 'Kiểm và cất lên kệ', subtitle: 'Theo ô kệ và số lô', role: 'Thủ kho', count: n('putaways', data.putaways?.items.length), pendingCount: putPending || undefined, countLabel: 'lệnh cất', status: putPending ? 'warn' : 'ok', route: '/execution?tab=putaway', failLabel: 'Trả nhà cung cấp', failRoute: '/catalog/inv-return-sup' },
+    { id: 'b3', stepNo: 3, phase: 'process', title: 'Giữ hàng theo hạn dùng', subtitle: 'Lô hết hạn trước xuất trước', role: 'Thủ kho', count: n('balances', low.length || balances.length), countLabel: low.length ? 'mã sắp hết' : 'dòng tồn', status: low.length ? 'danger' : 'ok', route: '/execution?tab=fefo' },
+    { id: 'b4', stepNo: 4, phase: 'process', title: 'Soạn hàng theo đợt', subtitle: 'Gom nhiều đơn một lượt đi', role: 'Kho vận', count: n('waves', data.waves?.items.length), pendingCount: wavePending || undefined, countLabel: 'đợt', status: wavePending ? 'warn' : 'ok', route: '/execution?tab=wave' },
+    { id: 'b5', stepNo: 5, phase: 'approve', title: 'Đóng thùng và xuất', subtitle: 'Duyệt phiếu, giao vận đơn', role: 'Kho vận', count: n('docs', docs.filter(d => d.type === 1).length), pendingCount: outDraft || undefined, countLabel: 'phiếu', status: outDraft ? 'warn' : 'ok', route: '/inv-out', failLabel: 'Khách trả lại', failRoute: '/catalog/inv-cus-return' },
+    { id: 'b6', stepNo: 6, phase: 'finance', title: 'Kiểm kê, chốt giá vốn', subtitle: 'Duyệt chênh lệch', role: 'Kế toán', count: n('cycles', data.cycles?.items.length), pendingCount: cyclePending || undefined, countLabel: 'phiếu', status: cyclePending ? 'warn' : 'ok', route: '/inv-audit' },
+    { id: 'b7', stepNo: 7, phase: 'done', title: 'Báo cáo nhập xuất tồn', subtitle: 'Thẻ kho, tuổi tồn', role: 'Quản lý', count: n('dash', data.dash?.postedDocs), countLabel: 'phiếu đã ghi sổ', status: 'ok', route: '/reports' }
   ]
 
-  const workflowSteps = useMemo(() => {
-    const inPending = inDocs.filter(x => x.status === 0 || x.skycicStatus === 'PENDING').length
-    const pwPending = putaways.filter(p => String(p.status || '').toUpperCase() !== 'DONE' && String(p.status || '').toUpperCase() !== 'CONFIRMED').length
-    const wavePending = waves.filter(w => !['SHIPPED', 'DELIVERED', 'DONE'].includes(String(w.waveStatus || w.status || '').toUpperCase())).length
-    const outPending = outDocs.filter(x => x.status === 0 || x.skycicStatus === 'PENDING').length
-    const cyclePending = cycles.filter(c => !['APPROVED', 'ADJUSTED', 'DONE'].includes(String(c.cycleStatus || '').toUpperCase())).length
-
-    return [
-      {
-        id: 'wms-b1',
-        stepNo: 1,
-        phase: 'input',
-        title: 'Kế hoạch PO / ASN Đầu vào',
-        subtitle: 'Tiếp nhận đơn mua, lập phiếu nhập dự kiến & kiểm tra hồ sơ lô đầu vào.',
-        role: 'Mua hàng',
-        count: inDocs.length || Number(dash?.draftDocs ?? 0),
-        countLabel: inPending > 0 ? `(${inPending} chờ)` : 'phiếu nhập',
-        status: inPending > 0 ? 'warn' : 'ok',
-        route: '/inv-in',
-      },
-      {
-        id: 'wms-b2',
-        stepNo: 2,
-        phase: 'input',
-        title: 'KCS Kiểm định & Nhập kho Bin/Lô',
-        subtitle: 'Kiểm định lô nhập kho & thực thi tác vụ cất hàng vào kệ Bin (Putaway).',
-        role: 'Thủ kho',
-        count: putaways.length,
-        countLabel: pwPending > 0 ? `(${pwPending} chờ Bin)` : 'lệnh Bin',
-        status: pwPending > 0 ? 'warn' : 'ok',
-        route: '/execution?tab=putaway',
-        passLabel: 'Quản lý Tồn kho FEFO',
-        passRoute: '/execution?tab=fefo',
-        failLabel: 'Xuất trả NCC (RT-NCC)',
-        failRoute: '/catalog/inv-return-sup',
-      },
-      {
-        id: 'wms-b3',
-        stepNo: 3,
-        phase: 'process',
-        title: 'Quản lý Tồn kho FEFO & Chuyển kho',
-        subtitle: 'Theo dõi tồn theo hạn dùng FEFO, giữ chỗ SO/RO & lệnh điều chuyển liên kho.',
-        role: 'Thủ kho',
-        count: lowStockRows.length || balances.length,
-        countLabel: lowStockRows.length > 0 ? 'cảnh báo min' : 'dòng tồn',
-        status: lowStockRows.length > 0 ? 'danger' : 'ok',
-        route: '/execution?tab=fefo',
-      },
-      {
-        id: 'wms-b4',
-        stepNo: 4,
-        phase: 'process',
-        title: 'Phân bổ & Lấy hàng Wave/Picking',
-        subtitle: 'Phát hành Wave soạn hàng, phân bổ tồn khả dụng & lấy hàng theo kệ.',
-        role: 'Kho vận',
-        count: waves.length,
-        countLabel: wavePending > 0 ? `(${wavePending} đang xử lý)` : 'wave picking',
-        status: wavePending > 0 ? 'warn' : 'ok',
-        route: '/execution?tab=wave',
-        passLabel: 'Đóng gói & Xuất kho',
-        passRoute: '/inv-out',
-        failLabel: 'Điều chuyển bổ sung tồn',
-        failRoute: '/move-ord',
-      },
-      {
-        id: 'wms-b5',
-        stepNo: 5,
-        phase: 'approve',
-        title: 'Đóng gói Carton & Xuất kho',
-        subtitle: 'Đóng thùng Carton/SSCC, ký duyệt phiếu xuất kho SO/RO & bàn giao vận đơn.',
-        role: 'Kho vận',
-        count: outDocs.length || Number(dash?.postedDocs ?? 0),
-        countLabel: outPending > 0 ? `(${outPending} chờ duyệt)` : 'phiếu xuất',
-        status: outPending > 0 ? 'warn' : 'ok',
-        route: '/inv-out',
-        passLabel: 'Kiểm kê & Giá vốn',
-        passRoute: '/inv-audit',
-        failLabel: 'Khách hàng trả lại hàng',
-        failRoute: '/catalog/inv-cus-return',
-      },
-      {
-        id: 'wms-b6',
-        stepNo: 6,
-        phase: 'finance',
-        title: 'Kiểm kê, Định giá vốn & Chứng từ',
-        subtitle: 'Kiểm kê kho định kỳ, duyệt chênh lệch kiểm kê & tính giá vốn bình quân.',
-        role: 'Kế toán',
-        count: cycles.length,
-        countLabel: cyclePending > 0 ? `(${cyclePending} chờ duyệt)` : 'phiếu kiểm kê',
-        status: cyclePending > 0 ? 'warn' : 'ok',
-        route: '/inv-audit',
-        passLabel: '27 Báo cáo Nhập–Xuất–Tồn',
-        passRoute: '/reports',
-        failLabel: 'Đối soát Bảng Tồn kho',
-        failRoute: '/stock',
-      },
-      {
-        id: 'wms-b7',
-        stepNo: 7,
-        phase: 'done',
-        title: '27 Báo cáo Nhập–Xuất–Tồn & Phân nhóm tồn kho',
-        subtitle: 'Trung tâm 27 báo cáo Nhập–Xuất–Tồn, tuổi tồn theo hạn sử dụng & phân nhóm tồn kho.',
-        role: 'Quản lý',
-        count: REPORTS_CATALOG.length,
-        countLabel: 'báo cáo BI',
-        status: 'ok',
-        route: '/reports',
-      },
-    ]
-  }, [inDocs, outDocs, putaways, waves, cycles, balances, lowStockRows, dash])
-
   return (
-    <div>
-      <VinaWorkflowMap
-        title="Bản đồ Luồng Kho vận — 7 Bước Chuẩn"
-        subtitle="Lọc theo vai trò (Mua hàng, Thủ kho, Kho vận, Kế toán, Quản lý) hoặc bấm trực tiếp vào bất kỳ bước nào để xử lý ngay."
-        steps={workflowSteps}
-        activeStepId="wms-b3"
-        onSelectStep={(step) => step?.route && nav(step.route)}
-      />
-
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <h1 className="card-title">Trung tâm Điều hành Kho vận</h1>
-            <div className="muted" style={{ marginTop: 4 }}>
-              Điều phối Nhập – Xuất – Chuyển kho – Kiểm kê đa điểm toàn quốc với đối soát tồn kho tức thời.
-            </div>
-          </div>
-          <div className="row">
-            <button className="btn sm" onClick={() => nav('/inv-in')}>+ Tạo Phiếu Nhập kho</button>
-            <button className="btn ghost sm" onClick={() => nav('/inv-out')}>+ Tạo Phiếu Xuất kho</button>
-            <button className="btn ghost sm" onClick={() => nav('/move-ord')}>Điều chuyển kho</button>
-            <button className="btn gray sm" onClick={load}>{loading ? 'Đang tải...' : 'Làm mới'}</button>
-          </div>
+    <div className="wh" data-dash="toan-canh">
+      <header className="wh-head">
+        <div className="wh-hero">
+          <Part of={part('balances')} height={150}>
+            <h1>Tồn khả dụng</h1>
+            <p className="wh-num">{fmtNum(Math.max(0, total - held))}</p>
+            <p>{racks.length} kho, {new Set(balances.filter(b => b.qty > 0).map(b => b.productId)).size} mã còn hàng{held > 0 ? `, ${fmtNum(held)} đang giữ cho đơn` : ''}. {data.dash && <>Giá trị {fmtMoney(data.dash.inventoryValue)}.</>}</p>
+          </Part>
         </div>
-        <Flash msg={err ? { ok: false, text: err } : null} onClose={() => setErr('')} />
+        <nav className="wh-todo" aria-label="Việc cần làm">
+          <Part of={part('docs')} height={96}>
+            {todos.length === 0 ? <p>Không còn việc chờ.</p> : todos.map(t => <button type="button" key={t.label} onClick={() => nav(t.to)}><b>{fmtNum(t.n)}</b><span>{t.label}</span></button>)}
+          </Part>
+        </nav>
+      </header>
+
+      <section className="wh-view">
+        <VinaScene className="wh-scene" load={() => import('../scene/warehouse.js')} data={data.balances && racks} label="Tồn theo kho"
+          items={racks.slice(0, 6).map(r => ({ label: r.full, note: `${fmtNum(r.qty)} tồn${r.low ? `, ${r.low} mã sắp hết` : ''}` }))} onPick={() => nav('/stock')} />
+      </section>
+
+      <div className="wh-acts">
+        <button type="button" onClick={() => nav('/inv-in/new')}>Lập phiếu nhập</button>
+        <button type="button" onClick={() => nav('/inv-out/new')}>Lập phiếu xuất</button>
+        <button type="button" onClick={() => nav('/inv-move/new')}>Chuyển kho</button>
       </div>
 
-      <div className="kpi-grid">
-        {cards.map((c, i) => (
-          <div className="kpi" key={i} onClick={() => nav(c.to)}>
-            <div className="kpi-top">
-              <span className="kpi-label">{c.label}</span>
-              <span className="kpi-icon"><Icon name={c.icon} size={16} /></span>
-            </div>
-            <div className="kpi-val">{dash ? (c.raw ? c.val : fmtNum(c.val)) : '…'}</div>
-            <div className="kpi-sub">
-              <span>{c.hint}</span>
-              {c.delta && <span className={c.up ? 'delta-up' : 'delta-down'}>{c.delta}</span>}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="charts-grid">
-        <div className="card" style={{ marginBottom: 0 }}>
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Phân bổ Tồn kho theo Chi nhánh Kho</h2>
-              <div className="muted">Tổng số lượng hàng hóa thực tế đang lưu trữ tại từng kho</div>
-            </div>
-            <button className="btn ghost xs" onClick={() => nav('/stock')}>Chi tiết →</button>
-          </div>
-          {whChartData.length > 0 ? (
-            <EnterpriseBarChart data={whChartData} valueFmt={v => `${fmtNum(v)} đv`} />
-          ) : (
-            <div className="muted center" style={{ padding: 36 }}>Đang tổng hợp số liệu tồn kho theo chi nhánh...</div>
-          )}
-        </div>
-
-        <div className="card" style={{ marginBottom: 0 }}>
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Trạng thái Chứng từ Kho</h2>
-              <div className="muted">Tỷ trọng phiếu Nhập / Xuất / Điều chuyển</div>
-            </div>
-            <button className="btn ghost xs" onClick={() => nav('/inv-in')}>Xem phiếu →</button>
-          </div>
-          <EnterpriseDonutChart slices={docSlices} centerLabel="Chứng từ" />
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 18 }}>
-        <div className="card-header">
-          <div>
-            <h3 className="card-title">Cảnh báo Tồn kho Dưới Định mức An toàn ({lowStockRows.length} mục)</h3>
-            <div className="muted">Các mặt hàng chạm ngưỡng tối thiểu cần lập phiếu nhập bổ sung</div>
-          </div>
-          <div className="row">
-            <button className="btn sm" onClick={() => nav('/inv-in')}>+ Lập Phiếu Nhập bổ sung</button>
-            <button className="btn ghost sm" onClick={() => nav('/stock')}>Mở bảng Tồn kho →</button>
-          </div>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kho</th>
-                <th>Mã hàng</th>
-                <th>Tên hàng hóa</th>
-                <th>ĐVT</th>
-                <th className="right">Tồn hiện tại</th>
-                <th className="right">Định mức min</th>
-                <th className="right">Giá trị tồn</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lowStockRows.length === 0 && (
-                <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Tất cả mặt hàng đều đạt định mức an toàn.</td></tr>
-              )}
-              {lowStockRows.slice(0, 10).map((b, i) => (
-                <tr key={i} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setSelectedLowStock(b)} onDoubleClick={() => setSelectedLowStock(b)} style={{ background: '#fff5f5' }}>
-                  <td>{b.warehouse}</td>
-                  <td className="mono"><b>{b.productCode}</b></td>
-                  <td>{b.productName} <span className="badge danger">Dưới định mức</span></td>
-                  <td>{b.uom}</td>
-                  <td className="right tnum"><b>{fmtNum(b.qty)}</b></td>
-                  <td className="right tnum muted">{fmtNum(b.minStock)}</td>
-                  <td className="right tnum">{fmtMoney(b.value)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {selectedLowStock && (
-        <DetailDrawer
-          title={`Cảnh báo Tồn kho — ${selectedLowStock.productCode}`}
-          subtitle={`${selectedLowStock.productName} · ${selectedLowStock.warehouse}`}
-          badge={<span className="badge danger">Dưới định mức</span>}
-          size="narrow"
-          onClose={() => setSelectedLowStock(null)}
-          footer={
+      <section className="wh-flow">
+        <h2>Hàng vào và ra</h2>
+        <Part of={part('docs')} height={230}>
+          {flow.length === 0 ? <p>Chưa có phiếu nào ghi sổ.</p> : (
             <>
-              <button type="button" className="btn ghost" onClick={() => { setSelectedLowStock(null); nav('/stock') }}>Mở Tồn kho &amp; Thẻ kho</button>
-              <button type="button" className="btn" onClick={() => { setSelectedLowStock(null); nav('/inv-in') }}>+ Lập Phiếu Nhập bổ sung</button>
-              <button type="button" className="btn gray" onClick={() => setSelectedLowStock(null)}>Đóng</button>
+              <ol style={{ gridTemplateColumns: `repeat(${flow.length}, minmax(0, 1fr))` }}>{flow.map(f => (
+                <li key={f.day} className={f.day === todayIso() ? 'now' : ''} title={`${f.day.split('-').reverse().join('/')}: nhập ${fmtNum(f.in)}, xuất ${fmtNum(f.out)}`}>
+                  <span className="up"><b>{f.in > 0 && fmtNum(f.in)}</b><i style={{ height: (f.in / peak) * 130 }} /></span>
+                  <time dateTime={f.day}>{f.day.slice(8, 10)}/{f.day.slice(5, 7)}</time>
+                  <span className="down"><i style={{ height: (f.out / peak) * 130 }} /><b>{f.out > 0 && fmtNum(f.out)}</b></span>
+                </li>
+              ))}</ol>
+              <p className="wh-legend"><i className="in" />Nhập <i className="out" />Xuất, theo {flow.length} ngày có phiếu gần nhất</p>
             </>
-          }
-        >
-          <div className="dl">
-            {Object.entries(selectedLowStock).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
-              <div className="dl-item" key={k}>
-                <span className="k">{formatFieldLabel(k)}</span>
-                <span className="v">{typeof v === 'boolean' ? (v ? 'Có' : 'Không') : (v ?? '—')}</span>
-              </div>
-            ))}
-          </div>
-        </DetailDrawer>
-      )}
+          )}
+        </Part>
+      </section>
+
+      <div className="wh-two">
+        <section>
+          <header><h2>Sắp hết hàng</h2><button type="button" onClick={() => nav('/replenishment')}>Kế hoạch bổ sung</button></header>
+          <Part of={part('balances')} height={300}>
+            {low.length === 0 ? <p>Mọi mã đều trên định mức.</p> : (
+              <table><tbody>{low.slice(0, 7).map(b => (
+                <tr key={`${b.warehouseId}-${b.productId}`} onClick={() => nav(`/stock?q=${encodeURIComponent(b.productCode)}`)}>
+                  <td><strong>{b.productName}</strong><small>{b.productCode}, {b.warehouse}</small></td>
+                  <td className="gauge"><i style={{ '--w': `${Math.min(100, (b.qty / b.minStock) * 100)}%` }} /></td>
+                  <td className="num"><b>{fmtNum(b.qty)}</b><small>cần {fmtNum(b.minStock)} {b.uom}</small></td>
+                </tr>
+              ))}</tbody></table>
+            )}
+          </Part>
+        </section>
+        <section>
+          <header><h2>Phiếu kho mới</h2><button type="button" onClick={() => nav('/inv-in')}>Tất cả phiếu</button></header>
+          <Part of={part('docs')} height={300}>
+            {docs.length === 0 ? <p>Chưa có phiếu nào.</p> : (
+              <table><tbody>{[...docs].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 7).map(d => (
+                <tr key={d.id} onClick={() => nav(`${DOC_PATH[d.type] || '/inv-in'}/${d.id}`)}>
+                  <td><strong>{d.typeText} {d.code}</strong><small>{d.partnerName || d.toWarehouse || d.fromWarehouse}</small></td>
+                  <td><span className={`badge ${d.statusCss}`}>{d.statusText.replace(/\s*\(.*\)/, '')}</span></td>
+                  <td className="num"><b>{fmtNum(d.totalQty)}</b><small>{new Date(d.date).toLocaleDateString('vi-VN')}</small></td>
+                </tr>
+              ))}</tbody></table>
+            )}
+          </Part>
+        </section>
+      </div>
+
+      <VinaWorkflowMap title="Đường đi của hàng trong kho" subtitle="" steps={steps} activeStepId={low.length ? 'b3' : 'b5'} onSelectStep={(s) => s?.route && nav(s.route)} />
     </div>
   )
 }

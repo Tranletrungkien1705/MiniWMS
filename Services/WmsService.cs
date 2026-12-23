@@ -167,13 +167,19 @@ public class WmsService(AppDbContext db, IHttpClientFactory httpFactory) : IWmsS
 
         var doc = await db.Docs.Include(d => d.Lines).ThenInclude(l => l.Product).FirstOrDefaultAsync(d => d.Id == id);
         if (doc == null) return (false, "Không tìm thấy phiếu.");
-        if (doc.Status != DocStatus.Draft) return (false, "Phiếu không ở trạng thái Nháp.");
+        // Khóa dòng phiếu rồi đọc lại trạng thái: lượt duyệt thứ hai đang chờ không được ghi sổ thêm lần nữa
+        var pgTx = db.Database.CurrentTransaction != null && db.Database.IsNpgsql();
+        if (pgTx) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"miniwms\".\"Docs\" WHERE \"Id\" = {id} FOR UPDATE");
+        if (doc.Status != DocStatus.Draft || await db.Docs.AsNoTracking().Where(d => d.Id == id).Select(d => d.Status).FirstAsync() != DocStatus.Draft)
+            return (false, "Phiếu không ở trạng thái Nháp.");
         if (doc.Lines.Count == 0) return (false, "Phiếu chưa có dòng hàng.");
+        if ((doc.Type is DocType.Out or DocType.Transfer && doc.FromWarehouseId == null) || (doc.Type is DocType.In or DocType.Transfer && doc.ToWarehouseId == null))
+            return (false, "Phiếu chưa chọn kho, không thể ghi sổ.");
 
         // Kiểm tra tồn đủ khi Xuất/Chuyển bên trong transaction để chặn TOCTOU race làm âm tồn kho
         if (doc.Type is DocType.Out or DocType.Transfer && doc.FromWarehouseId is { } fromWh)
         {
-            if (tx != null && db.Database.IsNpgsql())
+            if (pgTx)
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"miniwms\".\"Warehouses\" WHERE \"Id\" = {fromWh} FOR UPDATE");
 
             var bal = await BalancesAsync(fromWh);

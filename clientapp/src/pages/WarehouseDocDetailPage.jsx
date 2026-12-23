@@ -6,6 +6,8 @@
  *   - /inv-audit/new, /inv-audit/:id (Phiếu Kiểm kê kho — InvF_InvAudit + InvAuditLot + InvAuditSerial)
  *   - /inv-move/new, /inv-move/:id   (Lệnh Điều chuyển kho — InvF_MoveOrd + InvMoveOrdLot + InvMoveOrdSerial)
  */
+import QRCode from 'qrcode'
+import JsBarcode from 'jsbarcode'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -163,64 +165,21 @@ function ExpiryBadge({ expiredDate, valDateExpired }) {
   return <span className="badge success">Còn hạn ({days} ngày)</span>
 }
 
-function hashSeed(str) {
-  let h = 2166136261
-  const s = String(str || 'WMS')
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return h >>> 0
-}
-
+/** Mã QR quét được thật (chuẩn ISO 18004), không phải hình minh họa. */
 function buildQrSvgMarkup(code) {
-  const size = 21
-  const cell = 10
-  const pad = 16
-  const total = size * cell + pad * 2
-  let seed = hashSeed(code)
-  const rects = []
-
-  const isFinder = (r, c) =>
-    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7)
-
-  const drawFinder = (ox, oy) => {
-    rects.push(`<rect x="${pad + ox * cell}" y="${pad + oy * cell}" width="${7 * cell}" height="${7 * cell}" fill="#0f172a"/>`)
-    rects.push(`<rect x="${pad + (ox + 1) * cell}" y="${pad + (oy + 1) * cell}" width="${5 * cell}" height="${5 * cell}" fill="#ffffff"/>`)
-    rects.push(`<rect x="${pad + (ox + 2) * cell}" y="${pad + (oy + 2) * cell}" width="${3 * cell}" height="${3 * cell}" fill="#00703c"/>`)
-  }
-  drawFinder(0, 0)
-  drawFinder(size - 7, 0)
-  drawFinder(0, size - 7)
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (isFinder(r, c)) continue
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-      if ((seed & 7) < 4) {
-        rects.push(`<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`)
-      }
-    }
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${total}" height="${total}"><rect width="${total}" height="${total}" fill="#ffffff"/>${rects.join('')}</svg>`
+  const qr = QRCode.create(String(code || ' '), { errorCorrectionLevel: 'M' }).modules
+  const pad = 4
+  const total = qr.size + pad * 2
+  let path = ''
+  for (let r = 0; r < qr.size; r++) for (let c = 0; c < qr.size; c++) if (qr.get(r, c)) path += `M${c + pad} ${r + pad}h1v1h-1z`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${total * 8}" height="${total * 8}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${path}" fill="#0f172a"/></svg>`
 }
 
 function buildBarcodeSvgMarkup(code) {
-  const s = String(code || 'SN-0000')
-  let seed = hashSeed(s)
-  const bars = []
-  let x = 14
-  for (let i = 0; i < 42; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    const w = (seed % 3) + 1
-    if (i % 2 === 0) {
-      bars.push(`<rect x="${x}" y="12" width="${w * 2}" height="56" fill="#0f172a"/>`)
-    }
-    x += w * 2 + 2
-  }
-  const width = x + 14
-  const safeText = s.replace(/[<>&"']/g, '')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 94" width="${width}" height="94"><rect width="${width}" height="94" fill="#ffffff"/>${bars.join('')}<text x="${width / 2}" y="86" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#0f172a">${safeText}</text></svg>`
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  JsBarcode(svg, String(code || 'SN-0000').replace(/[^\x20-\x7e]/g, '?'), { format: 'CODE128', width: 2, height: 56, fontSize: 12, margin: 12 })
+  svg.setAttribute('viewBox', `0 0 ${parseFloat(svg.getAttribute('width'))} ${parseFloat(svg.getAttribute('height'))}`)
+  return new XMLSerializer().serializeToString(svg)
 }
 
 function ZoomableCodeBadge({ code, mode = 'qr', subtitle = '' }) {
@@ -692,8 +651,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         setDoc(d)
         syncFormFromDoc(d)
         const [lotsRes, sersRes, qrsRes] = await Promise.all([
-          api.invInLots(numericId).catch(() => ({ items: [] })),
-          api.invInSerials(numericId).catch(() => ({ items: [] })),
+          api.invInLots(numericId),
+          api.invInSerials(numericId),
           api.invInQrList(numericId).catch(() => ({ items: [] }))
         ])
         setLots(lotsRes.items || [])
@@ -1097,6 +1056,9 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     if (e) e.preventDefault()
     setMsg(null)
     setBusy(true)
+    // Máy chủ ghi đè cả phiếu: gửi kèm trường màn hình này không sửa (hóa đơn, đơn hàng, chiết khấu, cờ lô) để không mất.
+    const keep = isNew ? {} : (doc || {})
+    const lineKeep = (l) => (keep.lines || []).find(x => l.id && x.id === l.id) || {}
     try {
       if (docType === 'inv-in') {
         if (!form.warehouseId) throw new Error('Vui lòng chọn Kho nhập.')
@@ -1104,6 +1066,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         const validLines = lines.filter(l => Number(l.productId) > 0 && Number(l.qty) > 0)
         if (validLines.length === 0) throw new Error('Vui lòng chọn ít nhất 1 dòng hàng hóa có số lượng > 0.')
         const payload = {
+          ...keep,
           ifInvInNo: form.code || undefined,
           invInType: form.invType || 'NHAP_MUA',
           warehouseId: Number(form.warehouseId),
@@ -1115,6 +1078,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           userDeliver: form.userDeliver,
           remark: form.remark,
           lines: validLines.map(l => ({
+            ...lineKeep(l),
             productId: Number(l.productId),
             qty: Number(l.qty),
             upIn: Number(l.upIn) || 0,
@@ -1143,6 +1107,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         const validLines = lines.filter(l => Number(l.productId) > 0 && Number(l.qty) > 0)
         if (validLines.length === 0) throw new Error('Vui lòng chọn ít nhất 1 dòng hàng hóa có số lượng > 0.')
         const payload = {
+          ...keep,
           ifInvOutNo: form.code || undefined,
           invOutType: form.invType || 'XUAT_BAN',
           warehouseId: Number(form.warehouseId),
@@ -1150,10 +1115,12 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           customerName: form.customerName.trim() || form.customerCode.trim(),
           customerAddress: form.customerAddress,
           refNo: form.refNo || undefined,
-          refType: form.refType || undefined,
+          refNoSys: form.refNo ? (form.refNo === keep.refNo && keep.refNoSys) || form.refNo : undefined,
+          refType: form.refType || (form.refNo ? 'ORDERSO' : undefined),
           useReceive: form.useReceive,
           remark: form.remark,
           lines: validLines.map(l => ({
+            ...lineKeep(l),
             productId: Number(l.productId),
             qty: Number(l.qty),
             upOut: Number(l.upOut) || 0,
