@@ -76,10 +76,6 @@ public sealed class ForgetPasswordReq
 public sealed class ForgetPasswordResult
 {
     public bool Success { get; set; }
-    public string UserCode { get; set; } = "";
-    public string Email { get; set; } = "";
-    public string Mst { get; set; } = "";
-    public string VerificationCode { get; set; } = "";
     public string Message { get; set; } = "";
 }
 
@@ -266,6 +262,8 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
         var user = await db.SysUsers.FirstOrDefaultAsync(u => u.Uuid == uId && u.NetworkID == nId)
             ?? throw new SkycicBizException(Wave5ErrorCodes.Sys_User_CheckDB_UserCodeNotFound, $"Không tìm thấy tài khoản khớp UUID '{uId}' trên mạng '{nId}'.");
 
+        if (!user.FlagActive && !await WmsActorAuth.HasRoleAsync(db, user))
+            throw new SkycicBizException(Wave5ErrorCodes.Sys_User_Activate, WmsActorAuth.ChooseRoleMessage);
         user.FlagActive = true;
         user.VerificationCode = "ACTIVATED";
         user.LogLuAt = DateTime.UtcNow;
@@ -369,38 +367,12 @@ public sealed class TurboBWave5Service(AppDbContext db, ITenantContext tenant) :
         return c;
     }
 
-    public async Task<ForgetPasswordResult> ResetPasswordByForgetAsync(ForgetPasswordReq req, string actor)
+    /// <summary>Kho chưa gửi được email nên không đổi mật khẩu ở đây: cùng một câu dù tài khoản có hay không.</summary>
+    public Task<ForgetPasswordResult> ResetPasswordByForgetAsync(ForgetPasswordReq req, string actor)
     {
-        var email = (req.Email ?? "").Trim();
-        var mst = (req.Mst ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(mst))
+        if (string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Mst))
             throw new SkycicBizException(Wave5ErrorCodes.Sys_User_ResetPassword, "Vui lòng nhập đầy đủ Email và Mã số thuế.");
-
-        var emailPat = email.ToLowerInvariant();
-        var user = await db.SysUsers.FirstOrDefaultAsync(u =>
-            u.Mst == mst && u.EMail != null && u.EMail.ToLower() == emailPat);
-        if (user == null)
-            throw new SkycicBizException(Wave5ErrorCodes.Sys_User_CheckDB_UserCodeNotFound, $"Không tìm thấy tài khoản khớp Email '{email}' và MST '{mst}'.");
-
-        var nextPass = string.IsNullOrWhiteSpace(req.NewPassword) ? "Skycic@2026" : req.NewPassword.Trim();
-        if (nextPass.Length < 6)
-            throw new SkycicBizException(Wave5ErrorCodes.Sys_User_ChangePassword_InvalidPasswordNew, "Mật khẩu mới phải có ít nhất 6 ký tự.");
-
-        user.UserPassword = TurboBWave4Seeder.HashPassword(nextPass);
-        user.VerificationCode = "RESET-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-        user.LogLuAt = DateTime.UtcNow;
-        user.LogLuBy = actor;
-        await db.SaveChangesAsync();
-
-        return new ForgetPasswordResult
-        {
-            Success = true,
-            UserCode = user.UserCode,
-            Email = user.Email ?? email,
-            Mst = user.Mst ?? mst,
-            VerificationCode = user.VerificationCode,
-            Message = $"Đã cấp lại mật khẩu cho tài khoản '{user.UserCode}' (Mã xác thực: {user.VerificationCode})."
-        };
+        return Task.FromResult(new ForgetPasswordResult { Success = false, Message = "Hãy nhờ quản trị viên của đơn vị đặt lại mật khẩu, hoặc đăng nhập bằng MiniSSO." });
     }
 
     public async Task<List<BomItemDto>> GetBomAsync(string? prdid)

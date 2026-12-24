@@ -599,7 +599,8 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
 
         if (await db.MstNnts.AnyAsync(n => n.Mst == mst))
             throw new SkycicBizException("ErridnInventory.Mst_NNT_CheckDB_NNTExist", $"Mã số thuế '{mst}' đã tồn tại!");
-        if (await db.SysUsers.AnyAsync(u => u.UserCode == email))
+        var emailLower = email.ToLower();
+        if (await db.SysUsers.AnyAsync(u => u.UserCode.ToLower() == emailLower || (u.EMail != null && u.EMail.ToLower() == emailLower)))
             throw new SkycicBizException("ErridnInventoryBank.Sys_User_CheckDB_UserCodeExist", $"Tài khoản '{email}' đã tồn tại!");
 
         var now = DateTime.Now;
@@ -648,12 +649,9 @@ public class Wave7Service(AppDbContext db, IWmsService wms, IWave5Service w5) : 
             EMail = email,
             Mst = mst,
             OrganCode = mst,
-            Position = input.NntPosition.Trim(),
-            VerificationCode = input.VerificationCode.Trim(),
             Uuid = Guid.NewGuid().ToString("D"),
-            FlagNNTAdmin = "1",
             OrgIdRef = orgRef,
-            FlagActive = true,
+            FlagActive = false, // ai có tài khoản MiniSSO cũng gọi được đường này: quản trị viên bật và chọn vai rồi mới dùng được
             ACEmail = email,
             ACName = input.ContactName.Trim(),
             ACPhone = input.ContactPhone.Trim(),

@@ -43,7 +43,6 @@ public static class TurboBWave5Seeder
                 NetworkId = "NET-HTC-01",
                 Uuid = "uuid-pending-001",
                 VerificationCode = "VERIFY-001",
-                UserPassword = TurboBWave4Seeder.HashPassword("123456"),
                 FlagActive = false,
                 LogLuAt = DateTime.UtcNow,
                 LogLuBy = "seed"

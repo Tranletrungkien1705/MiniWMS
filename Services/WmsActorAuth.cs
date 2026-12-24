@@ -114,6 +114,13 @@ public static class WmsActorAuth
         return roles.ToArray();
     }
 
+    public const string ChooseRoleMessage = "Hãy chọn bộ phận, chức vụ hoặc nhóm quyền cho người dùng trước khi bật tài khoản.";
+
+    /// <summary>Tài khoản chưa có vai nào thì chưa được bật.</summary>
+    public static async Task<bool> HasRoleAsync(AppDbContext db, SysUser user) =>
+        user.FlagSysAdmin == "1" || user.FlagNNTAdmin == "1" || !string.IsNullOrWhiteSpace(user.DepartmentCode) || !string.IsNullOrWhiteSpace(user.Position)
+        || await db.SysUserInGroups.AnyAsync(g => g.UserCode == user.UserCode);
+
     /// <summary>Trả về false, không cấp cookie, khi máy chủ chưa có khóa ký phiên.</summary>
     public static bool IssueCookie(HttpResponse response, string userId, string? email, string? fullName, IEnumerable<string> roles, bool rememberMe = true)
     {

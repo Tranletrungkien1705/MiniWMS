@@ -687,6 +687,8 @@ public static class MasterCatalogEndpoints
             if (req.Position != null) item.Position = req.Position.Trim();
             if (req.Mst != null) item.Mst = req.Mst.Trim();
             if (req.FlagSysAdmin != null) item.FlagSysAdmin = req.FlagSysAdmin.Trim();
+            if (req.FlagActive == true && !item.FlagActive && !await MiniWMS.Services.WmsActorAuth.HasRoleAsync(db, item))
+                return Results.BadRequest(new { error = MiniWMS.Services.WmsActorAuth.ChooseRoleMessage });
             if (req.FlagActive.HasValue) item.FlagActive = req.FlagActive.Value;
             item.LogLuAt = DateTime.UtcNow;
             item.LogLuBy = Actor(ctx);

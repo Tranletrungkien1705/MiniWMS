@@ -979,8 +979,7 @@ public static class Seeder
             if (seedUsers.Count > 0) { db.SysUsers.AddRange(seedUsers); await db.SaveChangesAsync(); }
         }
 
-        const string GlobalAdminWmsHash = "DD64863B00F00D36CFA51FB542D40548F82C3B2F2F542A23E1D37DA8DFD80D8B";
-        const string GlobalAdminWmsLegacyHash = "226119ecc24da14e9f7fa5d7f47de5763048b7b05d13f4ac3e4de6f925150f53";
+        // Tạo một lần, không có mật khẩu (vào bằng MiniSSO). Đã có thì không ghi lại mật khẩu, quyền hay trạng thái khóa.
         var globalAdmins = new (string Email, string FullName, string Phone)[]
         {
             ("kientlt59@mmail.com", "Kien Admin", "0901000011"),
@@ -990,44 +989,26 @@ public static class Seeder
         };
         foreach (var (email, fullName, phone) in globalAdmins)
         {
-            var existingUser = await db.SysUsers.FirstOrDefaultAsync(
-                u => u.UserCode.ToLower() == email || (u.EMail != null && u.EMail.ToLower() == email));
-            if (existingUser is null)
+            if (await db.SysUsers.AnyAsync(u => u.UserCode.ToLower() == email || (u.EMail != null && u.EMail.ToLower() == email))) continue;
+            db.SysUsers.Add(new SysUser
             {
-                db.SysUsers.Add(new SysUser
-                {
-                    UserCode = email,
-                    NetworkID = "NET-MINIWMS-01",
-                    UserName = fullName,
-                    UserPasswordHash = GlobalAdminWmsHash,
-                    UserPassword = GlobalAdminWmsLegacyHash,
-                    PhoneNo = phone,
-                    EMail = email,
-                    Mst = "0100100100",
-                    OrganCode = "0100100100",
-                    DepartmentCode = "IT",
-                    Position = "Quản trị hệ thống",
-                    FlagSysAdmin = "1",
-                    FlagNNTAdmin = "1",
-                    OrgIdRef = "ORG-HTV-01",
-                    SysOrgId = TenantContext.DefaultOrgId.ToString("D"),
-                    FlagActive = true,
-                    LogLuAt = DateTime.UtcNow,
-                    LogLuBy = "seed"
-                });
-            }
-            else
-            {
-                existingUser.UserName = string.IsNullOrWhiteSpace(existingUser.UserName) ? fullName : existingUser.UserName;
-                existingUser.EMail = string.IsNullOrWhiteSpace(existingUser.EMail) ? email : existingUser.EMail;
-                existingUser.FlagSysAdmin = "1";
-                existingUser.FlagNNTAdmin = "1";
-                existingUser.FlagActive = true;
-                existingUser.UserPasswordHash = GlobalAdminWmsHash;
-                existingUser.UserPassword = GlobalAdminWmsLegacyHash;
-                existingUser.LogLuAt = DateTime.UtcNow;
-                existingUser.LogLuBy = "seed";
-            }
+                UserCode = email,
+                NetworkID = "NET-MINIWMS-01",
+                UserName = fullName,
+                PhoneNo = phone,
+                EMail = email,
+                Mst = "0100100100",
+                OrganCode = "0100100100",
+                DepartmentCode = "IT",
+                Position = "Quản trị hệ thống",
+                FlagSysAdmin = "1",
+                FlagNNTAdmin = "1",
+                OrgIdRef = "ORG-HTV-01",
+                SysOrgId = TenantContext.DefaultOrgId.ToString("D"),
+                FlagActive = true,
+                LogLuAt = DateTime.UtcNow,
+                LogLuBy = "seed"
+            });
 
             if (!await db.SysUserInGroups.AnyAsync(g => g.GroupCode == "SYS_ADMIN" && g.UserCode == email))
             {

@@ -6,7 +6,7 @@ namespace MiniWMS.Services;
 public static class UserAdminGuard
 {
     private static readonly string[] Lists = ["sys-users", "sys-groups", "sys-group", "sys-access", "rptsv-sys-users", "rptsv-sys-groups", "rptsv-sys-access"];
-    private static readonly string[] Password = ["/users/change-password", "/sys-users/change-password", "/account/reset", "/register/reset-password", "/password-resets", "/account/forget", "/register/forget-password", "/account/complete-reset"];
+    private static readonly string[] Password = ["/users/change-password", "/sys-users/change-password", "/account/reset", "/register/reset-password", "/password-resets", "/account/forget", "/register/forget-password", "/account/complete-reset", "/register/active", "/register/active-account"];
     private static readonly string[] Self = ["/sys-users/change-password-check-old", "/api/v1/sys-users/change-password", "/sys-users/stop-service"];
 
     public static bool RequiresAdmin(string method, string? path)

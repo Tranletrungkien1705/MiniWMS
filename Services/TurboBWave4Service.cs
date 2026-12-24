@@ -258,6 +258,8 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         if (req.FlagDlAdmin != null) user.FlagDlAdmin = req.FlagDlAdmin.Trim();
         if (req.FlagSysAdmin != null) user.FlagSysAdmin = req.FlagSysAdmin.Trim();
         if (req.FlagNntAdmin != null) user.FlagNntAdmin = req.FlagNntAdmin.Trim();
+        if (req.FlagActive == true && !user.FlagActive && !await WmsActorAuth.HasRoleAsync(db, user))
+            throw new SkycicBizException(Wave4ErrorCodes.Sys_User_Update_InvalidUserCode, WmsActorAuth.ChooseRoleMessage);
         if (req.FlagActive.HasValue) user.FlagActive = req.FlagActive.Value;
         user.LogLuAt = DateTime.UtcNow;
         user.LogLuBy = actor;

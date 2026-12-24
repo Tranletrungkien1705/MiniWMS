@@ -32,10 +32,12 @@ public class Wave9ApiController(IWave9Service w9) : ControllerBase
     [HttpPost("account/login")]
     public async Task<IActionResult> Login([FromBody] LoginInput req)
     {
+        if (LoginThrottle.IsLocked(HttpContext, req.UserCodeLogin)) return StatusCode(429, LoginThrottle.LockedBody);
         try
         {
             var ip = HttpContext?.Connection?.RemoteIpAddress?.ToString();
             var res = await w9.LoginAsync(req, ip);
+            LoginThrottle.Success(HttpContext, req.UserCodeLogin);
             string[] roles = ["Thủ kho"];
             var db = HttpContext?.RequestServices?.GetService<AppDbContext>();
             if (db is not null)
@@ -50,7 +52,11 @@ public class Wave9ApiController(IWave9Service w9) : ControllerBase
             }
             return Ok(new { ok = true, data = res, roles });
         }
-        catch (SkycicBizException ex) { return MapBizError(ex); }
+        catch (SkycicBizException ex)
+        {
+            LoginThrottle.Fail(HttpContext, req.UserCodeLogin);
+            return MapBizError(ex);
+        }
     }
 
     [HttpPost("account/logout")]

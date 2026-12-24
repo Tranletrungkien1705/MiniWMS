@@ -108,7 +108,9 @@ public class Wave7ApiController(IWave7Service w7) : ControllerBase
     [HttpPost("sys-users/change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordInput req)
     {
+        if (LoginThrottle.IsLocked(HttpContext, req.UserCode)) return StatusCode(429, LoginThrottle.LockedBody);
         var r = await w7.ChangePasswordAsync(req, Actor());
+        if (!r.Ok) LoginThrottle.Fail(HttpContext, req.UserCode);
         return r.Ok ? Ok(new { ok = true, msg = r.Msg }) : BadRequest(new { ok = false, errCode = r.ErrCode, error = r.Msg });
     }
 

@@ -54,12 +54,13 @@ public class ApiTurboBWave4Controller(ITurboBWave4Service w4) : ControllerBase
     [HttpPost("sys-users/change-password-check-old")]
     public async Task<IActionResult> ChangePasswordCheckOld([FromBody] ChangePasswordCheckOldReq req)
     {
+        if (LoginThrottle.IsLocked(HttpContext, req.UserCode)) return StatusCode(429, LoginThrottle.LockedBody);
         try
         {
             var u = await w4.ChangePasswordCheckOldAsync(req, Actor());
             return Ok(new { ok = true, userCode = u.UserCode, logLuAt = u.LogLuAt, logLuBy = u.LogLuBy });
         }
-        catch (SkycicBizException ex) { return BadRequest(new { ok = false, error = ex.Message, errorCode = ex.ErrCode }); }
+        catch (SkycicBizException ex) { LoginThrottle.Fail(HttpContext, req.UserCode); return BadRequest(new { ok = false, error = ex.Message, errorCode = ex.ErrCode }); }
     }
 
     [HttpGet("sys-users/stop-service")]

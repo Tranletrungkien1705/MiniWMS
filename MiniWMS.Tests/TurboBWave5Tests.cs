@@ -75,6 +75,13 @@ public class TurboBWave5Tests
                 w5.ActivateAccountAsync("uuid-no-such", "NET-HTC-01", "test"));
             Assert.Equal(Wave5ErrorCodes.Sys_User_CheckDB_UserCodeNotFound, exNotFound.ErrCode);
 
+            // Âm 3: chưa chọn vai thì chưa bật được
+            var exNoRole = await Assert.ThrowsAsync<SkycicBizException>(() =>
+                w5.ActivateAccountAsync("uuid-pending-001", "NET-HTC-01", "test"));
+            Assert.Equal(Wave5ErrorCodes.Sys_User_Activate, exNoRole.ErrCode);
+            (await db.SysUsers.FirstAsync(x => x.UserCode == "PENDING_ACT")).DepartmentCode = "KT";
+            await db.SaveChangesAsync();
+
             // Dương: kích hoạt PENDING_ACT (uuid-pending-001)
             var ok = await w5.ActivateAccountAsync("uuid-pending-001", "NET-HTC-01", "test");
             Assert.True(ok.Success);
@@ -131,21 +138,14 @@ public class TurboBWave5Tests
         {
             await SeedFullAsync(db);
 
-            // Âm 1: Email/MST không khớp
-            var exNotFound = await Assert.ThrowsAsync<SkycicBizException>(() =>
-                w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "unknown@vinacore.vn", Mst = "0100109106" }, "test"));
-            Assert.Equal(Wave5ErrorCodes.Sys_User_CheckDB_UserCodeNotFound, exNotFound.ErrCode);
-
-            // Âm 2: Mật khẩu mới < 6 ký tự
-            var exShort = await Assert.ThrowsAsync<SkycicBizException>(() =>
-                w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "admin@vinacore.vn", Mst = "0100109106", NewPassword = "123" }, "test"));
-            Assert.Equal(Wave5ErrorCodes.Sys_User_ChangePassword_InvalidPasswordNew, exShort.ErrCode);
-
-            // Dương: cấp lại mật khẩu
-            var ok = await w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "admin@vinacore.vn", Mst = "0100109106", NewPassword = "NewPassW5!" }, "test");
-            Assert.True(ok.Success);
-            Assert.Equal("ADMIN", ok.UserCode);
-            Assert.StartsWith("RESET-", ok.VerificationCode);
+            // Không gửi được email: không đổi mật khẩu, cùng một câu dù tài khoản có hay không
+            var before = await db.SysUsers.AsNoTracking().Where(u => u.UserCode == "ADMIN").Select(u => u.UserPassword + "|" + u.UserPasswordHash).SingleAsync();
+            var missing = await w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "unknown@vinacore.vn", Mst = "0100109106" }, "test");
+            var real = await w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "admin@vinacore.vn", Mst = "0100109106", NewPassword = "NewPassW5!" }, "test");
+            Assert.False(real.Success);
+            Assert.Equal(missing.Message, real.Message);
+            Assert.Equal(before, await db.SysUsers.AsNoTracking().Where(u => u.UserCode == "ADMIN").Select(u => u.UserPassword + "|" + u.UserPasswordHash).SingleAsync());
+            await Assert.ThrowsAsync<SkycicBizException>(() => w5.ResetPasswordByForgetAsync(new ForgetPasswordReq { Email = "" }, "test"));
         }
     }
 

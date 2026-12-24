@@ -1235,15 +1235,15 @@ public class SysUser : IOrgOwned
     public string UserCode { get; set; } = "";                   // UserCode: Mã / Email đăng nhập
     public string? NetworkID { get; set; }                       // NetworkID: Mã mạng
     public string UserName { get; set; } = "";                   // UserName: Họ và tên người dùng
-    public string UserPasswordHash { get; set; } = "";           // UserPassword (Wave 7/9): Mật khẩu đã băm SHA-256 có salt
-    public string? UserPassword { get; set; }                    // UserPassword (Turbo-B W4): Mật khẩu băm SHA-256
+    [JsonIgnore] public string UserPasswordHash { get; set; } = "";           // UserPassword (Wave 7/9): Mật khẩu đã băm SHA-256 có salt
+    [JsonIgnore] public string? UserPassword { get; set; }                    // UserPassword (Turbo-B W4): Mật khẩu băm SHA-256
     public string? PhoneNo { get; set; }                         // PhoneNo: Số điện thoại
     public string? EMail { get; set; }                           // EMail: Địa chỉ email
     public string? Mst { get; set; }                             // MST: Mã số thuế đơn vị
     public string? OrganCode { get; set; }                       // OrganCode: Mã cơ quan / đơn vị
     public string? DepartmentCode { get; set; }                  // DepartmentCode: Mã bộ phận
     public string? Position { get; set; }                        // Position: Chức vụ
-    public string? VerificationCode { get; set; }                // VerificationCode: Mã xác nhận
+    [JsonIgnore] public string? VerificationCode { get; set; }   // VerificationCode: Mã xác nhận
     public string? Avatar { get; set; }                          // Avatar: Ảnh đại diện
     public string? Uuid { get; set; }                            // UUID: Mã định danh duy nhất
     public string? FlagDLAdmin { get; set; } = "0";              // FlagDLAdmin: Cờ quản trị đại lý

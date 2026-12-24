@@ -30,7 +30,7 @@ public static class TurboBWave4Seeder
         var changedUsers = false;
         foreach (var u in users)
         {
-            if (string.IsNullOrWhiteSpace(u.UserPassword))
+            if (string.IsNullOrWhiteSpace(u.UserPassword) && !TenantContext.IsBlockedSampleKey("123456")) // chỉ để chạy thử trên máy phát triển
             {
                 u.UserPassword = HashPassword("123456");
                 changedUsers = true;

@@ -10,7 +10,7 @@ public sealed class TenantContext : ITenantContext
     public Guid OrgId { get; set; } = DefaultOrgId;
 
     // Khóa mẫu nằm trong mã nguồn nên chỉ dùng được trên máy phát triển, kể cả khi còn trong cơ sở dữ liệu.
-    private static readonly string[] SampleKeys = [DefaultApiKey, "Skycic@123"]; // sau khóa là mật khẩu của tài khoản mẫu
+    private static readonly string[] SampleKeys = [DefaultApiKey, "Skycic@123", "123456", "Skycic@2026"]; // sau khóa là các mật khẩu mẫu
 
     private static string? EnvironmentName =>
         Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
