@@ -17,12 +17,12 @@ public partial class AppDbContext
 
 public static class TurboBWave7ModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, AppDbContext db)
     {
         b.Entity<InvFInventoryOutQR>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.QRCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvInventoryBalanceAlloc>(e =>
         {
@@ -30,23 +30,23 @@ public static class TurboBWave7ModelBuilder
             e.Property(x => x.QtyTotalOK).HasPrecision(18, 2);
             e.Property(x => x.QtyAvailOK).HasPrecision(18, 2);
             e.Property(x => x.QtyOut).HasPrecision(18, 2);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<NotificationSettingEntity>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<NotificationSettingItemEntity>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.NotificationSettingId, x.SolutionCode, x.TypeCode }).IsUnique();
             e.HasOne(x => x.NotificationSetting).WithMany(x => x.Items).HasForeignKey(x => x.NotificationSettingId).OnDelete(DeleteBehavior.Cascade);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<RptSvRptInvoiceSummary01>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.Month, x.MST, x.FormNo, x.Sign }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

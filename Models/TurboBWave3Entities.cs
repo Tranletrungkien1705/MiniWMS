@@ -24,12 +24,12 @@ public class SysObjectInMenu : IOrgOwned
 
 public static class TurboBWave3ModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, Data.AppDbContext db)
     {
         b.Entity<SysObjectInMenu>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.MenuCode, x.FunctionCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

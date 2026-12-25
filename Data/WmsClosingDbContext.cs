@@ -17,33 +17,33 @@ public partial class AppDbContext
 
 public static class WmsClosingModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, AppDbContext db)
     {
         b.Entity<MstTempPrintType>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.TempPrintType }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvFTempPrint>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.IF_TempPrintNo }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstDealer>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.DLCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<SysModule>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.ModuleCode }).IsUnique();
             e.Property(x => x.ValCapacity).HasPrecision(18, 2);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvoiceTempGroup>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.InvoiceTGroupCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

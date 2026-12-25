@@ -118,12 +118,12 @@ public class MstPart : IOrgOwned
 
 public static class TurboBWave5ModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, Data.AppDbContext db)
     {
         b.Entity<CustomerDynamicField>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstPart>(e =>
         {
@@ -133,7 +133,7 @@ public static class TurboBWave5ModelBuilder
             e.Property(x => x.QtyEffSt).HasPrecision(18, 2);
             e.Property(x => x.UPIn).HasPrecision(18, 2);
             e.Property(x => x.UPOut).HasPrecision(18, 2);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

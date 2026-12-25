@@ -14,17 +14,17 @@ public partial class AppDbContext
 
 public static class TurboBWave8ModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, AppDbContext db)
     {
         b.Entity<InvFInventoryOutAttachFile>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.Idx }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvFAuditTemplateConfig>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.TemplateCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

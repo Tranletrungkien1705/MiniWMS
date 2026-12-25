@@ -6,6 +6,8 @@ namespace MiniWMS.Data;
 public partial class AppDbContext : DbContext
 {
     private readonly Guid _orgId;
+    /// <summary>Tổ chức của yêu cầu hiện tại. Bộ lọc ở tệp khác phải đọc qua đây; truyền thẳng Guid thì EF giữ mãi giá trị của lần dựng model đầu tiên.</summary>
+    internal Guid CurrentOrgId => _orgId;
     public AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenant) : base(options) => _orgId = tenant.OrgId;
 
     public DbSet<Org> Orgs => Set<Org>();
@@ -633,15 +635,15 @@ public partial class AppDbContext : DbContext
             e.HasIndex(x => new { x.OrgId, x.EntityType, x.EntityId, x.CreatedAtUtc });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
-        TurboBModelBuilder.Configure(b, _orgId);
-        TurboBWave2ModelBuilder.Configure(b, _orgId);
-        TurboBWave3ModelBuilder.Configure(b, _orgId);
-        TurboBWave4ModelBuilder.Configure(b, _orgId);
-        TurboBWave5ModelBuilder.Configure(b, _orgId);
-        TurboBWave6ModelBuilder.Configure(b, _orgId);
-        TurboBWave7ModelBuilder.Configure(b, _orgId);
-        TurboBWave8ModelBuilder.Configure(b, _orgId);
-        WmsClosingModelBuilder.Configure(b, _orgId);
+        TurboBModelBuilder.Configure(b, this);
+        TurboBWave2ModelBuilder.Configure(b, this);
+        TurboBWave3ModelBuilder.Configure(b, this);
+        TurboBWave4ModelBuilder.Configure(b, this);
+        TurboBWave5ModelBuilder.Configure(b, this);
+        TurboBWave6ModelBuilder.Configure(b, this);
+        TurboBWave7ModelBuilder.Configure(b, this);
+        TurboBWave8ModelBuilder.Configure(b, this);
+        WmsClosingModelBuilder.Configure(b, this);
 
         // Hai người cùng duyệt hay ghi sổ một chứng từ thì chỉ một lượt thắng: UPDATE kèm giá trị cũ, lệch thì DbUpdateConcurrencyException (API trả 409).
         foreach (var p in b.Model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => !p.IsPrimaryKey() && (p.Name.EndsWith("Status"))))

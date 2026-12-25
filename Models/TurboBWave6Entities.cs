@@ -154,17 +154,17 @@ public class InvoiceTempInvoice : IOrgOwned
 /// </summary>
 public static class TurboBWave6ModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, Data.AppDbContext db)
     {
         b.Entity<MstArea>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.AreaCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvoiceTempInvoice>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.TInvoiceCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

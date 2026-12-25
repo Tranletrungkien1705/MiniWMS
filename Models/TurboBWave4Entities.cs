@@ -266,23 +266,23 @@ public class InvFInventoryInFGInstSerial : IOrgOwned
 
 public static class TurboBWave4ModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, Data.AppDbContext db)
     {
         b.Entity<SysStopServiceRequest>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.UserCode, x.ReqStopDate });
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstNetwork>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.NetworkId }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<OsInosDiscountCode>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.DiscountCode }).IsUnique();
             e.Property(x => x.DiscountAmount).HasPrecision(18, 2);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<OsInosOrder>(e =>
         {
@@ -290,36 +290,36 @@ public static class TurboBWave4ModelBuilder
             e.Property(x => x.TotalCost).HasPrecision(18, 2);
             e.Property(x => x.DiscountVal).HasPrecision(18, 2);
             e.Property(x => x.TotalAmountActual).HasPrecision(18, 2);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<OsInosOrderDetail>(e =>
         {
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.HasOne(x => x.Order).WithMany(x => x.Details).HasForeignKey(x => x.OsInosOrderId);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<OsInosOrgLicense>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.LicenseKey }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvFInventoryInFG>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.IF_InvInFGNo }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvFInventoryInFGDtl>(e =>
         {
             e.Property(x => x.Qty).HasPrecision(18, 2);
             e.HasOne(x => x.Header).WithMany(x => x.Details).HasForeignKey(x => x.InvFInventoryInFGId);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<InvFInventoryInFGInstSerial>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.IF_InvInFGNo, x.PartCode, x.SerialNo }).IsUnique();
             e.HasOne(x => x.Header).WithMany(x => x.Serials).HasForeignKey(x => x.InvFInventoryInFGId);
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

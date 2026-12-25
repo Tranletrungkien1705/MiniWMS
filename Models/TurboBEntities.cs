@@ -123,37 +123,37 @@ public class MstInventory : IOrgOwned
 
 public static class TurboBModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, Data.AppDbContext db)
     {
         b.Entity<MstColumnConfigGroup>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.ColumnConfigGrpCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstInventoryLevelType>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.InvLevelType }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstInventoryType>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.InvType }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstInvInType>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.InvInType }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstInvOutType>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.InvOutType }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstInventory>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.InvCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }

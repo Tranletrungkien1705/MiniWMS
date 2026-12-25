@@ -98,27 +98,27 @@ public class MstProductGroup : IOrgOwned
 
 public static class TurboBWave2ModelBuilder
 {
-    public static void Configure(ModelBuilder b, Guid orgId)
+    public static void Configure(ModelBuilder b, Data.AppDbContext db)
     {
         b.Entity<MstUnit>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.UnitCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstCustomerGroup>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.CustomerGrpCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstCustomerSource>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.CustomerSourceCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
         b.Entity<MstProductGroup>(e =>
         {
             e.HasIndex(x => new { x.OrgId, x.ProductGrpCode }).IsUnique();
-            e.HasQueryFilter(x => x.OrgId == orgId);
+            e.HasQueryFilter(x => x.OrgId == db.CurrentOrgId);
         });
     }
 }
