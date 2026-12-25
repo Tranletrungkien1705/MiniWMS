@@ -210,6 +210,7 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
+app.Use(MiniWMS.Services.SessionTenant.InvokeAsync);
 
 app.MapGet("/healthz", () => "ok").AllowAnonymous();
 app.MapGet("/health", () => "ok").AllowAnonymous();

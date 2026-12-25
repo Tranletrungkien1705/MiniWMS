@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniWMS.Data;
 using MiniWMS.Models;
+using MiniWMS.Services;
 
 namespace MiniWMS.Controllers;
 
@@ -11,7 +12,7 @@ namespace MiniWMS.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/v1/media")]
-public class MediaController(AppDbContext db) : ControllerBase
+public class MediaController(AppDbContext db, ITenantContext tenant) : ControllerBase
 {
     private const int MaxBase64Chars = 7 * 1024 * 1024; // ~5MB nhị phân
     private static readonly Regex DataUrlRx = new(@"^data:(image/(?:png|jpeg|webp|gif|svg\+xml));base64,([A-Za-z0-9+/=\r\n]+)$", RegexOptions.Compiled);
@@ -58,6 +59,8 @@ public class MediaController(AppDbContext db) : ControllerBase
     [Authorize]
     public async Task<IActionResult> Delete(string id)
     {
+        // Bảng ảnh không có cột tổ chức nên không biết ảnh của ai: chỉ tổ chức gốc được xóa.
+        if (tenant.OrgId != TenantContext.DefaultOrgId) return StatusCode(StatusCodes.Status403Forbidden, new { error = SessionTenant.HomeMessage });
         if (string.IsNullOrWhiteSpace(id))
             return BadRequest(new { ok = false, error = "Thiếu mã ảnh." });
         var asset = await db.MediaAssets.FirstOrDefaultAsync(x => x.Id == id);

@@ -672,7 +672,7 @@ public static class CycleCountFefoEndpoints
 
     public static WebApplication MapCycleCountFefoEndpoints(this WebApplication app)
     {
-        var g = app.MapGroup("/api/v1/cycle-count-fefo")
+        var g = app.MapGroup("/api/v1/cycle-count-fefo").AddEndpointFilter(MiniWMS.Services.SessionTenant.HomeOnly)
             .WithTags("Blind ABC Cycle Count & FEFO Bin Picking")
             .RequireAuthorization();
 
