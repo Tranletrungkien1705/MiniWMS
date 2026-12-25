@@ -146,6 +146,28 @@ public sealed class ApprovalMatrixTests
     }
 
     [Fact]
+    public async Task DeniedReason_ChanNguoiKhongCoVai_TuDuyet_VaDuyetHaiCapLien()
+    {
+        var (_, svc, conn) = await NewEnvAsync();
+        using (conn)
+        {
+            var (_, _, inst) = await svc.SubmitAsync(new SubmitApprovalReq("PNK", "DOC-PN-503", "PN-2026-503", 95_000_000m), "lap@x.vn");
+            string? Why(string action, string actor, params string[] roles) => ApprovalWorkflowEngine.DeniedReason(inst!, action, actor, roles);
+
+            Assert.NotNull(Why("Approve", "a@x.vn"));
+            Assert.NotNull(Why("Reject", "a@x.vn", "User"));
+            Assert.NotNull(Why("approve", "LAP@x.vn", "Manager"));
+            Assert.Null(Why("Return", "lap@x.vn", "Manager"));
+            Assert.Null(Why("Approve", "lap@x.vn", "Admin"));
+            Assert.Null(Why("Approve", "ql@x.vn", "Manager"));
+
+            (_, _, inst) = await svc.DecideAsync(inst!.Id, new DecideApprovalReq("Approve"), "ql@x.vn");
+            Assert.NotNull(Why("Approve", "ql@x.vn", "Manager"));
+            Assert.Null(Why("Approve", "ktt@x.vn", "Accountant"));
+        }
+    }
+
+    [Fact]
     public async Task Reject_RequiresMandatoryComment_AndMarksRejected()
     {
         var (_, svc, conn) = await NewEnvAsync();

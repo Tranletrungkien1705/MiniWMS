@@ -32,6 +32,9 @@ public class ApprovalMatrixController(IApprovalMatrixService svc) : ControllerBa
         return roles;
     }
 
+    private ObjectResult? NotAdmin() => VinaCore.Core.Security.VinaScreenRbacEndpoints.IsAdminPrincipal(User) ? null
+        : StatusCode(403, new { ok = false, error = "Chỉ quản trị viên được thay đổi quy tắc phê duyệt." });
+
     // ── 1. Approval Matrix Rules ──
 
     [HttpGet("approval-matrix/rules")]
@@ -44,6 +47,7 @@ public class ApprovalMatrixController(IApprovalMatrixService svc) : ControllerBa
     [HttpPost("approval-matrix/rules")]
     public async Task<IActionResult> CreateRule([FromBody] ApprovalRuleUpsertReq req, CancellationToken ct)
     {
+        if (NotAdmin() is { } denied) return denied;
         try
         {
             var created = await svc.CreateRuleAsync(req, ct);
@@ -69,6 +73,7 @@ public class ApprovalMatrixController(IApprovalMatrixService svc) : ControllerBa
     [HttpPut("approval-matrix/rules")]
     public async Task<IActionResult> UpdateRuleFromBody([FromBody] UpdateRuleBodyReq req, CancellationToken ct)
     {
+        if (NotAdmin() is { } denied) return denied;
         if (req.Id <= 0) return BadRequest(new { ok = false, error = "Thiếu Id quy tắc cần cập nhật." });
         var (ok, err, rule) = await svc.UpdateRuleAsync(
             req.Id,
@@ -81,6 +86,7 @@ public class ApprovalMatrixController(IApprovalMatrixService svc) : ControllerBa
     [HttpPut("approval-matrix/rules/{id:int}")]
     public async Task<IActionResult> UpdateRule(int id, [FromBody] ApprovalRuleUpsertReq req, CancellationToken ct)
     {
+        if (NotAdmin() is { } denied) return denied;
         var (ok, err, rule) = await svc.UpdateRuleAsync(id, req, ct);
         if (!ok) return BadRequest(new { ok = false, error = err });
         return Ok(new { ok = true, rule, msg = $"Đã cập nhật quy tắc '{rule?.RuleName}'." });
@@ -89,6 +95,7 @@ public class ApprovalMatrixController(IApprovalMatrixService svc) : ControllerBa
     [HttpDelete("approval-matrix/rules/{id:int}")]
     public async Task<IActionResult> DeleteRule(int id, CancellationToken ct)
     {
+        if (NotAdmin() is { } denied) return denied;
         var deleted = await svc.DeleteRuleAsync(id, ct);
         return deleted
             ? Ok(new { ok = true, msg = "Đã xóa quy tắc phê duyệt." })
@@ -144,6 +151,9 @@ public class ApprovalMatrixController(IApprovalMatrixService svc) : ControllerBa
     [HttpPost("approvals/{instanceId:int}/decide")]
     public async Task<IActionResult> Decide(int instanceId, [FromBody] DecideApprovalReq req, CancellationToken ct)
     {
+        if (await svc.GetInstanceAsync(instanceId, ct) is { } current
+            && ApprovalWorkflowEngine.DeniedReason(current, req.Action, Actor(), ActorRoles()) is { } reason)
+            return StatusCode(403, new { ok = false, error = reason });
         var (ok, msg, inst) = await svc.DecideAsync(instanceId, req, Actor(), ct);
         return ok
             ? Ok(new { ok = true, msg, instance = inst })

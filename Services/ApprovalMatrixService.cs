@@ -197,6 +197,24 @@ public static class ApprovalWorkflowEngine
             ?? activeForType.OrderBy(r => r.MinAmount).FirstOrDefault();
     }
 
+    /// <summary>
+    /// Luật tối thiểu khi xử lý hồ sơ: phải có vai trò nghiệp vụ; người lập không tự duyệt; một người không duyệt hai cấp liền nhau.
+    /// Quản trị viên được làm thay. Cấp nào ứng với vai nào thì chưa ràng buộc. Trả null nếu được phép.
+    /// </summary>
+    public static string? DeniedReason(ApprovalInstanceDto inst, string? action, string actor, IReadOnlyCollection<string> roles)
+    {
+        if (roles.Any(r => r.ToUpperInvariant() is "ADMIN" or "SUPERADMIN")) return null;
+        if (roles.All(r => r.ToUpperInvariant() is "USER" or "VIEWER" or "GUEST"))
+            return "Tài khoản chưa có vai trò nghiệp vụ nên không được xử lý hồ sơ phê duyệt. Hãy nhờ quản trị viên cấp vai trò.";
+        if (!string.Equals(action?.Trim(), "Approve", StringComparison.OrdinalIgnoreCase)) return null;
+        bool IsMe(string who) => who.Equals(actor, StringComparison.OrdinalIgnoreCase);
+        if (IsMe(inst.RequestedBy))
+            return "Bạn là người lập hồ sơ này nên không tự duyệt được. Hãy nhờ người khác hoặc quản trị viên duyệt.";
+        return inst.DecisionLogs.Any(l => l.Level == inst.CurrentLevel - 1 && l.Decision == "APPROVE" && IsMe(l.ActorId))
+            ? "Bạn đã duyệt cấp trước của hồ sơ này; cấp tiếp theo phải do người khác duyệt. Hãy nhờ người khác hoặc quản trị viên duyệt."
+            : null;
+    }
+
     public static bool RoleMatches(string requiredRole, string[] actorRoles)
     {
         if (string.IsNullOrWhiteSpace(requiredRole)) return true;

@@ -159,6 +159,7 @@ app.UseStaticFiles();   // static chạy trước UseAuthorization → không b�
 app.UseVinaSsoSilentRefresh();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(MiniWMS.Services.AccountGate.InvokeAsync);
 
 // Quản lý tài khoản và đặt lại mật khẩu của người khác: chỉ quản trị viên.
 app.Use(MiniWMS.Services.UserAdminGuard.Run);
