@@ -42,7 +42,7 @@ import AllScreensPage from './pages/AllScreensPage'
 import WmsExecutionPage from './pages/WmsExecutionPage'
 import CycleCountFefoPage from './pages/CycleCountFefoPage'
 import InvFTempPrintPage from './pages/InvFTempPrintPage'
-import WarehouseDocDetailPage from './pages/WarehouseDocDetailPage'
+import WarehouseDocDetailPage, { warehouseDocOwner, warehouseDocHashOwner, warehouseDocExportKey } from './pages/WarehouseDocDetailPage'
 import ApprovalMatrixPage from './pages/ApprovalMatrixPage'
 import ReplenishmentPlannerPage from './pages/ReplenishmentPlannerPage'
 import LotGenealogyPage from './pages/LotGenealogyPage'
@@ -430,10 +430,15 @@ function Shell() {
   }
 
   const savedImportExportRoute = /^\/inv-in\/(\d+)$/.exec(loc.pathname)
-  const importExportOwnerReady = !savedImportExportRoute || exportConfig?.screenKey === 'inv-in:' + savedImportExportRoute[1]
+  const documentExportRoute = warehouseDocOwner(loc.pathname)
+  const documentExportConfig = typeof exportConfig?.screenKey === 'string' && (exportConfig.screenKey.startsWith('warehouse-doc:') || /^inv-in:\d+$/.test(exportConfig.screenKey))
+  const documentExportOwnerReady = documentExportRoute ? (documentExportRoute.valid && exportConfig?.screenKey === warehouseDocExportKey(documentExportRoute, loc.key)) : !documentExportConfig
+  const importExportOwnerReady = (!savedImportExportRoute || exportConfig?.screenKey === 'inv-in:' + savedImportExportRoute[1]) && documentExportOwnerReady
   const handleScreenExport = async (kind) => {
     if (exportBusy) return
     const ownedImport = savedImportExportRoute
+    const liveOwner = warehouseDocHashOwner(window.location.hash)
+    if ((documentExportRoute || liveOwner || documentExportConfig) && (!documentExportRoute?.valid || !liveOwner?.valid || liveOwner.rawKey !== documentExportRoute.rawKey || !documentExportOwnerReady)) { flash(false, 'Chứng từ chưa sẵn sàng xuất dữ liệu.'); return }
     if (ownedImport && !importExportOwnerReady) { flash(false, 'Phiếu nhập chưa sẵn sàng xuất dữ liệu.'); return }
     const handler = kind === 'xlsx' ? exportConfig?.onExportExcel : exportConfig?.onExportPdf
     if (!handler) {

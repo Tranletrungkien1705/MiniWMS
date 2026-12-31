@@ -8,8 +8,8 @@
  */
 import QRCode from 'qrcode'
 import JsBarcode from 'jsbarcode'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Barcode,
@@ -31,6 +31,7 @@ import {
 import {
   api,
   apiFetch,
+  qs,
   exportTableXlsx,
   fetchExportBlob,
   fmtDate,
@@ -416,12 +417,70 @@ function RefOrderPickerModal({ mode, warehouseId, initialOrderNo = '', onClose, 
   )
 }
 
+// Only the existing native document routes, not list screens. Path digits are
+// validated before Number conversion so a malformed detail cannot become a draft.
+export function warehouseDocOwner(pathname) {
+  if (typeof pathname !== 'string') return null
+  const match = /^\/(inv-in|inv-out|inv-audit|inv-move|move-ord)\/(.+)$/i.exec(pathname.replace(/\/+$/, ''))
+  if (!match) return null
+  const family = match[1].toLowerCase()
+  const docType = family === 'move-ord' ? 'inv-move' : family
+  const raw = match[2]
+  const isNew = raw.toLowerCase() === 'new'
+  const id = /^\d+$/.test(raw) ? Number(raw) : null
+  const valid = isNew || (Number.isSafeInteger(id) && id > 0 && id <= 2147483647)
+  return { docType, isNew, id: valid && !isNew ? id : null, valid,
+    key: valid ? docType + ':' + (isNew ? 'new' : id) : null,
+    rawKey: valid ? docType + ':' + (isNew ? 'new' : raw) : null }
+}
+export function warehouseDocHashOwner(hash) {
+  return typeof hash === 'string' && hash.startsWith('#/') ? warehouseDocOwner(hash.slice(1).split(/[?#]/, 1)[0]) : null
+}
+export function warehouseDocExportKey(owner, locationKey) {
+  if (!owner?.valid) return null
+  // The saved-import verifier keeps its exact original route ownership contract.
+  if (owner.docType === 'inv-in' && !owner.isNew) return owner.rawKey
+  return typeof locationKey === 'string' && locationKey ? 'warehouse-doc:' + owner.key + ':' + locationKey : null
+}
+const nativeDocFields = {
+  'inv-in': ['ifInvInNo', 'ifInvInStatus', ['PENDING','APPROVE','CANCEL']],
+  'inv-out': ['ifInvOutNo', 'ifInvOutStatus', ['PENDING','APPROVE','CANCEL']],
+  'inv-audit': ['ifInvAudNo', 'ifInvAuditStatus', ['PENDING','APPROVE','CANCEL','FINISH','ERROR']],
+  'inv-move': ['ifMoNo', 'status', ['PENDING','APPROVE','CANCEL','FINISH','ERROR']]
+}
+export function exactWarehouseDoc(docType, id, doc) {
+  const fields = nativeDocFields[docType]
+  return Boolean(Object.hasOwn(nativeDocFields,docType) && Number.isSafeInteger(id) && id > 0 && id <= 2147483647 && doc && doc.id === id &&
+    typeof doc.orgId === 'string' && /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(doc.orgId) && doc.orgId !== '00000000-0000-0000-0000-000000000000' &&
+    typeof doc[fields[0]] === 'string' && doc[fields[0]].trim() && fields[2].includes(doc[fields[1]]) &&
+    Array.isArray(doc.lines) && doc.lines.every(line=>line && Number.isSafeInteger(line.id) && line.id > 0 && Number.isSafeInteger(line.productId) && line.productId > 0))
+}
+const nativeDocCode = (type, doc) => doc?.[nativeDocFields[type]?.[0]]
+const nativeDocStatus = (type, doc) => doc?.[nativeDocFields[type]?.[1]]
+const approvalTypes = {'inv-in':'PNK','inv-out':'PXK','inv-audit':'KIEM_KE','inv-move':'CHUYEN_KHO'}
+function WarehouseDocReadHold({ meta, id, loading = false, retry, invalid = false }) {
+  return <div className="doc-workspace" data-doc-read-hold={invalid ? 'invalid' : loading ? 'loading' : 'unverified'}>
+    <div className="card" aria-busy={loading}>
+      <div className="doc-title-row"><Link to={meta.listPath} className="btn ghost sm"><ArrowLeft size={15}/> Quay lại danh sách</Link><h1 className="doc-main-title">{meta.title}{id ? ' #' + id : ''}</h1></div>
+      <p role="status">{invalid ? 'Định danh chứng từ không hợp lệ. Hãy chọn lại từ danh sách.' : loading ? 'Đang đọc chứng từ từ máy chủ…' : 'Chưa đọc được chứng từ đúng định danh. Dữ liệu chứng từ trước không được hiển thị.'}</p>
+      {!loading && !invalid && <button type="button" className="btn" onClick={retry}>Đọc lại chứng từ</button>}
+    </div>
+  </div>
+}
+
 export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
+  const location = useLocation()
+  const owner = warehouseDocOwner(location.pathname)
+  if (!owner?.valid || owner.docType !== docType) return <WarehouseDocReadHold meta={DOC_META[docType] || DOC_META['inv-in']} invalid />
+  return <WarehouseDocWorkspace key={owner.key} docType={docType} owner={owner} />
+}
+
+function WarehouseDocWorkspace({ docType, owner }) {
   const { id } = useParams()
+  const location = useLocation()
   const nav = useNavigate()
   const meta = DOC_META[docType] || DOC_META['inv-in']
-  const isNew = !id || id === 'new'
-  const numericId = !isNew ? Number(id) : null
+  const { isNew, id: numericId } = owner
 
   const [tab, setTab] = useState('info')
   const [doc, setDoc] = useState(null)
@@ -431,8 +490,11 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   const routeRef = useRef(routeKey)
   const routeEpoch = useRef(0)
   const acceptedImport = useRef(null)
-  if (routeRef.current !== routeKey) { routeRef.current = routeKey; routeEpoch.current++; acceptedImport.current = null }
+  const acceptedDetail = useRef(null)
+  if (routeRef.current !== routeKey) { routeRef.current = routeKey; routeEpoch.current++; acceptedImport.current = null; acceptedDetail.current = null }
   const loadSeq = useRef(0)
+  const mounted = useRef(true)
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; loadSeq.current++ } }, [])
   const exportLive = useRef(null)
   const allocationRef = useRef({ key: '', phase: 'idle' })
   const [, renderAllocationState] = useState(0)
@@ -440,7 +502,12 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   const pendingAllocation = savedImport ? readPending(numericId) : null
   const allocationPhase = allocationRef.current.key === routeKey ? allocationRef.current.phase : 'idle'
   const allocationBlocked = savedImport && (allocationPhase !== 'idle' || Boolean(pendingAllocation))
-  const isCurrentRoute = useCallback(key => routeRef.current === key && importHashOwnsRoute(key, window.location.hash), [])
+  const isCurrentRoute = useCallback(key => {
+    if (!mounted.current || routeRef.current !== key) return false
+    if (key.startsWith('inv-in:')) return importHashOwnsRoute(key, window.location.hash)
+    const current = warehouseDocHashOwner(window.location.hash)
+    return current?.valid && current.rawKey === key
+  }, [])
   const onAllocationPhase = useCallback((key, phase) => {
     if (routeRef.current !== key) return
     if (allocationRef.current.key !== key || allocationRef.current.phase !== phase) {
@@ -451,6 +518,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   const [editing, setEditing] = useState(isNew)
   const [msg, setMsg] = useState(null)
   const [importLoadError, setImportLoadError] = useState(null)
+  const [secondaryIssues, setSecondaryIssues] = useState({})
   const priorEffectRoute = useRef(routeKey)
   const [warehouses, setWarehouses] = useState([])
   const [approvalInst, setApprovalInst] = useState(null)
@@ -533,20 +601,23 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   }, [])
 
   const currentImportIdentity = !savedImport || (!loading && acceptedImport.current?.key === routeKey && acceptedImport.current.epoch === routeEpoch.current && acceptedImport.current.doc === doc && doc?.id === numericId && ['PENDING','APPROVE','CANCEL'].includes(doc.ifInvInStatus))
-  exportLive.current = { key:routeKey, doc, ready:currentImportIdentity && !editing, epoch:routeEpoch.current, generation:loadSeq.current }
+  const currentDetailIdentity = isNew || (savedImport ? currentImportIdentity : (!loading && acceptedDetail.current?.key === routeKey && acceptedDetail.current.epoch === routeEpoch.current && acceptedDetail.current.doc === doc && exactWarehouseDoc(docType, numericId, doc)))
+  const documentExportKey = warehouseDocExportKey(owner, location.key)
+  exportLive.current = { key:routeKey, doc, ready:currentImportIdentity && !editing, epoch:routeEpoch.current, generation:loadSeq.current, documentExportKey, documentReady:currentDetailIdentity }
   const allocationBlocksNow = () => {
     if (!savedImport) return false
     const marker = readPending(numericId)
     return Boolean(marker || (allocationRef.current.key === routeKey && allocationRef.current.phase !== 'idle'))
   }
   const guardCurrentWrite = () => {
-    if (!savedImport || (currentImportIdentity && isCurrentRoute(routeKey) && acceptedImport.current?.doc === doc && acceptedImport.current.epoch === routeEpoch.current && !allocationBlocksNow())) return true
+    if (!savedImport && isCurrentRoute(routeKey) && (isNew || (currentDetailIdentity && acceptedDetail.current?.doc===doc && acceptedDetail.current?.epoch===routeEpoch.current))) return true
+    if (savedImport && currentImportIdentity && isCurrentRoute(routeKey) && acceptedImport.current?.doc === doc && acceptedImport.current.epoch === routeEpoch.current && !allocationBlocksNow()) return true
     flash(false, 'Cần đọc đúng phiếu hoặc kết thúc bản nháp/đối chiếu phân bổ trước khi thao tác.')
     return false
   }
   const capturedActionScope = () => {
     const epoch = routeEpoch.current
-    return () => !savedImport || (isCurrentRoute(routeKey) && routeEpoch.current === epoch)
+    return () => isCurrentRoute(routeKey) && routeEpoch.current === epoch
   }
   const requestTab = next => {
     const phase = allocationRef.current.key === routeKey ? allocationRef.current.phase : 'idle'
@@ -702,7 +773,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     const generation = ++loadSeq.current, epoch = routeEpoch.current
     const currentLoad = () => isCurrentRoute(routeKey) && routeEpoch.current === epoch && loadSeq.current === generation
     if (docType === 'inv-in') { acceptedImport.current = null; setImportLoadError(null) }
-    if (isNew || !numericId) {
+    else { acceptedDetail.current = null; setApprovalInst(null); setMatchedRule(null); setSecondaryIssues({}) }
+    if (isNew) {
       setDoc(null)
       setLots([])
       setAvailableLots([])
@@ -716,11 +788,15 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     setLoading(true)
     try {
       let d = null
+      const issues = {}
+      const fresh = {cache:'no-store'}
+      const checkDetail = value => { if (!exactWarehouseDoc(docType, numericId, value)) throw new Error('Chứng từ trả về không khớp định danh, loại hoặc trạng thái.') }
       if (docType === 'inv-in') {
         const fresh = { cache: 'no-store' }
         d = await apiFetch('/inv-in/' + numericId, fresh)
         if (!currentLoad()) return
         if (d?.id !== numericId || typeof d.ifInvInNo !== 'string' || !['PENDING','APPROVE','CANCEL'].includes(d.ifInvInStatus)) throw new Error('Phiếu nhập trả về không đúng định danh hoặc trạng thái.')
+        checkDetail(d)
         const [lotsRes, sersRes, qrRes] = await Promise.all([
           apiFetch('/inv-in/' + numericId + '/lots', fresh),
           apiFetch('/inv-in/' + numericId + '/serials', fresh),
@@ -735,21 +811,28 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         setSerials(sersRes.items)
         setQrs(qrRes.items || [])
       } else if (docType === 'inv-out') {
-        d = await api.invOutGet(numericId)
+        d = await apiFetch('/inv-out/' + numericId, fresh)
         if (!currentLoad()) return
+        checkDetail(d)
         setDoc(d)
         syncFormFromDoc(d)
         const firstProdId = d.lines?.[0]?.productId
+        const qty = d.lines?.[0]?.qty
+        const productKnown = Number.isSafeInteger(firstProdId) && firstProdId > 0
+        const previewKnown = productKnown && Number.isSafeInteger(d.warehouseId) && d.warehouseId > 0 && typeof qty === 'number' && Number.isFinite(qty) && qty > 0
         const [tonKhoRes, qrRes, fefoRes] = await Promise.all([
-          api.invOutTonKho(numericId, firstProdId).catch(() => null),
-          d.ifInvOutNo ? api.invOutQrList(d.ifInvOutNo).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
-          d.warehouseId && firstProdId
-            ? api.wmsPro.fefoPreview(d.warehouseId, firstProdId, d.lines?.[0]?.qty || 1).catch(() => null)
-            : Promise.resolve(null)
+          productKnown ? apiFetch('/inv-out/' + numericId + '/ton-kho' + qs({productId:firstProdId}),fresh).catch(() => null) : Promise.resolve(null),
+          apiFetch('/w7/inv-out/qr' + qs({ifInvOutNo:d.ifInvOutNo}),fresh).catch(() => null),
+          previewKnown ? apiFetch('/wms-pro/fefo-preview' + qs({warehouseId:d.warehouseId,productId:firstProdId,qty}),fresh).catch(() => null) : Promise.resolve(null)
         ])
         if (!currentLoad()) return
-        setOutTonKho(tonKhoRes?.locations || [])
-        const fefoLots = fefoRes?.allocations || fefoRes?.availableLots || fefoRes?.lots || []
+        const tonOwner = tonKhoRes?.docId === numericId && tonKhoRes.ifInvOutNo === d.ifInvOutNo && tonKhoRes.status === d.ifInvOutStatus && tonKhoRes.productId === firstProdId && Array.isArray(tonKhoRes.locations)
+        const fefoOwner = previewKnown && fefoRes?.warehouseId === d.warehouseId && fefoRes.productId === firstProdId && fefoRes.requestedQty === qty && Array.isArray(fefoRes.slices)
+        if (!tonOwner || !fefoOwner) issues.lots = true
+        const qrOwner = typeof d.orgId === 'string' && qrRes?.iF_InvOutNo === d.ifInvOutNo && qrRes.status === d.ifInvOutStatus && Array.isArray(qrRes.items) && qrRes.items.every(q=>q?.iF_InvOutNo===d.ifInvOutNo && q.orgId===d.orgId)
+        if (!qrOwner) issues.serials = true
+        setOutTonKho(tonOwner ? tonKhoRes.locations : [])
+        const fefoLots = fefoOwner ? (fefoRes.allocations || fefoRes.availableLots || fefoRes.lots || []) : []
         setAvailableLots(Array.isArray(fefoLots) ? fefoLots : [])
         // Derive line-level lots & serials + real backend InvOutQr
         const lineLots = (d.lines || [])
@@ -776,32 +859,43 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
             invCodeOut: l.invCodeOutActual || d.invCodeOut || ''
           }))
         setSerials(lineSerials)
-        setQrs(qrRes.items || [])
+        setQrs(qrOwner ? qrRes.items : [])
       } else if (docType === 'inv-audit') {
-        d = await api.auditGet(numericId)
+        d = await apiFetch('/inv-audit/' + numericId, fresh)
         if (!currentLoad()) return
+        checkDetail(d)
         setDoc(d)
         syncFormFromDoc(d)
         const [lotsRes, sersRes] = await Promise.all([
-          api.auditLots(numericId).catch(() => ({ items: d.lots || [] })),
-          api.auditSerials(numericId).catch(() => ({ items: d.serials || [] }))
+          apiFetch('/inv-audit/' + numericId + '/lots',fresh).catch(() => null),
+          apiFetch('/inv-audit/' + numericId + '/serials',fresh).catch(() => null)
         ])
         if (!currentLoad()) return
-        setLots(lotsRes.items || d.lots || [])
-        setSerials(sersRes.items || d.serials || [])
+        const exactAuditRows = rows => Array.isArray(rows) && rows.every(row=>row?.auditId===numericId)
+        const auditLots = lotsRes === null ? d.lots : lotsRes, auditSerials = sersRes === null ? d.serials : sersRes
+        if (!exactAuditRows(auditLots)) issues.lots = true
+        if (!exactAuditRows(auditSerials)) issues.serials = true
+        setLots(issues.lots ? [] : auditLots)
+        setSerials(issues.serials ? [] : auditSerials)
         setQrs([])
       } else if (docType === 'inv-move') {
-        d = await api.moveOrdGet(numericId)
+        d = await apiFetch('/inv-move-ord/' + numericId, fresh)
         if (!currentLoad()) return
+        checkDetail(d)
         setDoc(d)
         syncFormFromDoc(d)
-        const lotsView = await api.moveOrdLots(numericId).catch(() => null)
+        const lotsView = await apiFetch('/inv-move-ord/' + numericId + '/lots',fresh).catch(() => null)
         if (!currentLoad()) return
-        setLots(lotsView?.assignedLots || d.lots || [])
-        setAvailableLots(lotsView?.availableLots || [])
-        setSerials(d.serials || [])
+        const lotsOwner = lotsView?.moveOrdId===numericId && lotsView.ifMoNo===d.ifMoNo && lotsView.status===d.status && Array.isArray(lotsView.assignedLots) && lotsView.assignedLots.every(l=>l?.moveOrdId===numericId) && Array.isArray(lotsView.availableLots)
+        if (!lotsOwner) issues.lots = true
+        if (!Array.isArray(d.serials)) issues.serials = true
+        setLots(lotsOwner ? lotsView.assignedLots : [])
+        setAvailableLots(lotsOwner ? lotsView.availableLots : [])
+        setSerials(issues.serials ? [] : d.serials)
         setQrs([])
       }
+      if (!currentLoad()) return
+      if (docType !== 'inv-in') { acceptedDetail.current = {key:routeKey, epoch, doc:d}; setSecondaryIssues(issues) }
       // Pre-select first product in Lot / Serial quick-add forms
       const firstLine = d?.lines?.[0]
       if (firstLine) {
@@ -827,7 +921,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
 
       // Load live Multi-Step Approval Matrix status & matched threshold rule
       if (d) {
-        const dCode = d.ifInvInNo || d.ifInvOutNo || d.ifInvAudNo || d.ifMoNo || `#${numericId}`
+        const dCode = nativeDocCode(docType, d)
         const dAmount = docType === 'inv-in'
           ? Number(d.totalValInAfterDesc ?? 0)
           : docType === 'inv-out'
@@ -836,18 +930,22 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
               ? Number(d.totalValMove ?? 0)
               : Math.abs((d.lines || []).reduce((s, l) => s + (Number(l.qtyActual ?? 0) - Number(l.qtyInit ?? 0)) * Number(l.upAudit ?? 0), 0))
         Promise.all([
-          api.approvalMatrix.byDoc(docType, String(numericId), dCode).catch(() => null),
-          api.approvalMatrix.matchRule(docType, dAmount).catch(() => null)
+          (docType === 'inv-in' ? api.approvalMatrix.byDoc(docType, String(numericId), dCode) : apiFetch('/approvals/by-doc' + qs({docType,docId:String(numericId),docCode:dCode}),fresh)).catch(() => null),
+          (docType === 'inv-in' ? api.approvalMatrix.matchRule(docType, dAmount) : apiFetch('/approvals/match-rule' + qs({docType,amount:dAmount}),fresh)).catch(() => null)
         ]).then(([byDoc, mr]) => {
           if (!currentLoad()) return
-          setApprovalInst(byDoc?.instance || null)
-          setMatchedRule(mr?.rule || null)
+          if (docType === 'inv-in') { setApprovalInst(byDoc?.instance || null); setMatchedRule(mr?.rule || null); return }
+          const expectedType = approvalTypes[docType], inst = byDoc?.instance, rule = mr?.rule
+          const correct = byDoc?.docType===expectedType && Object.hasOwn(byDoc,'instance') && (!inst || (inst.docType===expectedType && inst.docId===String(numericId) && inst.docCode===dCode)) && mr && Object.hasOwn(mr,'rule') && (!rule || rule.docType===expectedType)
+          setSecondaryIssues(prev=>({...prev,approval:!correct}))
+          setApprovalInst(correct ? inst || null : null)
+          setMatchedRule(correct ? rule || null : null)
         })
       }
     } catch (e) {
       if (currentLoad()) {
         if (docType === 'inv-in') { setDoc(null); setLots([]); setSerials([]); setQrs([]); setApprovalInst(null); setMatchedRule(null); setImportLoadError({key:routeKey,epoch,text:e.message}) }
-        else flash(false, e.message)
+        else { acceptedDetail.current=null; setDoc(null); setLots([]); setSerials([]); setQrs([]); setAvailableLots([]); setOutTonKho([]); setApprovalInst(null); setMatchedRule(null); flash(false, e.message) }
       }
     } finally {
       if (currentLoad()) setLoading(false)
@@ -870,11 +968,11 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   // Derived document properties
   const docCode = isNew
     ? (form.code || 'Bản nháp mới')
-    : (doc?.ifInvInNo || doc?.ifInvOutNo || doc?.ifInvAudNo || doc?.ifMoNo || `#${numericId}`)
+    : (nativeDocCode(docType, doc) || `#${numericId}`)
 
   const docStatus = isNew
     ? 'DRAFT'
-    : (savedImport && !currentImportIdentity ? 'UNKNOWN' : doc?.ifInvInStatus || doc?.ifInvOutStatus || doc?.ifInvAuditStatus || doc?.status || 'PENDING')
+    : (currentDetailIdentity ? (nativeDocStatus(docType,doc) || 'UNKNOWN') : 'UNKNOWN')
 
   const isPending = docStatus === 'PENDING'
   const canAuditEdit = docType === 'inv-audit' && (docStatus === 'PENDING' || docStatus === 'APPROVE')
@@ -993,6 +1091,12 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
       throw new Error('Phiếu hoặc phiên thao tác đã thay đổi. Không mở hay xuất dữ liệu cũ.')
     }
   }
+  const assertDocumentExport = () => {
+    const now = exportLive.current
+    if (!documentExportKey || !isCurrentRoute(routeKey) || now?.documentExportKey!==documentExportKey || !now.documentReady || now.doc!==doc || now.epoch!==importExportEpoch || now.generation!==importExportGeneration || routeEpoch.current!==importExportEpoch || loadSeq.current!==importExportGeneration || (!isNew && acceptedDetail.current?.doc!==doc)) {
+      const error = new Error('Chứng từ đã thay đổi. Không xuất dữ liệu của màn hình trước.'); error.ownerChanged = true; throw error
+    }
+  }
   const verifyImportExport = async () => {
     const opts = { cache:'no-store', _vcRefreshRetried:true }
     assertImportExport()
@@ -1021,6 +1125,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     let changedBusy = false
     try {
       if (savedImport) assertImportExport()
+      else assertDocumentExport()
       setBusy(true); changedBusy = true
       const safeName = `${meta.filePrefix}-${docCode}.pdf`
       const title = `${meta.title} — ${docCode}`
@@ -1032,6 +1137,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         return true
       } else if (docType === 'inv-out') {
         const { blob, fileName } = await fetchExportBlob(`/api/v1/export/invout/${numericId}/slip.pdf`)
+        assertDocumentExport()
         openVinaPdfPreview(blob, title, fileName || safeName)
       } else {
         const subtitle = docType === 'inv-move'
@@ -1043,35 +1149,37 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           fileName: safeName,
           rows: buildExportLineRows()
         })
+        assertDocumentExport()
         openVinaPdfPreview(blob, title, fileName || safeName)
       }
     } catch (e) {
       if (!savedImport || (isCurrentRoute(routeKey) && routeEpoch.current===importExportEpoch)) flash(false, e.message)
-      if (savedImport) throw e
+      if (savedImport || e.ownerChanged) throw e
     } finally {
       if (changedBusy && (!savedImport || (isCurrentRoute(routeKey) && routeEpoch.current===importExportEpoch))) setBusy(false)
     }
-  }, [isNew, docType, numericId, docCode, doc, docStatus, meta, buildExportLineRows, flash, savedImport, routeKey, id, importExportEpoch, importExportGeneration, currentImportIdentity, editing, allocationBlocked])
+  }, [isNew, docType, numericId, docCode, doc, docStatus, meta, buildExportLineRows, flash, savedImport, routeKey, id, importExportEpoch, importExportGeneration, currentImportIdentity, editing, allocationBlocked, documentExportKey, currentDetailIdentity])
 
   const handleExportExcel = useCallback(async () => {
     try {
       const verified = savedImport ? await verifyImportExport() : null
+      if (!savedImport) assertDocumentExport()
       await exportTableXlsx({
         title: `${meta.title} — ${docCode}`,
         subtitle: `Trạng thái: ${docStatus} · Số dòng: ${docLines.length}`,
         fileName: `${meta.filePrefix}-${docCode}.xlsx`,
         rows: buildExportLineRows(verified?.fresh || doc)
-      }, verified ? { fetchOptions:verified.fetchOptions, beforeDownload:verified.beforeDownload } : undefined)
+      }, verified ? { fetchOptions:verified.fetchOptions, beforeDownload:verified.beforeDownload } : {beforeDownload:assertDocumentExport})
       flash(true, `Đã xuất Excel cho ${docCode}.`)
       if (savedImport) return true
     } catch (e) {
       if (!savedImport || (isCurrentRoute(routeKey) && routeEpoch.current===importExportEpoch)) flash(false, e.message)
-      if (savedImport) throw e
+      if (savedImport || e.ownerChanged) throw e
     }
-  }, [meta, docCode, doc, docStatus, docLines.length, buildExportLineRows, flash, savedImport, routeKey, numericId, id, importExportEpoch, importExportGeneration, currentImportIdentity, editing, allocationBlocked])
+  }, [meta, docCode, doc, docStatus, docLines.length, buildExportLineRows, flash, savedImport, routeKey, numericId, id, importExportEpoch, importExportGeneration, currentImportIdentity, editing, allocationBlocked, documentExportKey, currentDetailIdentity])
 
-  useVinaPageExport(savedImport && (!currentImportIdentity || allocationBlocked || editing || busy) ? null : {
-    screenKey: savedImport ? routeKey : '',
+  useVinaPageExport(!documentExportKey || !currentDetailIdentity || (savedImport && (!currentImportIdentity || allocationBlocked || editing || busy)) ? null : {
+    screenKey: documentExportKey,
     title: `${meta.title} — ${docCode}`,
     onExportExcel: handleExportExcel,
     onExportPdf: handlePrintA4
@@ -1225,6 +1333,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         }
         if (isNew) {
           const res = await api.invInCreate(payload)
+          if (!actionCurrent()) return
           flash(true, `Đã tạo phiếu nhập ${res?.code || ''} thành công!`)
           nav(`/inv-in/${res.id}`, { replace: true })
         } else {
@@ -1268,10 +1377,12 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         }
         if (isNew) {
           const res = await api.invOutCreate(payload)
+          if (!actionCurrent()) return
           flash(true, `Đã tạo phiếu xuất ${res?.code || ''} thành công!`)
           nav(`/inv-out/${res.id}`, { replace: true })
         } else {
           const res = await api.invOutUpdate(numericId, payload)
+          if (!actionCurrent()) return
           setDoc(res.data || res)
           setEditing(false)
           flash(true, `Đã cập nhật phiếu xuất ${form.code} thành công!`)
@@ -1303,10 +1414,12 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         }
         if (isNew) {
           const res = await api.moveOrdCreate(payload)
+          if (!actionCurrent()) return
           flash(true, `Đã tạo lệnh chuyển kho ${res?.code || ''} thành công!`)
           nav(`/inv-move/${res.id}`, { replace: true })
         } else {
           const res = await api.moveOrdUpdate(numericId, payload)
+          if (!actionCurrent()) return
           setDoc(res.data || res)
           setEditing(false)
           flash(true, `Đã cập nhật lệnh chuyển kho ${form.code} thành công!`)
@@ -1327,6 +1440,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
             flagExist: true
           })) : undefined
         })
+        if (!actionCurrent()) return
         flash(true, `Đã tạo phiếu kiểm kê ${res?.code || ''} thành công!`)
         nav(`/inv-audit/${res.id}`, { replace: true })
       }
@@ -1786,7 +1900,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   }, [doc, meta.title, docCode])
 
   const stepperIdx = docType === 'inv-audit'
-    ? (docStatus === 'FINISH' ? 3 : docStatus === 'APPROVE' ? 2 : docStatus === 'CANCEL' ? 0 : 1)
+    ? (isNew ? 0 : docStatus === 'FINISH' ? 3 : docStatus === 'APPROVE' ? 2 : docStatus === 'CANCEL' ? 0 : 1)
     : (docStatus === 'APPROVE' || docStatus === 'POSTED' ? 3 : docStatus === 'CANCEL' ? 0 : isNew ? 0 : 1)
 
   const handleSubmitApprovalMatrix = async () => {
@@ -2025,6 +2139,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
 
   if (savedImport && !currentImportIdentity) return <div className="doc-workspace"><div className="card" aria-busy={loading}><h1>Phiếu nhập kho #{numericId}</h1><p role="status">{loading ? 'Đang đọc phiếu từ máy chủ…' : 'Chưa xác minh được phiếu nhập. Dữ liệu phiếu trước không được hiển thị.'}</p>{!loading && <button type="button" className="btn" onClick={loadDocument}>Đọc lại phiếu</button>}</div><Flash msg={importLoadError?.key===routeKey && importLoadError.epoch===routeEpoch.current ? {ok:false,text:importLoadError.text} : null} onClose={() => setImportLoadError(null)}/></div>
 
+  if (!isNew && !currentDetailIdentity) return <WarehouseDocReadHold meta={meta} id={numericId} loading={loading} retry={loadDocument} />
+
   return (
     <div className="doc-workspace">
       {/* ── Breadcrumb + Header + Action Bar ── */}
@@ -2146,12 +2262,13 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           </div>
         </div>
 
-        <WorkflowStepper
+        {docStatus !== 'ERROR' && !(docType === 'inv-move' && docStatus === 'FINISH') && <WorkflowStepper
           steps={docType === 'inv-audit' ? ['Nháp', 'Chờ duyệt', 'Đã duyệt', 'Hoàn tất'] : ['Nháp', 'Chờ duyệt', 'Đã ghi sổ']}
           currentIdx={stepperIdx}
-        />
+        />}
 
-        {!isNew && (approvalInst || matchedRule) && (
+        {secondaryIssues.approval && <div className="inalloc-parent-guard" role="status">Chưa đối chiếu được ma trận của chứng từ. <button type="button" className="btn ghost sm" onClick={loadDocument}>Đọc lại</button></div>}
+        {!isNew && !secondaryIssues.approval && (approvalInst || matchedRule) && (
           <ApprovalProgressStepper
             instance={approvalInst}
             matchedRule={matchedRule}
@@ -2209,10 +2326,10 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
             <span className="kpi-label">Phân bổ Lô SX (NSX/HSD)</span>
             <span className="kpi-icon"><Layers size={17} /></span>
           </div>
-          <div className="kpi-val tnum">{fmtNum(kpiStats.lotCount)}</div>
+          <div className="kpi-val tnum">{secondaryIssues.lots ? '—' : fmtNum(kpiStats.lotCount)}</div>
           <div className="kpi-sub">
             <span>Lô hàng gắn chứng từ</span>
-            {kpiStats.expiringLots > 0
+            {secondaryIssues.lots ? <span className="muted">Chưa đọc được phân bổ</span> : kpiStats.expiringLots > 0
               ? <span className="delta-down">{kpiStats.expiringLots} sắp/hết hạn</span>
               : <span className="delta-up">An toàn hạn dùng</span>}
           </div>
@@ -2223,10 +2340,9 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
             <span className="kpi-label">Serial / Mã QR xác thực</span>
             <span className="kpi-icon"><QrCode size={17} /></span>
           </div>
-          <div className="kpi-val tnum">{fmtNum(kpiStats.serialQrCount)}</div>
+          <div className="kpi-val tnum">{secondaryIssues.serials ? '—' : fmtNum(kpiStats.serialQrCount)}</div>
           <div className="kpi-sub">
-            <span>{serials.length} Serial · {qrs.length} Mã QR</span>
-            <span className="badge primary">Bấm để phóng to</span>
+            {secondaryIssues.serials ? <span>Chưa đọc được Serial / QR</span> : <><span>{serials.length} Serial · {qrs.length} Mã QR</span><span className="badge primary">Bấm để phóng to</span></>}
           </div>
         </div>
       </div>
@@ -2238,10 +2354,10 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
             1. Thông tin &amp; Dòng hàng hóa <span className="doc-tab-cnt">{docLines.length}</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === 'lots'} disabled={savedImport && tab !== 'lots' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'lots' ? 'active' : ''}`} onClick={() => requestTab('lots')}>
-            2. Phân bổ Lô SX (NSX / HSD) <span className="doc-tab-cnt">{lots.length}</span>
+            2. Phân bổ Lô SX (NSX / HSD) <span className="doc-tab-cnt">{secondaryIssues.lots ? '—' : lots.length}</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === 'serials'} disabled={savedImport && tab !== 'serials' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'serials' ? 'active' : ''}`} onClick={() => requestTab('serials')}>
-            3. Danh sách Serial / QR <span className="doc-tab-cnt">{serials.length + qrs.length}</span>
+            3. Danh sách Serial / QR <span className="doc-tab-cnt">{secondaryIssues.serials ? '—' : serials.length + qrs.length}</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === 'history'} disabled={savedImport && tab !== 'history' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => requestTab('history')}>
             4. Nhật ký duyệt &amp; Lịch sử <span className="doc-tab-cnt">{auditEvents.length}</span>
@@ -2681,9 +2797,10 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           </div>
         )}
 
+        {!loading && (tab === 'lots' || tab === 'serials') && secondaryIssues[tab] && <div className="flash err" role="status">Chưa đối chiếu được dữ liệu phân hệ với chứng từ hiện tại. <button type="button" className="btn ghost sm" onClick={loadDocument}>Đọc lại</button></div>}
         {/* ════════ TAB 2: PHÂN BỔ LÔ SX (NSX / HSD) ════════ */}
         {!loading && tab === 'lots' && useInvAllocation && allocationWorkspace('lots')}
-        {!loading && tab === 'lots' && !useInvAllocation && (
+        {!loading && tab === 'lots' && !secondaryIssues.lots && !useInvAllocation && (
           <div>
             {isNew ? (
               <div className="flash ok">
@@ -2884,7 +3001,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         )}
 
         {/* ════════ TAB 3: DANH SÁCH SERIAL / QR ════════ */}
-        {!loading && tab === 'serials' && (
+        {!loading && tab === 'serials' && !secondaryIssues.serials && (
           <div>
             {isNew ? (
               <div className="flash ok">
