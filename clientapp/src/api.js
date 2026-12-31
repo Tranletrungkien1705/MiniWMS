@@ -112,9 +112,9 @@ export async function downloadExportFile(path, fallbackFilename = 'export.bin', 
   triggerBlobDownload(blob, parseDownloadFilename(res, fallbackFilename), title || fallbackFilename)
 }
 
-export async function fetchExportBlob(path) {
+export async function fetchExportBlob(path, options = {}) {
   const url = path.startsWith('/api/') ? path : BASE + path
-  const res = await fetch(url, { method: 'GET', credentials: 'same-origin' })
+  const res = await fetch(url, { method: 'GET', credentials: 'same-origin', ...options })
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     let msg = text
@@ -146,12 +146,13 @@ export async function postTablePdfBlob({ title = 'Chứng từ kho', subtitle = 
   }
 }
 
-async function postExportFile(endpoint, payload, fallbackFilename) {
+async function postExportFile(endpoint, payload, fallbackFilename, { fetchOptions, beforeDownload } = {}) {
   const res = await fetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(normalizeExportPayload(payload))
+    body: JSON.stringify(normalizeExportPayload(payload)),
+    ...(fetchOptions || {})
   })
   if (!res.ok) {
     const text = await res.text().catch(() => '')
@@ -160,11 +161,12 @@ async function postExportFile(endpoint, payload, fallbackFilename) {
     throw new Error(msg || `Lỗi xuất tệp HTTP ${res.status}`)
   }
   const blob = await res.blob()
+  if (beforeDownload) await beforeDownload()
   triggerBlobDownload(blob, parseDownloadFilename(res, fallbackFilename), payload?.title || '')
 }
 
-export function exportTableXlsx({ title = 'Dữ liệu', subtitle = '', fileName = 'xuat-du-lieu.xlsx', columns = null, rows = [] }) {
-  return postExportFile('/api/v1/export/table.xlsx', { title, subtitle, fileName, columns, rows }, fileName)
+export function exportTableXlsx({ title = 'Dữ liệu', subtitle = '', fileName = 'xuat-du-lieu.xlsx', columns = null, rows = [] }, options) {
+  return postExportFile('/api/v1/export/table.xlsx', { title, subtitle, fileName, columns, rows }, fileName, options)
 }
 
 export function exportTablePdf({ title = 'Báo cáo dữ liệu', subtitle = '', fileName = 'bao-cao.pdf', columns = null, rows = [] }) {

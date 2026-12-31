@@ -429,8 +429,12 @@ function Shell() {
     setSession(prev => ({ ...prev, authenticated: false, checked: true, name: null, email: null, tenant: null, roles: [] }))
   }
 
+  const savedImportExportRoute = /^\/inv-in\/(\d+)$/.exec(loc.pathname)
+  const importExportOwnerReady = !savedImportExportRoute || exportConfig?.screenKey === 'inv-in:' + savedImportExportRoute[1]
   const handleScreenExport = async (kind) => {
     if (exportBusy) return
+    const ownedImport = savedImportExportRoute
+    if (ownedImport && !importExportOwnerReady) { flash(false, 'Phiếu nhập chưa sẵn sàng xuất dữ liệu.'); return }
     const handler = kind === 'xlsx' ? exportConfig?.onExportExcel : exportConfig?.onExportPdf
     if (!handler) {
       flash(false, `Màn hình "${breadcrumb.label}" chưa sẵn sàng xuất ${kind.toUpperCase()}. Vui lòng thử lại sau giây lát.`)
@@ -438,7 +442,8 @@ function Shell() {
     }
     setExportBusy(kind)
     try {
-      await handler()
+      const completed = await handler()
+      if (ownedImport && completed !== true) throw new Error('Phiếu nhập đã thay đổi; chưa xuất dữ liệu.')
       flash(true, `Đã xuất ${kind === 'xlsx' ? 'Excel (.xlsx)' : 'PDF (.pdf)'} cho màn hình: ${exportConfig?.title || breadcrumb.label}.`)
     } catch (e) {
       flash(false, e?.message || 'Xuất tệp thất bại.')
@@ -530,22 +535,22 @@ function Shell() {
             <strong>{breadcrumb.label}</strong>
           </div>
           <div className="row">
-            {isExportScreen(loc.pathname) && exportConfig?.onExportExcel && (
+            {isExportScreen(loc.pathname) && (exportConfig?.onExportExcel || savedImportExportRoute) && (
               <button
                 type="button"
                 className="btn ghost sm"
-                disabled={!!exportBusy}
+                disabled={!!exportBusy || !importExportOwnerReady || !exportConfig?.onExportExcel}
                 title={`Xuất Excel (.xlsx) · ${exportConfig?.title || breadcrumb.label}`}
                 onClick={() => handleScreenExport('xlsx')}
               >
                 <FileSpreadsheet size={16} strokeWidth={1.85} aria-hidden="true" /> {exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
               </button>
             )}
-            {isExportScreen(loc.pathname) && exportConfig?.onExportPdf && (
+            {isExportScreen(loc.pathname) && (exportConfig?.onExportPdf || savedImportExportRoute) && (
               <button
                 type="button"
                 className="btn ghost sm"
-                disabled={!!exportBusy}
+                disabled={!!exportBusy || !importExportOwnerReady || !exportConfig?.onExportPdf}
                 title={`In / Tải PDF · ${exportConfig?.title || breadcrumb.label}`}
                 onClick={() => handleScreenExport('pdf')}
               >

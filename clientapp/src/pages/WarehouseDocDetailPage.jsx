@@ -8,7 +8,7 @@
  */
 import QRCode from 'qrcode'
 import JsBarcode from 'jsbarcode'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import {
   api,
+  apiFetch,
   exportTableXlsx,
   fetchExportBlob,
   fmtDate,
@@ -40,6 +41,8 @@ import {
   todayIso
 } from '../api'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge } from '../components/UiKit'
+import InvInAllocationWorkspace from '../components/InvInAllocationWorkspace.jsx'
+import { actorKey, importHashOwnsRoute, inspectDocument, readPending } from '../components/invInAllocation.js'
 import { SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
 import {
   ApprovalProgressStepper,
@@ -424,8 +427,31 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   const [doc, setDoc] = useState(null)
   const [loading, setLoading] = useState(!isNew)
   const [busy, setBusy] = useState(false)
+  const routeKey = docType + ':' + (id || 'new')
+  const routeRef = useRef(routeKey)
+  const routeEpoch = useRef(0)
+  const acceptedImport = useRef(null)
+  if (routeRef.current !== routeKey) { routeRef.current = routeKey; routeEpoch.current++; acceptedImport.current = null }
+  const loadSeq = useRef(0)
+  const exportLive = useRef(null)
+  const allocationRef = useRef({ key: '', phase: 'idle' })
+  const [, renderAllocationState] = useState(0)
+  const savedImport = docType === 'inv-in' && !isNew && Number.isSafeInteger(numericId) && numericId > 0
+  const pendingAllocation = savedImport ? readPending(numericId) : null
+  const allocationPhase = allocationRef.current.key === routeKey ? allocationRef.current.phase : 'idle'
+  const allocationBlocked = savedImport && (allocationPhase !== 'idle' || Boolean(pendingAllocation))
+  const isCurrentRoute = useCallback(key => routeRef.current === key && importHashOwnsRoute(key, window.location.hash), [])
+  const onAllocationPhase = useCallback((key, phase) => {
+    if (routeRef.current !== key) return
+    if (allocationRef.current.key !== key || allocationRef.current.phase !== phase) {
+      allocationRef.current = { key, phase }
+      renderAllocationState(n => n + 1)
+    }
+  }, [])
   const [editing, setEditing] = useState(isNew)
   const [msg, setMsg] = useState(null)
+  const [importLoadError, setImportLoadError] = useState(null)
+  const priorEffectRoute = useRef(routeKey)
   const [warehouses, setWarehouses] = useState([])
   const [approvalInst, setApprovalInst] = useState(null)
   const [matchedRule, setMatchedRule] = useState(null)
@@ -505,6 +531,36 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     setMsg({ ok, text })
     if (ok) setTimeout(() => setMsg(cur => (cur?.text === text ? null : cur)), 5000)
   }, [])
+
+  const currentImportIdentity = !savedImport || (!loading && acceptedImport.current?.key === routeKey && acceptedImport.current.epoch === routeEpoch.current && acceptedImport.current.doc === doc && doc?.id === numericId && ['PENDING','APPROVE','CANCEL'].includes(doc.ifInvInStatus))
+  exportLive.current = { key:routeKey, doc, ready:currentImportIdentity && !editing, epoch:routeEpoch.current, generation:loadSeq.current }
+  const allocationBlocksNow = () => {
+    if (!savedImport) return false
+    const marker = readPending(numericId)
+    return Boolean(marker || (allocationRef.current.key === routeKey && allocationRef.current.phase !== 'idle'))
+  }
+  const guardCurrentWrite = () => {
+    if (!savedImport || (currentImportIdentity && isCurrentRoute(routeKey) && acceptedImport.current?.doc === doc && acceptedImport.current.epoch === routeEpoch.current && !allocationBlocksNow())) return true
+    flash(false, 'Cần đọc đúng phiếu hoặc kết thúc bản nháp/đối chiếu phân bổ trước khi thao tác.')
+    return false
+  }
+  const capturedActionScope = () => {
+    const epoch = routeEpoch.current
+    return () => !savedImport || (isCurrentRoute(routeKey) && routeEpoch.current === epoch)
+  }
+  const requestTab = next => {
+    const phase = allocationRef.current.key === routeKey ? allocationRef.current.phase : 'idle'
+    if (savedImport && next !== tab && ['draft','saving'].includes(phase)) {
+      return
+    }
+    setTab(next)
+  }
+  const guardLeave = event => {
+    const phase = allocationRef.current.key === routeKey ? allocationRef.current.phase : 'idle'
+    if (!savedImport || !['draft','saving'].includes(phase)) return true
+    event?.preventDefault()
+    return false
+  }
 
   // Load warehouses once
   useEffect(() => {
@@ -630,8 +686,22 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     }
   }, [docType])
 
+  const onAllocationVerified = useCallback((key, kind, snapshot) => {
+    if (!isCurrentRoute(key) || snapshot.document.id !== numericId) return
+    acceptedImport.current = { key, epoch:routeEpoch.current, doc:snapshot.document.doc }
+    setDoc(snapshot.document.doc)
+    syncFormFromDoc(snapshot.document.doc)
+    setLots(kind === 'lots' ? snapshot.children.rawItems : snapshot.otherChildren.rawItems)
+    setSerials(kind === 'serials' ? snapshot.children.rawItems : snapshot.otherChildren.rawItems)
+    setQrs(snapshot.qr.rawItems)
+  }, [numericId, syncFormFromDoc, isCurrentRoute])
+
   // Load main document + real backend lots + serials/QRs
   const loadDocument = useCallback(async () => {
+    if (!isCurrentRoute(routeKey)) return
+    const generation = ++loadSeq.current, epoch = routeEpoch.current
+    const currentLoad = () => isCurrentRoute(routeKey) && routeEpoch.current === epoch && loadSeq.current === generation
+    if (docType === 'inv-in') { acceptedImport.current = null; setImportLoadError(null) }
     if (isNew || !numericId) {
       setDoc(null)
       setLots([])
@@ -647,19 +717,26 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     try {
       let d = null
       if (docType === 'inv-in') {
-        d = await api.invInGet(numericId)
+        const fresh = { cache: 'no-store' }
+        d = await apiFetch('/inv-in/' + numericId, fresh)
+        if (!currentLoad()) return
+        if (d?.id !== numericId || typeof d.ifInvInNo !== 'string' || !['PENDING','APPROVE','CANCEL'].includes(d.ifInvInStatus)) throw new Error('Phiếu nhập trả về không đúng định danh hoặc trạng thái.')
+        const [lotsRes, sersRes, qrRes] = await Promise.all([
+          apiFetch('/inv-in/' + numericId + '/lots', fresh),
+          apiFetch('/inv-in/' + numericId + '/serials', fresh),
+          apiFetch('/inv-in/' + numericId + '/qr', fresh)
+        ])
+        if (!currentLoad()) return
+        if ([lotsRes,sersRes,qrRes].some(r => r?.docId !== numericId || r.ifInvInNo !== d.ifInvInNo || r.status !== d.ifInvInStatus || !Array.isArray(r.items))) throw new Error('Phân bổ trả về không khớp phiếu nhập.')
+        acceptedImport.current = { key:routeKey, epoch, doc:d }
         setDoc(d)
         syncFormFromDoc(d)
-        const [lotsRes, sersRes, qrsRes] = await Promise.all([
-          api.invInLots(numericId),
-          api.invInSerials(numericId),
-          api.invInQrList(numericId).catch(() => ({ items: [] }))
-        ])
-        setLots(lotsRes.items || [])
-        setSerials(sersRes.items || [])
-        setQrs(qrsRes.items || [])
+        setLots(lotsRes.items)
+        setSerials(sersRes.items)
+        setQrs(qrRes.items || [])
       } else if (docType === 'inv-out') {
         d = await api.invOutGet(numericId)
+        if (!currentLoad()) return
         setDoc(d)
         syncFormFromDoc(d)
         const firstProdId = d.lines?.[0]?.productId
@@ -670,6 +747,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
             ? api.wmsPro.fefoPreview(d.warehouseId, firstProdId, d.lines?.[0]?.qty || 1).catch(() => null)
             : Promise.resolve(null)
         ])
+        if (!currentLoad()) return
         setOutTonKho(tonKhoRes?.locations || [])
         const fefoLots = fefoRes?.allocations || fefoRes?.availableLots || fefoRes?.lots || []
         setAvailableLots(Array.isArray(fefoLots) ? fefoLots : [])
@@ -701,20 +779,24 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         setQrs(qrRes.items || [])
       } else if (docType === 'inv-audit') {
         d = await api.auditGet(numericId)
+        if (!currentLoad()) return
         setDoc(d)
         syncFormFromDoc(d)
         const [lotsRes, sersRes] = await Promise.all([
           api.auditLots(numericId).catch(() => ({ items: d.lots || [] })),
           api.auditSerials(numericId).catch(() => ({ items: d.serials || [] }))
         ])
+        if (!currentLoad()) return
         setLots(lotsRes.items || d.lots || [])
         setSerials(sersRes.items || d.serials || [])
         setQrs([])
       } else if (docType === 'inv-move') {
         d = await api.moveOrdGet(numericId)
+        if (!currentLoad()) return
         setDoc(d)
         syncFormFromDoc(d)
         const lotsView = await api.moveOrdLots(numericId).catch(() => null)
+        if (!currentLoad()) return
         setLots(lotsView?.assignedLots || d.lots || [])
         setAvailableLots(lotsView?.availableLots || [])
         setSerials(d.serials || [])
@@ -736,11 +818,11 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           productCode: prev.productCode || firstLine.productCode || '',
           invCodeActual: prev.invCodeActual || d.invCodeIn || d.invCodeAudit || d.fromWarehouseCode || ''
         }))
-        setQrForm(prev => ({
-          ...prev,
-          productId: prev.productId || String(firstLine.productId),
-          productCode: prev.productCode || firstLine.productCode || ''
-        }))
+        setQrForm(prev => {
+          const valid = (d.lines || []).find(l=>String(l.productId)===String(prev.productId))
+          if (docType === 'inv-in') return {...prev,productId:String((valid || firstLine).productId),productCode:(valid || firstLine).productCode || ''}
+          return {...prev,productId:prev.productId || String(firstLine.productId),productCode:prev.productCode || firstLine.productCode || ''}
+        })
       }
 
       // Load live Multi-Step Approval Matrix status & matched threshold rule
@@ -757,20 +839,31 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           api.approvalMatrix.byDoc(docType, String(numericId), dCode).catch(() => null),
           api.approvalMatrix.matchRule(docType, dAmount).catch(() => null)
         ]).then(([byDoc, mr]) => {
+          if (!currentLoad()) return
           setApprovalInst(byDoc?.instance || null)
           setMatchedRule(mr?.rule || null)
         })
       }
     } catch (e) {
-      flash(false, e.message)
+      if (currentLoad()) {
+        if (docType === 'inv-in') { setDoc(null); setLots([]); setSerials([]); setQrs([]); setApprovalInst(null); setMatchedRule(null); setImportLoadError({key:routeKey,epoch,text:e.message}) }
+        else flash(false, e.message)
+      }
     } finally {
-      setLoading(false)
+      if (currentLoad()) setLoading(false)
     }
-  }, [docType, isNew, numericId, syncFormFromDoc, flash])
+  }, [docType, isNew, numericId, routeKey, syncFormFromDoc, flash, isCurrentRoute])
 
   useEffect(() => {
+    const previous = priorEffectRoute.current
+    priorEffectRoute.current = routeKey
+    if (docType === 'inv-in' || previous.startsWith('inv-in:')) {
+      setBusy(false); setMsg(null); setAuditDiffOpen(false); setDelegateModalOpen(false); setReasonModal({open:false,action:'Reject'})
+      if (docType === 'inv-in') setQrForm({productId:'',productCode:'',qrCode:'',qrType:'TEM',boxNo:'',canNo:'',productLotNo:''})
+    }
     setEditing(isNew)
     setTab('info')
+    if (docType === 'inv-in') { setDoc(null); setLots([]); setSerials([]); setQrs([]); setApprovalInst(null); setMatchedRule(null) }
     loadDocument()
   }, [docType, id, isNew, loadDocument])
 
@@ -781,7 +874,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
 
   const docStatus = isNew
     ? 'DRAFT'
-    : (doc?.ifInvInStatus || doc?.ifInvOutStatus || doc?.ifInvAuditStatus || doc?.status || 'PENDING')
+    : (savedImport && !currentImportIdentity ? 'UNKNOWN' : doc?.ifInvInStatus || doc?.ifInvOutStatus || doc?.ifInvAuditStatus || doc?.status || 'PENDING')
 
   const isPending = docStatus === 'PENDING'
   const canAuditEdit = docType === 'inv-audit' && (docStatus === 'PENDING' || docStatus === 'APPROVE')
@@ -847,8 +940,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   }, [docType, doc, docLines, lines, isNew, editing, auditEdits, lots, serials, qrs])
 
   // Export & Print handlers (A4 Preview via openVinaPdfPreview)
-  const buildExportLineRows = useCallback(() => {
-    return (doc?.lines || lines || []).map((l, idx) => {
+  const buildExportLineRows = useCallback((source = doc) => {
+    return (source?.lines || lines || []).map((l, idx) => {
       if (docType === 'inv-audit') {
         return {
           'STT': idx + 1,
@@ -892,18 +985,51 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     })
   }, [doc, lines, docType, auditEdits])
 
+  const importExportGeneration = loadSeq.current, importExportEpoch = routeEpoch.current
+  const assertImportExport = () => {
+    const now = exportLive.current
+    if (!savedImport || !isCurrentRoute(routeKey) || !now?.ready || now.key !== routeKey || now.doc !== doc ||
+        routeEpoch.current !== importExportEpoch || loadSeq.current !== importExportGeneration || !acceptedImport.current || acceptedImport.current.doc !== doc || allocationBlocksNow()) {
+      throw new Error('Phiếu hoặc phiên thao tác đã thay đổi. Không mở hay xuất dữ liệu cũ.')
+    }
+  }
+  const verifyImportExport = async () => {
+    const opts = { cache:'no-store', _vcRefreshRetried:true }
+    assertImportExport()
+    const actor = actorKey(await apiFetch('/api/whoami', opts))
+    assertImportExport()
+    const fresh = await apiFetch('/inv-in/' + numericId, opts)
+    assertImportExport()
+    if (inspectDocument(fresh,numericId).revision !== inspectDocument(doc,numericId).revision || actor !== actorKey(await apiFetch('/api/whoami',opts))) throw new Error('Phiếu hoặc phiên đã thay đổi. Hãy đọc lại phiếu trước khi xuất.')
+    assertImportExport()
+    const beforeDownload = async () => {
+      assertImportExport()
+      const finalDoc = await apiFetch('/inv-in/' + numericId,opts)
+      assertImportExport()
+      const finalActor = actorKey(await apiFetch('/api/whoami',opts))
+      assertImportExport()
+      if (actor !== finalActor || inspectDocument(finalDoc,numericId).revision !== inspectDocument(fresh,numericId).revision) throw new Error('Phiên xuất dữ liệu đã thay đổi.')
+    }
+    return { fresh, fetchOptions:opts, beforeDownload }
+  }
+
   const handlePrintA4 = useCallback(async () => {
     if (isNew) {
       flash(false, 'Vui lòng lưu chứng từ trước khi in phiếu A4.')
       return
     }
-    setBusy(true)
+    let changedBusy = false
     try {
+      if (savedImport) assertImportExport()
+      setBusy(true); changedBusy = true
       const safeName = `${meta.filePrefix}-${docCode}.pdf`
       const title = `${meta.title} — ${docCode}`
       if (docType === 'inv-in') {
-        const { blob, fileName } = await fetchExportBlob(`/api/v1/export/invin/${numericId}/slip.pdf`)
+        const verified = await verifyImportExport()
+        const { blob, fileName } = await fetchExportBlob(`/api/v1/export/invin/${numericId}/slip.pdf`, verified.fetchOptions)
+        await verified.beforeDownload()
         openVinaPdfPreview(blob, title, fileName || safeName)
+        return true
       } else if (docType === 'inv-out') {
         const { blob, fileName } = await fetchExportBlob(`/api/v1/export/invout/${numericId}/slip.pdf`)
         openVinaPdfPreview(blob, title, fileName || safeName)
@@ -920,27 +1046,32 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         openVinaPdfPreview(blob, title, fileName || safeName)
       }
     } catch (e) {
-      flash(false, e.message)
+      if (!savedImport || (isCurrentRoute(routeKey) && routeEpoch.current===importExportEpoch)) flash(false, e.message)
+      if (savedImport) throw e
     } finally {
-      setBusy(false)
+      if (changedBusy && (!savedImport || (isCurrentRoute(routeKey) && routeEpoch.current===importExportEpoch))) setBusy(false)
     }
-  }, [isNew, docType, numericId, docCode, doc, docStatus, meta, buildExportLineRows, flash])
+  }, [isNew, docType, numericId, docCode, doc, docStatus, meta, buildExportLineRows, flash, savedImport, routeKey, id, importExportEpoch, importExportGeneration, currentImportIdentity, editing, allocationBlocked])
 
   const handleExportExcel = useCallback(async () => {
     try {
+      const verified = savedImport ? await verifyImportExport() : null
       await exportTableXlsx({
         title: `${meta.title} — ${docCode}`,
         subtitle: `Trạng thái: ${docStatus} · Số dòng: ${docLines.length}`,
         fileName: `${meta.filePrefix}-${docCode}.xlsx`,
-        rows: buildExportLineRows()
-      })
+        rows: buildExportLineRows(verified?.fresh || doc)
+      }, verified ? { fetchOptions:verified.fetchOptions, beforeDownload:verified.beforeDownload } : undefined)
       flash(true, `Đã xuất Excel cho ${docCode}.`)
+      if (savedImport) return true
     } catch (e) {
-      flash(false, e.message)
+      if (!savedImport || (isCurrentRoute(routeKey) && routeEpoch.current===importExportEpoch)) flash(false, e.message)
+      if (savedImport) throw e
     }
-  }, [meta, docCode, docStatus, docLines.length, buildExportLineRows, flash])
+  }, [meta, docCode, doc, docStatus, docLines.length, buildExportLineRows, flash, savedImport, routeKey, numericId, id, importExportEpoch, importExportGeneration, currentImportIdentity, editing, allocationBlocked])
 
-  useVinaPageExport({
+  useVinaPageExport(savedImport && (!currentImportIdentity || allocationBlocked || editing || busy) ? null : {
+    screenKey: savedImport ? routeKey : '',
     title: `${meta.title} — ${docCode}`,
     onExportExcel: handleExportExcel,
     onExportPdf: handlePrintA4
@@ -1054,6 +1185,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   // Save (create or update)
   const handleSave = async (e) => {
     if (e) e.preventDefault()
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     setMsg(null)
     setBusy(true)
     // Máy chủ ghi đè cả phiếu: gửi kèm trường màn hình này không sửa (hóa đơn, đơn hàng, chiết khấu, cờ lô) để không mất.
@@ -1096,6 +1229,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           nav(`/inv-in/${res.id}`, { replace: true })
         } else {
           const res = await api.invInUpdate(numericId, payload)
+          if (!actionCurrent()) return
           setDoc(res.data || res)
           setEditing(false)
           flash(true, `Đã cập nhật phiếu nhập ${form.code} thành công!`)
@@ -1197,23 +1331,27 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         nav(`/inv-audit/${res.id}`, { replace: true })
       }
     } catch (ex) {
-      flash(false, ex.message)
+      if (actionCurrent()) flash(false, ex.message)
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
   // Workflow actions
   const runDocAction = async (fn, label) => {
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     setBusy(true); setMsg(null)
     try {
       const r = await fn(numericId)
+      if (!actionCurrent()) return
       flash(true, r?.msg || `${label} thành công!`)
       await loadDocument()
     } catch (e) {
+      if (!actionCurrent()) return
       flash(false, e.message)
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
@@ -1268,6 +1406,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   // ── Real Backend Lot Handlers (Tab 2) ──
   const handleAddLot = async (e) => {
     e.preventDefault()
+    if (docType === 'inv-in') return flash(false, 'Phiếu nhập dùng bản nháp phân bổ đầy đủ và xác nhận mới.')
     if (isNew || !numericId) return flash(false, 'Hãy lưu phiếu trước khi phân bổ lô chi tiết.')
     const prodId = Number(lotForm.productId || docProductOptions[0]?.productId || 0)
     if (!prodId) return flash(false, 'Vui lòng chọn Hàng hóa thuộc chứng từ.')
@@ -1363,6 +1502,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   }
 
   const handleDeleteLot = async (lotId) => {
+    if (docType === 'inv-in') return flash(false, 'Chỉ sửa phân bổ trên bản nháp đầy đủ và xác nhận mới.')
     setBusy(true); setMsg(null)
     try {
       if (docType === 'inv-in') await api.invInLotDelete(numericId, lotId)
@@ -1413,6 +1553,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   // ── Real Backend Serial / QR Handlers (Tab 3) ──
   const handleAddSerial = async (e) => {
     e.preventDefault()
+    if (docType === 'inv-in') return flash(false, 'Phiếu nhập dùng bản nháp phân bổ đầy đủ và xác nhận mới.')
     if (isNew || !numericId) return flash(false, 'Hãy lưu phiếu trước khi quét / gán Serial.')
     const prodId = Number(serialForm.productId || docProductOptions[0]?.productId || 0)
     if (!prodId) return flash(false, 'Vui lòng chọn Hàng hóa thuộc chứng từ.')
@@ -1483,6 +1624,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   }
 
   const handleDeleteSerial = async (serialId) => {
+    if (docType === 'inv-in') return flash(false, 'Chỉ sửa phân bổ trên bản nháp đầy đủ và xác nhận mới.')
     setBusy(true); setMsg(null)
     try {
       if (docType === 'inv-in') await api.invInSerialDelete(numericId, serialId)
@@ -1517,14 +1659,16 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
 
   const handleAddQr = async (e) => {
     e.preventDefault()
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     if (isNew || !numericId) return flash(false, 'Hãy lưu phiếu trước khi quét mã QR.')
     const qrVal = qrForm.qrCode.trim()
     if (!qrVal) return flash(false, 'Vui lòng nhập hoặc quét mã QR.')
     setBusy(true); setMsg(null)
     try {
       if (docType === 'inv-in') {
-        const prodId = Number(qrForm.productId || docProductOptions[0]?.productId || 0)
-        if (!prodId) throw new Error('Vui lòng chọn Hàng hóa.')
+        const prodId = Number(qrForm.productId)
+        if (!Number.isSafeInteger(prodId) || !doc?.lines?.some(l=>l.productId===prodId)) throw new Error('Vui lòng chọn hàng hóa thuộc phiếu nhập hiện tại.')
         await api.invInQrAdd(numericId, {
           productId: prodId,
           qrCode: qrVal,
@@ -1532,6 +1676,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           canNo: qrForm.canNo || undefined,
           productLotNo: qrForm.productLotNo || undefined
         })
+        if (!actionCurrent()) return
         flash(true, `Đã gắn mã QR ${qrVal} vào phiếu nhập!`)
       } else if (docType === 'inv-out') {
         const prodCode = qrForm.productCode || docProductOptions[0]?.productCode || ''
@@ -1544,28 +1689,34 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           canNo: qrForm.canNo || undefined,
           qRType: qrForm.qrType || 'TEM'
         })
+        if (!actionCurrent()) return
         flash(true, `Đã gắn mã QR ${qrVal} vào phiếu xuất!`)
       }
       setQrForm(p => ({ ...p, qrCode: '', boxNo: '', canNo: '' }))
       await loadDocument()
     } catch (ex) {
+      if (!actionCurrent()) return
       flash(false, ex.message)
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
   const handleDeleteQr = async (qrId) => {
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     setBusy(true); setMsg(null)
     try {
       if (docType === 'inv-in') await api.invInQrDelete(numericId, qrId)
       else if (docType === 'inv-out') await api.invOutQrDelete(qrId)
+      if (!actionCurrent()) return
       flash(true, 'Đã xóa mã QR khỏi chứng từ!')
       await loadDocument()
     } catch (ex) {
+      if (!actionCurrent()) return
       flash(false, ex.message)
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
@@ -1639,6 +1790,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
     : (docStatus === 'APPROVE' || docStatus === 'POSTED' ? 3 : docStatus === 'CANCEL' ? 0 : isNew ? 0 : 1)
 
   const handleSubmitApprovalMatrix = async () => {
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     if (!doc || isNew) return
     setBusy(true); setMsg(null)
     try {
@@ -1657,16 +1810,20 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           note: doc.remark || ''
         }
       })
+      if (!actionCurrent()) return
       setApprovalInst(res?.instance || null)
       flash(true, res?.msg || `Đã trình duyệt ${docCode} lên Ma trận Phân quyền.`)
     } catch (e) {
+      if (!actionCurrent()) return
       flash(false, e?.message || 'Trình duyệt Ma trận thất bại.')
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
   const handleMatrixApprove = async () => {
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     if (!approvalInst) return
     setBusy(true); setMsg(null)
     try {
@@ -1674,16 +1831,20 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         action: 'Approve',
         comment: `Phê duyệt cấp ${approvalInst.currentLevel} tại trang chi tiết ${docCode}`
       })
+      if (!actionCurrent()) return
       setApprovalInst(res?.instance || null)
       flash(true, res?.msg || 'Đã phê duyệt cấp hiện tại.')
     } catch (e) {
+      if (!actionCurrent()) return
       flash(false, e?.message || 'Phê duyệt thất bại.')
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
   const handleMatrixReasonConfirm = async (comment) => {
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     if (!approvalInst) return
     setBusy(true); setMsg(null)
     try {
@@ -1691,17 +1852,21 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         action: reasonModal.action,
         comment
       })
+      if (!actionCurrent()) return
       setApprovalInst(res?.instance || null)
       setReasonModal({ open: false, action: 'Reject' })
       flash(true, res?.msg || 'Đã cập nhật quyết định.')
     } catch (e) {
+      if (!actionCurrent()) return
       flash(false, e?.message || 'Thao tác thất bại.')
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
   const handleMatrixDelegateConfirm = async (delegateTo, comment) => {
+    if (!guardCurrentWrite()) return
+    const actionCurrent = capturedActionScope()
     if (!approvalInst) return
     setBusy(true); setMsg(null)
     try {
@@ -1710,13 +1875,15 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         delegateTo,
         comment
       })
+      if (!actionCurrent()) return
       setApprovalInst(res?.instance || null)
       setDelegateModalOpen(false)
       flash(true, res?.msg || 'Đã ủy quyền phê duyệt.')
     } catch (e) {
+      if (!actionCurrent()) return
       flash(false, e?.message || 'Ủy quyền thất bại.')
     } finally {
-      setBusy(false)
+      if (actionCurrent()) setBusy(false)
     }
   }
 
@@ -1851,6 +2018,12 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
   }, [doc, docCode, docStatus, docType, editing, form, lines, kpiStats.totalValue, approvalInst, meta.title])
 
   const whParam = form.warehouseId ? { warehouseId: Number(form.warehouseId) } : null
+  const useInvAllocation = savedImport && (doc?.ifInvInStatus === 'PENDING' || Boolean(pendingAllocation))
+  const allocationWorkspace = kind => <InvInAllocationWorkspace key={routeKey + ':' + kind} docId={numericId} kind={kind} routeKey={routeKey}
+    isCurrent={isCurrentRoute} onPhase={onAllocationPhase} onVerified={onAllocationVerified} readOnly={busy || editing}
+    onKindRequest={requestTab} renderSerialCode={(row, code) => <><ZoomableCodeBadge code={row.serialNo} mode="barcode" subtitle={code}/><ZoomableCodeBadge code={row.serialNo} mode="qr" subtitle={code}/></>} />
+
+  if (savedImport && !currentImportIdentity) return <div className="doc-workspace"><div className="card" aria-busy={loading}><h1>Phiếu nhập kho #{numericId}</h1><p role="status">{loading ? 'Đang đọc phiếu từ máy chủ…' : 'Chưa xác minh được phiếu nhập. Dữ liệu phiếu trước không được hiển thị.'}</p>{!loading && <button type="button" className="btn" onClick={loadDocument}>Đọc lại phiếu</button>}</div><Flash msg={importLoadError?.key===routeKey && importLoadError.epoch===routeEpoch.current ? {ok:false,text:importLoadError.text} : null} onClose={() => setImportLoadError(null)}/></div>
 
   return (
     <div className="doc-workspace">
@@ -1859,14 +2032,14 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         <div className="doc-hero-top">
           <div className="doc-hero-left">
             <div className="doc-crumb">
-              <Link to="/" className="doc-crumb-link">Tổng quan</Link>
+              <Link to="/" className="doc-crumb-link" onClick={guardLeave}>Tổng quan</Link>
               <span>/</span>
-              <Link to={meta.listPath} className="doc-crumb-link">{meta.listLabel}</Link>
+              <Link to={meta.listPath} className="doc-crumb-link" onClick={guardLeave}>{meta.listLabel}</Link>
               <span>/</span>
               <span className="mono">{isNew ? 'Tạo mới' : docCode}</span>
             </div>
             <div className="doc-title-row">
-              <button type="button" className="btn ghost sm" onClick={() => nav(meta.listPath)}>
+              <button type="button" className="btn ghost sm" onClick={e => { if (guardLeave(e)) nav(meta.listPath) }}>
                 <ArrowLeft size={15} /> Quay lại danh sách
               </button>
               <h1 className="doc-main-title">
@@ -1890,30 +2063,30 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
                 <button type="button" className="btn ghost sm" onClick={() => setAuditDiffOpen(true)}>
                   <History size={15} /> Audit Diff
                 </button>
-                <button type="button" className="btn ghost sm" disabled={busy} onClick={handlePrintA4}>
+                <button type="button" className="btn ghost sm" disabled={busy || !currentImportIdentity || allocationBlocked || (savedImport && editing)} onClick={() => handlePrintA4().catch(()=>{})}>
                   <Printer size={15} /> In phiếu A4
                 </button>
-                <button type="button" className="btn ghost sm" disabled={busy} onClick={handleExportExcel}>
+                <button type="button" className="btn ghost sm" disabled={busy || !currentImportIdentity || allocationBlocked || (savedImport && editing)} onClick={() => handleExportExcel().catch(()=>{})}>
                   <FileSpreadsheet size={15} /> Xuất Excel
                 </button>
               </>
             )}
 
             {isNew && (
-              <button type="button" className="btn sm" disabled={busy} onClick={handleSave}>
+              <button type="button" className="btn sm" disabled={busy || !currentImportIdentity || allocationBlocked} onClick={handleSave}>
                 <Save size={15} /> {busy ? 'Đang lưu...' : `Lưu ${meta.title}`}
               </button>
             )}
 
             {!isNew && docType !== 'inv-audit' && isPending && !editing && (
               <>
-                <button type="button" className="btn ghost sm" disabled={busy} onClick={() => { syncFormFromDoc(doc); setEditing(true); setTab('info') }}>
+                <button type="button" className="btn ghost sm" disabled={busy || !currentImportIdentity || allocationBlocked} onClick={() => { if (!guardCurrentWrite()) return; syncFormFromDoc(doc); setEditing(true); requestTab('info') }}>
                   <Pencil size={15} /> Sửa phiếu
                 </button>
                 <button
                   type="button"
                   className="btn success sm"
-                  disabled={busy}
+                  disabled={busy || !currentImportIdentity || allocationBlocked}
                   onClick={() => runDocAction(
                     docType === 'inv-in' ? api.invInApprove : docType === 'inv-out' ? api.invOutApprove : api.moveOrdApprove,
                     meta.approveLabel
@@ -1924,7 +2097,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
                 <button
                   type="button"
                   className="btn danger sm"
-                  disabled={busy}
+                  disabled={busy || !currentImportIdentity || allocationBlocked}
                   onClick={() => runDocAction(
                     docType === 'inv-in' ? api.invInCancel : docType === 'inv-out' ? api.invOutCancel : api.moveOrdCancel,
                     meta.cancelLabel
@@ -1937,10 +2110,10 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
 
             {!isNew && docType !== 'inv-audit' && isPending && editing && (
               <>
-                <button type="button" className="btn gray sm" disabled={busy} onClick={() => { setEditing(false); syncFormFromDoc(doc) }}>
+                <button type="button" className="btn gray sm" disabled={busy || allocationBlocked} onClick={() => { setEditing(false); syncFormFromDoc(doc) }}>
                   Hủy sửa
                 </button>
-                <button type="button" className="btn sm" disabled={busy} onClick={handleSave}>
+                <button type="button" className="btn sm" disabled={busy || !currentImportIdentity || allocationBlocked} onClick={handleSave}>
                   <Save size={15} /> {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
                 </button>
               </>
@@ -1984,7 +2157,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
             matchedRule={matchedRule}
             docAmount={kpiStats.totalValue}
             compact
-            busy={busy}
+            busy={busy || !currentImportIdentity || allocationBlocked}
             canSubmit={!approvalInst && (isPending || canAuditEdit)}
             onSubmit={handleSubmitApprovalMatrix}
             onApprove={handleMatrixApprove}
@@ -1998,12 +2171,13 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           />
         )}
 
+        {savedImport && allocationBlocked && !['lots','serials'].includes(tab) && <div className="inalloc-parent-guard" role="status"><span>{pendingAllocation ? 'Có yêu cầu phân bổ chưa đối chiếu hoặc bộ nhớ phiên không xác minh được. Các thao tác ghi trên phiếu đang khóa.' : 'Đang lập / xác nhận bản nháp phân bổ. Hãy lưu hoặc bỏ bản nháp trước khi thao tác ghi khác.'}</span>{pendingAllocation?.attempt && <button type="button" className="btn ghost sm" onClick={() => requestTab(pendingAllocation.kind)}>Mở phân bổ cần đối chiếu</button>}</div>}
         <Flash msg={msg} onClose={() => setMsg(null)} />
       </div>
 
       {/* ── 4 KPI Cards ── */}
       <div className="kpi-grid">
-        <div className="kpi" onClick={() => setTab('info')}>
+        <div className="kpi" onClick={() => requestTab('info')}>
           <div className="kpi-top">
             <span className="kpi-label">Số dòng hàng &amp; Tổng SL</span>
             <span className="kpi-icon"><Boxes size={17} /></span>
@@ -2019,7 +2193,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           </div>
         </div>
 
-        <div className="kpi" onClick={() => setTab('info')}>
+        <div className="kpi" onClick={() => requestTab('info')}>
           <div className="kpi-top">
             <span className="kpi-label">{docType === 'inv-audit' ? 'Giá trị kiểm kê' : 'Tổng giá trị chứng từ'}</span>
             <span className="kpi-icon"><ClipboardCheck size={17} /></span>
@@ -2030,7 +2204,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           </div>
         </div>
 
-        <div className="kpi" onClick={() => setTab('lots')}>
+        <div className="kpi" onClick={() => requestTab('lots')}>
           <div className="kpi-top">
             <span className="kpi-label">Phân bổ Lô SX (NSX/HSD)</span>
             <span className="kpi-icon"><Layers size={17} /></span>
@@ -2044,7 +2218,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
           </div>
         </div>
 
-        <div className="kpi" onClick={() => setTab('serials')}>
+        <div className="kpi" onClick={() => requestTab('serials')}>
           <div className="kpi-top">
             <span className="kpi-label">Serial / Mã QR xác thực</span>
             <span className="kpi-icon"><QrCode size={17} /></span>
@@ -2060,16 +2234,16 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
       {/* ── 4 Full-Width Structured Tabs ── */}
       <div className="card">
         <div className="doc-tabs-bar" role="tablist" aria-label="Các phân hệ chứng từ kho">
-          <button type="button" role="tab" aria-selected={tab === 'info'} className={`doc-tab-btn ${tab === 'info' ? 'active' : ''}`} onClick={() => setTab('info')}>
+          <button type="button" role="tab" aria-selected={tab === 'info'} disabled={savedImport && tab !== 'info' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'info' ? 'active' : ''}`} onClick={() => requestTab('info')}>
             1. Thông tin &amp; Dòng hàng hóa <span className="doc-tab-cnt">{docLines.length}</span>
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'lots'} className={`doc-tab-btn ${tab === 'lots' ? 'active' : ''}`} onClick={() => setTab('lots')}>
+          <button type="button" role="tab" aria-selected={tab === 'lots'} disabled={savedImport && tab !== 'lots' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'lots' ? 'active' : ''}`} onClick={() => requestTab('lots')}>
             2. Phân bổ Lô SX (NSX / HSD) <span className="doc-tab-cnt">{lots.length}</span>
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'serials'} className={`doc-tab-btn ${tab === 'serials' ? 'active' : ''}`} onClick={() => setTab('serials')}>
+          <button type="button" role="tab" aria-selected={tab === 'serials'} disabled={savedImport && tab !== 'serials' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'serials' ? 'active' : ''}`} onClick={() => requestTab('serials')}>
             3. Danh sách Serial / QR <span className="doc-tab-cnt">{serials.length + qrs.length}</span>
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'history'} className={`doc-tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
+          <button type="button" role="tab" aria-selected={tab === 'history'} disabled={savedImport && tab !== 'history' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => requestTab('history')}>
             4. Nhật ký duyệt &amp; Lịch sử <span className="doc-tab-cnt">{auditEvents.length}</span>
           </button>
         </div>
@@ -2508,7 +2682,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
         )}
 
         {/* ════════ TAB 2: PHÂN BỔ LÔ SX (NSX / HSD) ════════ */}
-        {!loading && tab === 'lots' && (
+        {!loading && tab === 'lots' && useInvAllocation && allocationWorkspace('lots')}
+        {!loading && tab === 'lots' && !useInvAllocation && (
           <div>
             {isNew ? (
               <div className="flash ok">
@@ -2717,6 +2892,8 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
               </div>
             ) : (
               <>
+                {useInvAllocation && allocationWorkspace('serials')}
+                {!useInvAllocation && <>
                 {/* Serial Quick-Scan / Add Bar (for inv-in, inv-audit, inv-move) */}
                 {docType !== 'inv-out' && (isPending || canAuditEdit) && (
                   <form onSubmit={handleAddSerial} className="filter-bar">
@@ -2814,6 +2991,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
                   </table>
                 </div>
 
+                </>}
                 {/* QR Authentication Table for InvIn & InvOut */}
                 {(docType === 'inv-in' || docType === 'inv-out') && (
                   <>
@@ -2853,7 +3031,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
                           <label>Mã Thùng (Can)</label>
                           <input value={qrForm.canNo} onChange={e => setQrForm(p => ({ ...p, canNo: e.target.value }))} placeholder="CAN-01" />
                         </div>
-                        <button type="submit" className="btn sm" disabled={busy}>
+                        <button type="submit" className="btn sm" disabled={busy || !currentImportIdentity || allocationBlocked}>
                           <QrCode size={15} /> Gắn mã QR
                         </button>
                       </form>
@@ -2891,7 +3069,7 @@ export default function WarehouseDocDetailPage({ docType = 'inv-in' }) {
                                 <td className="mono">{q.productLotNo || q.qrType || q.qRType || 'TEM'}</td>
                                 {isPending && (
                                   <td className="center">
-                                    <button type="button" className="btn danger xs" disabled={busy} onClick={() => handleDeleteQr(q.id)} title="Xóa QR">
+                                    <button type="button" className="btn danger xs" disabled={busy || !currentImportIdentity || allocationBlocked} onClick={() => handleDeleteQr(q.id)} title="Xóa QR">
                                       <Trash2 size={13} />
                                     </button>
                                   </td>
