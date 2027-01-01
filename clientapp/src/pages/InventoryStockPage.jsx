@@ -1,3 +1,4 @@
+import { WmsPending } from '../components/wmsMotion.jsx'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, downloadExportFile, exportRowsToCsv, exportTablePdf, exportTableXlsx, fmtDateTime, fmtMoney, fmtNum } from '../api'
@@ -171,7 +172,7 @@ export default function InventoryStockPage() {
               <label>Tìm mã / tên hàng</label>
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="Mã SKU hoặc tên..." />
             </div>
-            <button className="btn sm" onClick={() => loadBalances(whId)}>Làm mới</button>
+            <button className="btn sm" data-suite-action="read" onClick={() => loadBalances(whId)}>Làm mới</button>
           </div>
 
           <div className="table-wrap">
@@ -189,7 +190,7 @@ export default function InventoryStockPage() {
                 </tr>
               </thead>
               <tbody>
-                {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
+                {loading && <tr><td colSpan={8} className="wms-pending-cell"><WmsPending compact label="Đang tải tồn kho theo kho…" /></td></tr>}
                 {!loading && filteredBalances.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Không có dữ liệu tồn kho.</td></tr>}
                 {!loading && pagedBalances.map((b, i) => (
                   <tr key={i} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setSelectedBalance(b)} onDoubleClick={() => setSelectedBalance(b)} style={b.low ? { background: '#fff5f5' } : undefined}>
@@ -251,7 +252,7 @@ export default function InventoryStockPage() {
               <label>Đến ngày</label>
               <input type="date" value={cardFilter.ApprDTimeUTCTo} onChange={e => setCardFilter(p => ({ ...p, ApprDTimeUTCTo: e.target.value }))} />
             </div>
-            <button className="btn sm" onClick={loadCard}>Xem Thẻ kho</button>
+            <button className="btn sm" data-suite-action="read" onClick={loadCard}>Xem Thẻ kho</button>
           </div>
 
           {cardRes && (
@@ -275,7 +276,7 @@ export default function InventoryStockPage() {
                 </tr>
               </thead>
               <tbody>
-                {loading && <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
+                {loading && <tr><td colSpan={7} className="wms-pending-cell"><WmsPending compact label="Đang đọc thẻ kho…" /></td></tr>}
                 {!loading && (!cardRes?.items || cardRes.items.length === 0) && (
                   <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Không có phát sinh thẻ kho cho mã hàng này.</td></tr>
                 )}

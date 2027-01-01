@@ -1,3 +1,4 @@
+import { WmsPending } from '../components/wmsMotion.jsx'
 /**
  * WarehouseDocDetailPage.jsx — Không gian Chứng từ Kho Toàn Trang (Full-Page Workspace)
  * Phủ toàn bộ 4 chứng từ lõi Tier-A:
@@ -462,7 +463,7 @@ function WarehouseDocReadHold({ meta, id, loading = false, retry, invalid = fals
   return <div className="doc-workspace" data-doc-read-hold={invalid ? 'invalid' : loading ? 'loading' : 'unverified'}>
     <div className="card" aria-busy={loading}>
       <div className="doc-title-row"><Link to={meta.listPath} className="btn ghost sm"><ArrowLeft size={15}/> Quay lại danh sách</Link><h1 className="doc-main-title">{meta.title}{id ? ' #' + id : ''}</h1></div>
-      <p role="status">{invalid ? 'Định danh chứng từ không hợp lệ. Hãy chọn lại từ danh sách.' : loading ? 'Đang đọc chứng từ từ máy chủ…' : 'Chưa đọc được chứng từ đúng định danh. Dữ liệu chứng từ trước không được hiển thị.'}</p>
+      {loading && !invalid ? <WmsPending compact label={'Đang đọc chứng từ từ máy chủ…'} /> : <p role="status">{invalid ? 'Định danh chứng từ không hợp lệ. Hãy chọn lại từ danh sách.' : 'Chưa đọc được chứng từ đúng định danh. Dữ liệu chứng từ trước không được hiển thị.'}</p>}
       {!loading && !invalid && <button type="button" className="btn" onClick={retry}>Đọc lại chứng từ</button>}
     </div>
   </div>
@@ -2137,7 +2138,7 @@ function WarehouseDocWorkspace({ docType, owner }) {
     isCurrent={isCurrentRoute} onPhase={onAllocationPhase} onVerified={onAllocationVerified} readOnly={busy || editing}
     onKindRequest={requestTab} renderSerialCode={(row, code) => <><ZoomableCodeBadge code={row.serialNo} mode="barcode" subtitle={code}/><ZoomableCodeBadge code={row.serialNo} mode="qr" subtitle={code}/></>} />
 
-  if (savedImport && !currentImportIdentity) return <div className="doc-workspace"><div className="card" aria-busy={loading}><h1>Phiếu nhập kho #{numericId}</h1><p role="status">{loading ? 'Đang đọc phiếu từ máy chủ…' : 'Chưa xác minh được phiếu nhập. Dữ liệu phiếu trước không được hiển thị.'}</p>{!loading && <button type="button" className="btn" onClick={loadDocument}>Đọc lại phiếu</button>}</div><Flash msg={importLoadError?.key===routeKey && importLoadError.epoch===routeEpoch.current ? {ok:false,text:importLoadError.text} : null} onClose={() => setImportLoadError(null)}/></div>
+  if (savedImport && !currentImportIdentity) return <div className="doc-workspace"><div className="card" aria-busy={loading}><h1>Phiếu nhập kho #{numericId}</h1>{loading ? <WmsPending compact label={'Đang đọc phiếu từ máy chủ…'} /> : <p role="status">{'Chưa xác minh được phiếu nhập. Dữ liệu phiếu trước không được hiển thị.'}</p>}{!loading && <button type="button" className="btn" onClick={loadDocument}>Đọc lại phiếu</button>}</div><Flash msg={importLoadError?.key===routeKey && importLoadError.epoch===routeEpoch.current ? {ok:false,text:importLoadError.text} : null} onClose={() => setImportLoadError(null)}/></div>
 
   if (!isNew && !currentDetailIdentity) return <WarehouseDocReadHold meta={meta} id={numericId} loading={loading} retry={loadDocument} />
 
@@ -2350,24 +2351,22 @@ function WarehouseDocWorkspace({ docType, owner }) {
       {/* ── 4 Full-Width Structured Tabs ── */}
       <div className="card">
         <div className="doc-tabs-bar" role="tablist" aria-label="Các phân hệ chứng từ kho">
-          <button type="button" role="tab" aria-selected={tab === 'info'} disabled={savedImport && tab !== 'info' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'info' ? 'active' : ''}`} onClick={() => requestTab('info')}>
+          <button type="button" role="tab" data-suite-action="section" aria-selected={tab === 'info'} disabled={savedImport && tab !== 'info' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'info' ? 'active' : ''}`} onClick={() => requestTab('info')}>
             1. Thông tin &amp; Dòng hàng hóa <span className="doc-tab-cnt">{docLines.length}</span>
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'lots'} disabled={savedImport && tab !== 'lots' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'lots' ? 'active' : ''}`} onClick={() => requestTab('lots')}>
+          <button type="button" role="tab" data-suite-action="section" aria-selected={tab === 'lots'} disabled={savedImport && tab !== 'lots' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'lots' ? 'active' : ''}`} onClick={() => requestTab('lots')}>
             2. Phân bổ Lô SX (NSX / HSD) <span className="doc-tab-cnt">{secondaryIssues.lots ? '—' : lots.length}</span>
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'serials'} disabled={savedImport && tab !== 'serials' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'serials' ? 'active' : ''}`} onClick={() => requestTab('serials')}>
+          <button type="button" role="tab" data-suite-action="section" aria-selected={tab === 'serials'} disabled={savedImport && tab !== 'serials' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'serials' ? 'active' : ''}`} onClick={() => requestTab('serials')}>
             3. Danh sách Serial / QR <span className="doc-tab-cnt">{secondaryIssues.serials ? '—' : serials.length + qrs.length}</span>
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'history'} disabled={savedImport && tab !== 'history' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => requestTab('history')}>
+          <button type="button" role="tab" data-suite-action="section" aria-selected={tab === 'history'} disabled={savedImport && tab !== 'history' && ['draft','saving'].includes(allocationPhase)} className={`doc-tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => requestTab('history')}>
             4. Nhật ký duyệt &amp; Lịch sử <span className="doc-tab-cnt">{auditEvents.length}</span>
           </button>
         </div>
 
         {loading && (
-          <div className="table-wrap" data-no-row-detail="true">
-            <table><tbody><SkeletonRows cols={6} rows={5} /></tbody></table>
-          </div>
+          <WmsPending label="Đang đọc chi tiết chứng từ…" />
         )}
 
         {/* ════════ TAB 1: THÔNG TIN & DÒNG HÀNG HÓA ════════ */}
@@ -3013,7 +3012,7 @@ function WarehouseDocWorkspace({ docType, owner }) {
                 {!useInvAllocation && <>
                 {/* Serial Quick-Scan / Add Bar (for inv-in, inv-audit, inv-move) */}
                 {docType !== 'inv-out' && (isPending || canAuditEdit) && (
-                  <form onSubmit={handleAddSerial} className="filter-bar">
+                  <form onSubmit={handleAddSerial} className="filter-bar wms-scan-entry">
                     <div className="f-item" style={{ minWidth: 190 }}>
                       <label>Hàng hóa (thuộc phiếu) *</label>
                       <select value={serialForm.productId} onChange={e => setSerialForm(p => ({ ...p, productId: e.target.value }))}>

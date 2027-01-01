@@ -1,3 +1,4 @@
+import { WmsPending, WmsMotionFrame } from './components/wmsMotion.jsx'
 /**
  * App.jsx — Khung ứng dụng VinaCore WMS Pro theo chuẩn SkyCS Horizontal Priority+ Topbar (VinaSkyTopbar) & Full-Width 100%.
  * - Thanh điều hướng ngang SkyCS với Priority+ ResizeObserver, Mega-Dropdown phẳng & Mobile Drawer.
@@ -466,11 +467,7 @@ function Shell() {
     : 'Guest'
 
   if (!session.checked || (!session.authenticated && (!ssoError || ssoRetrying))) {
-    return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#e2e8f0', padding: 24, textAlign: 'center' }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
-      </div>
-    )
+    return <WmsPending full scene="session" label="Đang đồng bộ phiên đăng nhập tập trung MiniSSO..." />
   }
 
   if (!session.authenticated) {
@@ -491,7 +488,7 @@ function Shell() {
 
   const rightSlot = (
     <>
-      <button type="button" className="wms-top-btn wms-search-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)" aria-label="Tìm nhanh chức năng">
+      <button type="button" className="wms-top-btn wms-search-btn" data-suite-action="search" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)" aria-label="Tìm nhanh chức năng">
         <Search size={16} strokeWidth={1.85} aria-hidden="true" />
         <span className="wms-btn-label">Tìm nhanh</span>
         <span className="wms-kbd">Ctrl+K</span>
@@ -500,7 +497,7 @@ function Shell() {
       <VinaLanguageSwitcher />
       <button
         type="button"
-        className="wms-top-btn wms-user-btn"
+        className="wms-top-btn wms-user-btn" data-suite-action="account"
         onClick={() => setShowSessionModal(true)}
         title={activeUserLabel}
         aria-label={activeUserLabel}
@@ -516,7 +513,7 @@ function Shell() {
   )
 
   return (
-    <div className="vsky-shell">
+    <WmsMotionFrame>
       <VinaSkyTopbar
         brandName="MiniWMS"
         brandSub="Pro"
@@ -591,7 +588,7 @@ function Shell() {
           'Tạo phiếu nhập kho nháp 10 cái lọc dầu'
         ]}
       />
-    </div>
+    </WmsMotionFrame>
   )
 }
 

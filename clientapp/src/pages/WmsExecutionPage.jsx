@@ -1,3 +1,4 @@
+import { WmsPending } from '../components/wmsMotion.jsx'
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, downloadExportFile, exportTablePdf, exportTableXlsx, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../api'
@@ -315,7 +316,7 @@ export default function WmsExecutionPage() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn gray sm" onClick={() => loadTabData(tab)}>
+            <button type="button" className="btn gray sm" data-suite-action="read" onClick={() => loadTabData(tab)}>
               {busy ? 'Đang tải...' : 'Làm mới'}
             </button>
           </div>
@@ -328,7 +329,7 @@ export default function WmsExecutionPage() {
             <button
               key={t.id}
               type="button"
-              className={`tab-btn ${tab === t.id ? 'active' : ''}`}
+              data-suite-action="section" className={`tab-btn ${tab === t.id ? 'active' : ''}`}
               onClick={() => setTab(t.id)}
             >
               {t.label}
@@ -440,7 +441,7 @@ export default function WmsExecutionPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {busy && <SkeletonRows cols={10} rows={4} />}
+                  {busy && <tr><td colSpan={10} className="wms-pending-cell"><WmsPending compact label="Đang đọc phân bổ theo hạn dùng…" /></td></tr>}
                   {!busy && pagedSlice(reservations).length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 18 }}>Chưa có phiếu giữ chỗ tồn kho nào.</td></tr>}
                   {!busy && pagedSlice(reservations).map(r => (
                     <tr key={r.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Giữ chỗ ${r.reservationNo}`, row: r })}>
@@ -501,7 +502,7 @@ export default function WmsExecutionPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {busy && <SkeletonRows cols={11} rows={4} />}
+                  {busy && <tr><td colSpan={11} className="wms-pending-cell"><WmsPending compact label="Đang đọc tác vụ cất hàng…" /></td></tr>}
                   {!busy && pagedSlice(putaways).length === 0 && <tr><td colSpan={11} className="center muted" style={{ padding: 18 }}>Chưa có tác vụ cất hàng lên kệ.</td></tr>}
                   {!busy && pagedSlice(putaways).map(t => (
                     <tr key={t.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Tác vụ cất hàng ${t.taskNo}`, row: t })}>
@@ -550,7 +551,7 @@ export default function WmsExecutionPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {busy && <SkeletonRows cols={9} rows={4} />}
+                  {busy && <tr><td colSpan={9} className="wms-pending-cell"><WmsPending compact label="Đang tải phiếu kiểm kê…" /></td></tr>}
                   {!busy && pagedSlice(cycleCounts).length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 18 }}>Chưa có phiếu kiểm kê.</td></tr>}
                   {!busy && pagedSlice(cycleCounts).map(c => (
                     <tr key={c.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Phiếu kiểm kê ${c.code}`, row: c })}>
@@ -611,7 +612,7 @@ export default function WmsExecutionPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {busy && <SkeletonRows cols={10} rows={4} />}
+                  {busy && <tr><td colSpan={10} className="wms-pending-cell"><WmsPending compact label="Đang tải phiếu lấy hàng và giao…" /></td></tr>}
                   {!busy && pagedSlice(waves).length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: 18 }}>Chưa có phiếu lấy hàng gộp.</td></tr>}
                   {!busy && pagedSlice(waves).map(w => (
                     <tr key={w.id} className="clickable" title="Nhấp đúp để xem chi tiết" onClick={() => setActiveWave(w)} onDoubleClick={() => setActiveWave(w)}>
@@ -682,7 +683,7 @@ export default function WmsExecutionPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {busy && <SkeletonRows cols={12} rows={5} />}
+                  {busy && <tr><td colSpan={12} className="wms-pending-cell"><WmsPending compact label="Đang tổng hợp tồn kho…" /></td></tr>}
                   {!busy && pagedSlice(biItems).length === 0 && <tr><td colSpan={12} className="center muted" style={{ padding: 18 }}>Chưa có dữ liệu tồn kho.</td></tr>}
                   {!busy && pagedSlice(biItems).map((r, i) => (
                     <tr key={`${r.warehouseId}_${r.productId}_${i}`} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Tồn kho ${r.productCode}`, row: r })}>
@@ -769,7 +770,7 @@ export default function WmsExecutionPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {busy && <SkeletonRows cols={8} rows={4} />}
+                  {busy && <tr><td colSpan={8} className="wms-pending-cell"><WmsPending compact label="Đang đọc định mức lắp ráp…" /></td></tr>}
                   {!busy && pagedSlice(bomRows).length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có dữ liệu định mức BOM phù hợp.</td></tr>}
                   {!busy && pagedSlice(bomRows).map((r, idx) => (
                     <tr key={`${r.productCodeParent}_${r.productCode}_${idx}`}>

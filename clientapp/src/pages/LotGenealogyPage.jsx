@@ -1,3 +1,4 @@
+import { WmsPending } from '../components/wmsMotion.jsx'
 /**
  * LotGenealogyPage.jsx — Truy vết Phả hệ Lô hàng / Serial đa chặng & Mô phỏng Thu hồi (Mock Recall & Quarantine Hold).
  * Routes: /genealogy & /mock-recall
@@ -751,7 +752,7 @@ export default function LotGenealogyPage() {
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link to="/audit-trail" className="btn ghost sm">Nhật ký Audit Diff</Link>
-            <button type="button" className="btn ghost sm" onClick={() => loadAll(queryInput)} disabled={loading}>
+            <button type="button" className="btn ghost sm" data-suite-action="read" onClick={() => loadAll(queryInput)} disabled={loading}>
               <RefreshCw size={14} /> Làm mới
             </button>
           </div>
@@ -794,7 +795,7 @@ export default function LotGenealogyPage() {
               style={{ fontSize: 16 }}
             />
           </div>
-          <button type="submit" className="btn" disabled={loading}>
+          <button type="submit" className="btn" data-suite-action="read" disabled={loading}>
             <Search size={15} /> Truy vết Phả hệ
           </button>
         </form>
@@ -820,7 +821,7 @@ export default function LotGenealogyPage() {
       </div>
 
       {loading ? (
-        <div className="card"><VinaSkeletonTable rows={5} cols={6} /></div>
+        <WmsPending label="Đang truy vết các chặng lô hàng…" />
       ) : (
         <>
           <BlastRadiusSummary blastRadius={trace?.blastRadius} />
