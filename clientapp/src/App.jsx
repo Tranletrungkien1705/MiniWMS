@@ -4,7 +4,7 @@ import { WmsPending, WmsMotionFrame } from './components/wmsMotion.jsx'
  * - Thanh điều hướng ngang SkyCS với Priority+ ResizeObserver, Mega-Dropdown phẳng & Mobile Drawer.
  * - Một cặp nút Xuất Excel (.xlsx) & In / Tải PDF theo ngữ cảnh màn hình hiện tại (VinaPageExportContext).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
@@ -49,19 +49,8 @@ import ReplenishmentPlannerPage from './pages/ReplenishmentPlannerPage'
 import LotGenealogyPage from './pages/LotGenealogyPage'
 import AuditInspectorPage from './pages/AuditInspectorPage'
 
-// Keep the closed-shadow launcher in the reserved compact header, below modal layers.
-const WMS_PHONE_COPILOT_CSS = `
-  @supports selector(:has(*)) {
-    @media (min-width:320px) and (max-width:360px) {
-      .vc-copilot-fab {
-        top:4px; right:max(10px,env(safe-area-inset-right)); bottom:auto; z-index:var(--wms-phone-copilot-layer,61);
-        width:44px; height:44px; min-height:44px; padding:0; box-sizing:border-box;
-        border:1px solid #65839b; border-radius:10px; box-shadow:none; touch-action:manipulation;
-      }
-      .vc-copilot-fab:focus-visible { outline:2px solid #ffda9b; outline-offset:2px; }
-    }
-  }
-`
+// The visible opener is in the real native header flow; the same drawer stays closed-shadow.
+const WMS_INLINE_COPILOT_CSS = '.vc-copilot-fab { display:none !important; }'
 
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
@@ -163,6 +152,19 @@ function Shell() {
   const { exportConfig } = useVinaPageExportContext()
   const loc = useLocation()
   const nav = useNavigate()
+  const inlineCopilotRef = useRef(null)
+  const copilotLauncherControl = useRef(null)
+  const [inlineCopilotBlocked, setInlineCopilotBlocked] = useState(false)
+  useLayoutEffect(() => {
+    const shell = inlineCopilotRef.current?.closest('.wms-motion-shell')
+    if (!shell) return undefined
+    // Follow the existing native denial overlay, not a new permission policy.
+    const sync = () => setInlineCopilotBlocked(Boolean(shell.querySelector(':scope > .vrbac-403-overlay')))
+    sync()
+    const observer = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null
+    observer?.observe(shell, { childList: true })
+    return () => observer?.disconnect()
+  }, [session.authenticated, session.checked])
 
   const flash = useCallback((ok, text) => {
     setFlashMsg({ ok, text })
@@ -523,6 +525,16 @@ function Shell() {
         <LogOut size={16} strokeWidth={1.85} aria-hidden="true" />
         <span className="wms-btn-label">Đăng xuất</span>
       </button>
+      <button type="button" ref={inlineCopilotRef} className="wms-top-btn wms-copilot-btn" data-suite-action="copilot"
+        aria-label="Mở WmsCopilot (Alt+C)" aria-haspopup="dialog" title="Trợ lý AI Hành động (Alt+C)"
+        disabled={inlineCopilotBlocked} onClick={event => {
+          const shell = event.currentTarget.closest('.wms-motion-shell')
+          if (!shell || shell.querySelector(':scope > .vrbac-403-overlay')) return
+          copilotLauncherControl.current?.openFrom(event.currentTarget)
+        }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" /></svg>
+        <span className="wms-copilot-label">WmsCopilot</span>
+      </button>
     </>
   )
 
@@ -591,7 +603,9 @@ function Shell() {
       <VinaCopilotDrawer
         key={session?.email || 'guest'}
         botName="WmsCopilot"
-        launcherCss={WMS_PHONE_COPILOT_CSS}
+        launcherCss={WMS_INLINE_COPILOT_CSS}
+        inlineLauncherRef={inlineCopilotRef}
+        launcherControlRef={copilotLauncherControl}
         providerLabel="Gemini 3.5 Flash"
         roleLabel={activeRoleLabel}
         ssoLoginUrl="/api/auth/sso/login"

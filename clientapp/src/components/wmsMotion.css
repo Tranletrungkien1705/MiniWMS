@@ -55,30 +55,78 @@ html body .wms-motion-shell[data-suite-motion-root] .wms-subbar {
   html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-user-btn {max-width:clamp(80px,36vw,150px);overflow:hidden;}
   .wms-motion-shell[data-suite-motion-root] .wms-scan-entry .f-item {min-width:0!important;max-width:100%!important;flex:1 1 min(180px,100%);}
 }
-/* Compact phone: reserve the closed-shadow launcher and, when first, the native effects control.
-   Keep other controls in flow and older browsers on their native fallback. */
+/* One in-flow assistant control, not a floating layer over warehouse actions.
+   Native Priority+ measures the real rightSlot at desktop widths. */
+html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-copilot-btn {
+  flex:none; min-width:44px; min-height:44px; height:44px; padding:0 10px;
+  color:#f7fbff; background-color:#1d5f87; border-color:#8bb2c9;
+}
+html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-copilot-btn:hover:not(:disabled) { background-color:#246c97; }
+html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-copilot-btn:disabled { opacity:.62; cursor:not-allowed; }
+html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-copilot-btn:focus-visible { outline:2px solid #ffda9b; outline-offset:2px; }
+/* The native navigation remains compact through 1024px; desktop retains the concise label. */
+@media (max-width:1024px) {
+  html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-copilot-btn { flex:0 0 44px; width:44px; padding:0; }
+  html body .wms-motion-shell[data-suite-motion-root] .wms-copilot-label { display:none; }
+}
+/* On a denied screen, keep the existing return action and the whole measured header
+   visible; the actual native overlay remains authoritative and the inline opener is disabled. */
+html body .wms-motion-shell[data-suite-motion-root] > .vrbac-403-overlay { top:var(--suite-chrome-height,56px); }
+/* The non-clean effect makes main a stacking context. Only the actual putaway read modal
+   needs its native layer above the header, as already scoped for the stock workspace. */
+html[data-vc-effect]:not([data-vc-effect="clean"]) body .wms-motion-shell[data-suite-motion-root] > .vsky-main:has(.wms-execution-putaway .modal-bg > .modal.wms-putaway-inspect) {
+  z-index:65;
+}
+/* Compact phone: reserve only the first native effects control in the top row.
+   The new assistant button is in the second row. Older browsers keep native wrap. */
 @media (min-width:320px) and (max-width:360px) {
   @supports selector(:has(*)) {
-    /* Native shell modals retain their existing layer by lowering only the launcher. */
-    html body .wms-motion-shell[data-suite-motion-root]:has(> .modal-bg) {
-      --wms-phone-copilot-layer:45;
-    }
-    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar > .vsky-topbar-left {
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-left {
       padding-right:48px;
     }
-  }
-  html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-left {
-    padding-right:96px;
-  }
-  html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-right > .vefx-trigger-btn:first-child {
-    position:absolute;
-    top:4px;
-    right:calc(max(10px,env(safe-area-inset-right)) + 48px);
-    width:44px;
-    height:44px;
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-right > .vefx-trigger-btn:first-child {
+      position:absolute; top:4px; right:max(10px,env(safe-area-inset-right));
+      width:44px; height:44px;
+    }
   }
   /* The existing eligible RBAC button is native; only undo phone layout hiding. */
   html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar > .vsky-topbar-right > .vrbac-btn {
     display:inline-flex !important;
+  }
+}
+/* Exactly the ordinary two-language native control set fits two rows at 320–360.
+   Keep Effects and the real assistant as static grid items in the first row.
+   Extra native role/integration/language controls retain natural wrapping above. */
+@media (min-width:320px) and (max-width:360px) {
+  @supports (display:contents) and selector(:has(*)) {
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) {
+      grid-template-columns:44px 44px minmax(44px,1fr) 44px 44px 44px;
+      column-gap:4px; row-gap:2px; align-items:center;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-left {
+      grid-column:1 / 5; grid-row:1; padding-right:0;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right { display:contents; }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right > .vefx-trigger-btn:first-child {
+      position:static; top:auto; right:auto; grid-column:5; grid-row:1; justify-self:start;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right > .wms-copilot-btn {
+      grid-column:6; grid-row:1; justify-self:start;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right > .wms-search-btn {
+      grid-column:1; grid-row:2; justify-self:start;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right > div:has(> .vc-tb-icon) {
+      grid-column:2; grid-row:2; justify-self:start;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right > [role="group"][data-no-translate] {
+      grid-column:3 / 5; grid-row:2; justify-self:start;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right > .wms-user-btn {
+      grid-column:5; grid-row:2; justify-self:start;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child + .wms-search-btn + div + [role="group"][data-no-translate] + .wms-user-btn + .wms-logout-btn + .wms-copilot-btn:last-child):has(> .vsky-topbar-right > div:nth-child(3) > .vc-tb-icon):has(> .vsky-topbar-right > [role="group"][data-no-translate]:nth-child(4) > button:nth-child(2):last-child) > .vsky-topbar-right > .wms-logout-btn {
+      grid-column:6; grid-row:2; justify-self:start;
+    }
   }
 }
