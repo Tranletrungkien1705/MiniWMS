@@ -55,16 +55,25 @@ html body .wms-motion-shell[data-suite-motion-root] .wms-subbar {
   html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-user-btn {max-width:clamp(80px,36vw,150px);overflow:hidden;}
   .wms-motion-shell[data-suite-motion-root] .wms-scan-entry .f-item {min-width:0!important;max-width:100%!important;flex:1 1 min(180px,100%);}
 }
-/* Compact phone: move the native first effects control into reserved row-one space.
-   Keep all other native controls in flow; extra role/language controls may wrap. */
+/* Compact phone: reserve the closed-shadow launcher and, when first, the native effects control.
+   Keep other controls in flow and older browsers on their native fallback. */
 @media (min-width:320px) and (max-width:360px) {
+  @supports selector(:has(*)) {
+    /* Native shell modals retain their existing layer by lowering only the launcher. */
+    html body .wms-motion-shell[data-suite-motion-root]:has(> .modal-bg) {
+      --wms-phone-copilot-layer:45;
+    }
+    html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar > .vsky-topbar-left {
+      padding-right:48px;
+    }
+  }
   html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-left {
-    padding-right:48px;
+    padding-right:96px;
   }
   html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-right > .vefx-trigger-btn:first-child {
     position:absolute;
     top:4px;
-    right:max(10px,env(safe-area-inset-right));
+    right:calc(max(10px,env(safe-area-inset-right)) + 48px);
     width:44px;
     height:44px;
   }

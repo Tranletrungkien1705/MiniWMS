@@ -49,6 +49,20 @@ import ReplenishmentPlannerPage from './pages/ReplenishmentPlannerPage'
 import LotGenealogyPage from './pages/LotGenealogyPage'
 import AuditInspectorPage from './pages/AuditInspectorPage'
 
+// Keep the closed-shadow launcher in the reserved compact header, below modal layers.
+const WMS_PHONE_COPILOT_CSS = `
+  @supports selector(:has(*)) {
+    @media (min-width:320px) and (max-width:360px) {
+      .vc-copilot-fab {
+        top:4px; right:max(10px,env(safe-area-inset-right)); bottom:auto; z-index:var(--wms-phone-copilot-layer,61);
+        width:44px; height:44px; min-height:44px; padding:0; box-sizing:border-box;
+        border:1px solid #65839b; border-radius:10px; box-shadow:none; touch-action:manipulation;
+      }
+      .vc-copilot-fab:focus-visible { outline:2px solid #ffda9b; outline-offset:2px; }
+    }
+  }
+`
+
 const INOUT_IDS = new Set(['inv-return-sup', 'inv-cus-return', 'inv-in-fg', 'inv-out-fg'])
 const TRANSFER_IDS = new Set(['export-cross', 'cost-price-hist'])
 
@@ -577,6 +591,7 @@ function Shell() {
       <VinaCopilotDrawer
         key={session?.email || 'guest'}
         botName="WmsCopilot"
+        launcherCss={WMS_PHONE_COPILOT_CSS}
         providerLabel="Gemini 3.5 Flash"
         roleLabel={activeRoleLabel}
         ssoLoginUrl="/api/auth/sso/login"
