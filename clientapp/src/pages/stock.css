@@ -1,0 +1,97 @@
+/* A warehouse ledger, not disconnected dashboard cards. */
+.stock-workspace{--stock-ink:#18384f;--stock-muted:#46617a;--stock-rule:#c2d4e1;--stock-paper:#f0f5f8;--stock-accent:#245f88;min-width:0;max-width:100%;color:var(--stock-ink);background:#fff;border:1px solid var(--stock-rule);border-radius:14px;overflow:clip}
+.stock-workspace *{box-sizing:border-box}
+.stock-workspace h1,.stock-workspace p{margin:0;overflow-wrap:anywhere}
+.stock-workspace button,.stock-workspace input,.stock-workspace select{font:inherit;min-height:44px;max-width:100%}
+.stock-workspace button{min-width:44px;cursor:pointer;white-space:normal}
+.stock-workspace button:disabled{cursor:not-allowed;opacity:.62}
+.stock-workspace :is(button,input,select,[tabindex]):focus-visible{outline:3px solid #17659a!important;outline-offset:2px}
+.stock-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:clamp(18px,3vw,32px);background:linear-gradient(125deg,#142b3f,#254c68);color:#fff;position:relative;isolation:isolate}
+.stock-head::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(145deg,transparent 0 42px,rgba(180,217,240,.09) 42px 43px,transparent 43px 65px);mask-image:linear-gradient(90deg,transparent,#000)}
+.stock-head h1{font-size:clamp(22px,3vw,32px);font-weight:680;line-height:1.2;color:#fff}
+.stock-head p{margin-top:7px;color:#deebf4;line-height:1.5;font-size:14px;max-width:56ch}
+.stock-head .stock-plan{background:#f1f6fa;color:#183c58;border:1px solid #97b6ce;font-weight:690;padding:10px 15px;border-radius:7px}
+/* Keep the stock plan text dark on the pale rail in every interaction; the
+   inherited .btn:hover fill alone otherwise drops actual text contrast. */
+.stock-workspace .stock-head .stock-plan:not(:disabled):is(:hover,:active,:focus-visible){background-color:#d7e8f4;color:#183c58;border-color:#97b6ce}
+.stock-workspace .stock-head .stock-plan:focus-visible{outline-color:#ffd89c!important}
+.stock-tabs{display:flex;gap:0;background:#e7eef4;border-bottom:1px solid var(--stock-rule);padding:0 clamp(8px,2vw,20px)}
+.stock-tabs button{flex:0 1 auto;padding:10px 18px;background:transparent;color:#35536b;border:0;border-bottom:3px solid transparent;border-radius:0;font-weight:650}
+.stock-tabs button[aria-pressed=true]{background:#fff;color:#164e74;border-bottom-color:#286c9a}
+.stock-filter{min-width:0;display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:18px clamp(12px,2.5vw,26px);background:#f6f9fb;border-bottom:1px solid var(--stock-rule)}
+.stock-filter>label,.stock-filter>div:not(.stock-note){flex:1 1 210px;max-width:420px;display:block;min-width:0}
+.stock-filter label{font-weight:650;color:#36556f;font-size:13px}
+.stock-filter :is(input,select){width:100%;margin-top:6px;background:white;color:var(--stock-ink);border:1px solid #9bb4c8;border-radius:7px;padding:8px 10px}
+.stock-filter .picker-box{min-width:0;display:flex;gap:6px;align-items:end}
+.stock-filter .picker-box input{flex:1 1 0;min-width:0;width:0}
+.stock-filter .picker-box button{flex:none;margin-top:6px}
+.stock-workspace .btn:not(.stock-plan){font-weight:650;border-radius:7px}
+.stock-filter>button.btn,.stock-state>button.btn{background:#245f88;color:#fff;border:1px solid #245f88;padding:10px 18px}
+.stock-note{flex:1 0 100%;font-size:13px;color:var(--stock-muted);line-height:1.6}
+.stock-note button{margin-left:7px}
+.stock-summary{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:0;padding:0 clamp(12px,2.5vw,26px);border-bottom:1px solid var(--stock-rule);background:white}
+.stock-summary>div{display:grid;align-content:center;gap:4px;padding:17px 14px 17px 0;min-width:0}
+.stock-summary>div+div{border-left:1px solid var(--stock-rule);padding-left:clamp(12px,2.5vw,26px)}
+.stock-summary small,.stock-summary span,.stock-card-identity small{font-size:13px;color:var(--stock-muted);line-height:1.4;overflow-wrap:anywhere}
+.stock-summary strong{font:650 clamp(23px,3.1vw,39px)/1.25 'Saira Variable','Saira','Be Vietnam Pro',sans-serif;letter-spacing:-.018em;font-variant-numeric:tabular-nums;color:var(--stock-ink);overflow-wrap:anywhere}
+.stock-state{padding:24px clamp(12px,2.5vw,26px);color:#38556c;background:white;min-width:0;min-height:92px;line-height:1.6}
+.stock-state .wms-pending{min-height:108px}
+.stock-error{color:#8d321c}
+.stock-error button{margin-top:9px}
+.stock-card-identity{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;padding:16px clamp(12px,2.5vw,26px) 0;color:var(--stock-ink)}
+.stock-card-identity b{font-size:19px;overflow-wrap:anywhere}
+.stock-card-identity span{font-size:15px;overflow-wrap:anywhere}
+.stock-card-identity small{flex:1 0 100%}
+.stock-ledger{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.stock-ledger table{width:100%;border-collapse:collapse;background:#fff;color:var(--stock-ink);font-variant-numeric:tabular-nums;table-layout:auto}
+.stock-ledger th{font-weight:680;font-size:12px;text-align:left;color:#35536b;background:#eaf1f6;border-bottom:1px solid var(--stock-rule);padding:12px 10px;white-space:normal}
+.stock-ledger td{border-bottom:1px solid #dce6ee;padding:10px;color:var(--stock-ink);font-size:13px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+.stock-ledger td:nth-last-child(-n+3){text-align:right}
+.stock-ledger .stock-cell-label{display:none}
+.stock-ledger tr[data-low=true] td:first-child{box-shadow:inset 3px 0 #a75f30}
+.stock-ledger tbody tr:hover td{background:#f0f6fa}
+.stock-ledger .stock-row-open{display:grid;text-align:left;gap:3px;align-content:center;padding:6px 8px;border:1px solid transparent;background:transparent;color:#164e74;border-radius:6px;font-weight:720;overflow-wrap:anywhere}
+.stock-row-open small{font-weight:500;font-size:11px;color:#49677d}
+.stock-low{display:block;max-width:max-content;margin-top:4px;font-size:11px;font-weight:680;color:#7f351f;background:#fff1e8;border:1px solid #dfbca8;border-radius:4px;padding:2px 5px}
+.stock-in{color:#176143;font-weight:650}.stock-out{color:#9c3c24;font-weight:650}
+.stock-workspace .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px clamp(12px,2.5vw,26px);background:#f6f9fb;border-bottom:1px solid var(--stock-rule)}
+.stock-workspace .pager>.row{display:flex;flex-wrap:wrap;max-width:100%;gap:8px}
+.stock-workspace .pager label{white-space:normal}
+.stock-workspace .pager select{min-width:44px}
+.stock-exports{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px clamp(12px,2.5vw,26px);border-top:1px solid var(--stock-rule);background:#eef4f8}
+.stock-exports button{border:1px solid #9bb4c8;background:#fff;color:#21455f;padding:8px 12px}
+.stock-exports small{color:#426079;font-size:12px;line-height:1.4;overflow-wrap:anywhere;flex:1 1 180px}
+.stock-workspace .detail-drawer .dl,.stock-workspace .dl{min-width:0}
+.stock-workspace .dl .v{overflow-wrap:anywhere}
+@media(max-width:860px){
+  .stock-filter>label,.stock-filter>div:not(.stock-note){flex-basis:min(180px,100%);max-width:100%}
+  .stock-ledger table,.stock-ledger tbody{display:block;min-width:0;width:100%}
+  .stock-ledger thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .stock-ledger tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:8px 12px;border-bottom:1px solid var(--stock-rule)}
+  .stock-ledger tbody tr[data-low=true]{box-shadow:inset 3px 0 #a75f30}
+  .stock-ledger tr[data-low=true] td:first-child{box-shadow:none}
+  .stock-ledger td,.stock-ledger td:nth-last-child(-n+3){display:block;min-width:0;width:auto;padding:6px 9px;text-align:left;border:0}
+  .stock-ledger .stock-cell-label{display:block;color:#46617a;font-weight:650;font-size:11px;margin-bottom:3px}
+  .stock-ledger .stock-row-open{padding:3px 5px;max-width:100%}
+  .stock-ledger td[data-label="Tên hàng"],.stock-ledger td[data-label="Nghiệp vụ"]{grid-column:1/-1}
+}
+@media(max-width:450px){
+  .stock-workspace{border-radius:10px}.stock-head{padding:17px 13px}.stock-head .stock-plan{width:100%}
+  .stock-tabs{padding:0;}.stock-tabs button{flex:1 1 0;padding:9px 7px}
+  .stock-filter{padding:12px;gap:10px}.stock-filter>label,.stock-filter>div:not(.stock-note),.stock-filter>button{flex:1 0 100%;max-width:100%}
+  .stock-summary{grid-template-columns:1fr}.stock-summary>div{padding:12px 0}.stock-summary>div+div{border-left:0;border-top:1px solid var(--stock-rule);padding-left:0}
+  .stock-ledger tbody tr{padding:7px 8px}.stock-ledger td,.stock-ledger td:nth-last-child(-n+3){padding:6px 4px}
+  .stock-exports button{flex:1 1 min(140px,100%)}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  html:not([data-vc-micro="off"]):not([data-vm="off"]):not([data-vm-lite]) .stock-workspace button:not(:disabled):hover{background-image:radial-gradient(ellipse 105px 56px at var(--suite-x,50%) var(--suite-y,50%),rgba(99,169,219,.20),transparent)}
+  .stock-workspace button{transition:background-color .18s,border-color .18s,color .18s}
+}
+html:is([data-vc-micro="off"],[data-vm="off"],[data-vm-lite]) .stock-workspace button{transition:none!important}
+@media(prefers-reduced-motion:reduce){.stock-workspace button{transition:none!important}}
+
+/* The native stock drawer/picker stays above the launcher and sticky header. */
+@supports selector(:has(*)){
+  html body .wms-motion-shell[data-suite-motion-root]:has(.stock-workspace :is(.drawer-bg,.modal-bg)){--wms-phone-copilot-layer:45}
+  html[data-vc-effect]:not([data-vc-effect="clean"]) body .wms-motion-shell[data-suite-motion-root] > .vsky-main:has(.stock-workspace :is(.drawer-bg,.modal-bg)){z-index:65}
+}
