@@ -55,3 +55,21 @@ html body .wms-motion-shell[data-suite-motion-root] .wms-subbar {
   html body .wms-motion-shell[data-suite-motion-root] .vsky-topbar .wms-user-btn {max-width:clamp(80px,36vw,150px);overflow:hidden;}
   .wms-motion-shell[data-suite-motion-root] .wms-scan-entry .f-item {min-width:0!important;max-width:100%!important;flex:1 1 min(180px,100%);}
 }
+/* Compact phone: move the native first effects control into reserved row-one space.
+   Keep all other native controls in flow; extra role/language controls may wrap. */
+@media (min-width:320px) and (max-width:360px) {
+  html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-left {
+    padding-right:48px;
+  }
+  html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar:has(> .vsky-topbar-right > .vefx-trigger-btn:first-child) > .vsky-topbar-right > .vefx-trigger-btn:first-child {
+    position:absolute;
+    top:4px;
+    right:max(10px,env(safe-area-inset-right));
+    width:44px;
+    height:44px;
+  }
+  /* The existing eligible RBAC button is native; only undo phone layout hiding. */
+  html body .wms-motion-shell[data-suite-motion-root] > .vsky-topbar > .vsky-topbar-right > .vrbac-btn {
+    display:inline-flex !important;
+  }
+}
