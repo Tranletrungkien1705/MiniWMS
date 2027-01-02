@@ -146,7 +146,8 @@ export async function postTablePdfBlob({ title = 'Chứng từ kho', subtitle = 
   }
 }
 
-async function postExportFile(endpoint, payload, fallbackFilename, { fetchOptions, beforeDownload } = {}) {
+async function postExportFile(endpoint, payload, fallbackFilename, { fetchOptions, beforeDownload, assertCurrent } = {}) {
+  if (assertCurrent) assertCurrent()
   const res = await fetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
@@ -154,7 +155,9 @@ async function postExportFile(endpoint, payload, fallbackFilename, { fetchOption
     body: JSON.stringify(normalizeExportPayload(payload)),
     ...(fetchOptions || {})
   })
+  if (assertCurrent) assertCurrent()
   if (!res.ok) {
+    if (assertCurrent) throw Error('Máy chủ chưa trả tệp xuất dữ liệu.')
     const text = await res.text().catch(() => '')
     let msg = text
     try { const j = JSON.parse(text); msg = j?.error || j?.msg || msg } catch { /* ignore */ }
@@ -162,6 +165,7 @@ async function postExportFile(endpoint, payload, fallbackFilename, { fetchOption
   }
   const blob = await res.blob()
   if (beforeDownload) await beforeDownload()
+  if (assertCurrent) assertCurrent()
   triggerBlobDownload(blob, parseDownloadFilename(res, fallbackFilename), payload?.title || '')
 }
 
@@ -169,8 +173,8 @@ export function exportTableXlsx({ title = 'Dữ liệu', subtitle = '', fileName
   return postExportFile('/api/v1/export/table.xlsx', { title, subtitle, fileName, columns, rows }, fileName, options)
 }
 
-export function exportTablePdf({ title = 'Báo cáo dữ liệu', subtitle = '', fileName = 'bao-cao.pdf', columns = null, rows = [] }) {
-  return postExportFile('/api/v1/export/table.pdf', { title, subtitle, fileName, columns, rows }, fileName)
+export function exportTablePdf({ title = 'Báo cáo dữ liệu', subtitle = '', fileName = 'bao-cao.pdf', columns = null, rows = [] }, options) {
+  return postExportFile('/api/v1/export/table.pdf', { title, subtitle, fileName, columns, rows }, fileName, options)
 }
 
 export function fmtMoney(n) {

@@ -1,10 +1,12 @@
 import { WmsPending } from '../components/wmsMotion.jsx'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, downloadExportFile, exportTablePdf, exportTableXlsx, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { DetailDrawer, Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
 import { Icon, SkeletonRows, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { useVinaPageExport } from '../vinacore-ui/index.js'
+import { usePutawayReads, putawayCounts, eligiblePutawayDoc, selectedPutawayDoc } from './putawayReads.mjs'
+import './putaway-desk.css'
 
 const TABS = [
   { id: 'fefo', label: '1. Phân bổ lô Hết hạn trước xuất trước & Giữ chỗ' },
@@ -40,11 +42,35 @@ export default function WmsExecutionPage() {
   const [reservations, setReservations] = useState([])
 
   // 2. Bin Putaway
-  const [putaways, setPutaways] = useState([])
-  const [invInDocs, setInvInDocs] = useState([])
+  const putaway = usePutawayReads(tab==='putaway')
+  const putawaySnapshot = putaway.snapshot
+  const putawayReady = putawaySnapshot.phase==='ready' && putaway.owns(putawaySnapshot)
+  const putaways = putawayReady ? putawaySnapshot.tasks : []
+  const invInDocs = putawayReady ? putawaySnapshot.docs : []
   const [selectedInDocId, setSelectedInDocId] = useState('')
   const [binPrompt, setBinPrompt] = useState(null)
   const [actualBin, setActualBin] = useState('')
+  const [putawayDetail, setPutawayDetail] = useState(null)
+  const putawayDetailTrigger = useRef(null), putawaySelectionStarted = useRef(false)
+  const activePutawayDetail = putawayReady && putaways.includes(putawayDetail) ? putawayDetail : null
+  const activeBinPrompt = putawayReady && putaways.includes(binPrompt) && binPrompt?.status==='PENDING'
+  const closePutawayDetail = () => {
+    const control=putawayDetailTrigger.current; setPutawayDetail(null)
+    requestAnimationFrame(()=>{if(control?.isConnected)control.focus({preventScroll:true})})
+  }
+  useLayoutEffect(()=>{
+    if(tab!=='putaway'||!putawayReady){
+      setBinPrompt(null);setActualBin('');setPutawayDetail(null)
+      if(tab!=='putaway'||putawaySnapshot.phase==='held')setSelectedInDocId('')
+      return
+    }
+    const first=!putawaySelectionStarted.current;putawaySelectionStarted.current=true
+    setSelectedInDocId(previous=>selectedPutawayDoc(invInDocs,previous)?previous:(first?String(invInDocs.find(eligiblePutawayDoc)?.id??''):''))
+    setPage(p=>Math.min(p, Math.max(1,Math.ceil(putaways.length/pageSize))))
+  },[tab,putawaySnapshot.phase,putawayReady?putawaySnapshot:null,pageSize])
+  useLayoutEffect(()=>{
+    if(activePutawayDetail)document.querySelector('.wms-putaway-inspect .modal-head button')?.focus({preventScroll:true})
+  },[activePutawayDetail])
 
   // 3. Cycle-Count Variance
   const [cycleCounts, setCycleCounts] = useState([])
@@ -102,20 +128,12 @@ export default function WmsExecutionPage() {
   }, [])
 
   const loadTabData = async (targetTab = tab) => {
+    if (targetTab === 'putaway') return putaway.refresh()
     setBusy(true)
     try {
       if (targetTab === 'fefo') {
         const res = await api.wmsPro.reservations({})
         setReservations(res.items || [])
-      } else if (targetTab === 'putaway') {
-        const [pt, docs] = await Promise.all([
-          api.wmsPro.putawayTasks({}),
-          api.invInSearch({ Page: 1, PageSize: 30, Status: 'Posted' })
-        ])
-        setPutaways(pt.items || [])
-        const dList = docs.items || []
-        setInvInDocs(dList)
-        if (!selectedInDocId && dList.length > 0) setSelectedInDocId(String(dList[0].id))
       } else if (targetTab === 'cycle') {
         const res = await api.wmsPro.cycleCounts({})
         setCycleCounts(res.items || [])
@@ -257,6 +275,14 @@ export default function WmsExecutionPage() {
   }
 
   const exportCurrentTab = async (kind) => {
+    if (tab === 'putaway') {
+      const fn = kind === 'xlsx' ? exportTableXlsx : exportTablePdf
+      return putaway.exportOwned(putawaySnapshot, fn, {
+          title: 'Danh sách Tác vụ Cất hàng lên kệ',
+          fileName: `bin-putaway.${kind}`,
+          rows: putaways.map(p => ({ 'Mã tác vụ': p.taskNo, 'Phiếu nhập': p.docCode, 'Kho': p.warehouseCode, 'Hàng hóa': `${p.productCode} · ${p.productName}`, 'Lô': p.productLotNo || '—', 'SL': p.qty, 'Kệ đề xuất': p.suggestedBinCode, 'Kệ thực tế': p.actualBinCode || '—', 'Trạng thái': p.status }))
+        })
+    }
     try {
       if (tab === 'bi') {
         const ext = kind === 'xlsx' ? 'xlsx' : 'pdf'
@@ -274,12 +300,6 @@ export default function WmsExecutionPage() {
           fileName: `fefo-giu-cho.${kind}`,
           rows: reservations.map(r => ({ 'Mã giữ chỗ': r.reservationNo, 'Tham chiếu': `${r.refType} · ${r.refNo}`, 'Kho': r.warehouseCode, 'Mã hàng': r.productCode, 'Tên hàng': r.productName, 'Lô hàng': r.productLotNo, 'HSD': fmtDate(r.expiredDate), 'SL giữ': r.qtyReserved, 'Trạng thái': r.status }))
         })
-      } else if (tab === 'putaway') {
-        await fn({
-          title: 'Danh sách Tác vụ Cất hàng lên kệ',
-          fileName: `bin-putaway.${kind}`,
-          rows: putaways.map(p => ({ 'Mã tác vụ': p.taskNo, 'Phiếu nhập': p.docCode, 'Kho': p.warehouseCode, 'Hàng hóa': `${p.productCode} · ${p.productName}`, 'Lô': p.productLotNo || '—', 'SL': p.qty, 'Kệ đề xuất': p.suggestedBinCode, 'Kệ thực tế': p.actualBinCode || '—', 'Trạng thái': p.status }))
-        })
       } else if (tab === 'cycle') {
         await fn({
           title: 'Bảng Kiểm kê & Phê duyệt Chênh lệch Tồn kho',
@@ -296,17 +316,17 @@ export default function WmsExecutionPage() {
     } catch (ex) { flash(false, ex.message) }
   }
 
-  useVinaPageExport({
+  useVinaPageExport(tab==='putaway'&&(!putawayReady||putaway.exporting)?null:{
     title: TABS.find(t => t.id === tab)?.label || 'Điều hành Kho Chuyên sâu',
     onExportExcel: () => exportCurrentTab('xlsx'),
     onExportPdf: () => exportCurrentTab('pdf')
-  }, [tab, reservations, putaways, cycleCounts, waves, biWhId, biQ])
+  }, [tab, reservations, putawaySnapshot, cycleCounts, waves, biWhId, biQ])
 
   const pagedSlice = (arr) => arr.slice((page - 1) * pageSize, page * pageSize)
   const biItems = biData?.items || []
 
   return (
-    <div>
+    <div className={tab==='putaway'?'wms-execution-putaway':undefined}>
       <div className="card">
         <div className="card-header">
           <div>
@@ -316,8 +336,8 @@ export default function WmsExecutionPage() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn gray sm" data-suite-action="read" onClick={() => loadTabData(tab)}>
-              {busy ? 'Đang tải...' : 'Làm mới'}
+            <button type="button" className="btn gray sm" data-suite-action="read" disabled={tab==="putaway"&&putawaySnapshot.phase==="held"} onClick={() => loadTabData(tab)}>
+              {(tab==='putaway'?putawaySnapshot.phase==='loading':busy) ? 'Đang tải...' : 'Làm mới'}
             </button>
           </div>
         </div>
@@ -330,7 +350,7 @@ export default function WmsExecutionPage() {
               key={t.id}
               type="button"
               data-suite-action="section" className={`tab-btn ${tab === t.id ? 'active' : ''}`}
-              onClick={() => setTab(t.id)}
+              onClick={() => { if(tab==='putaway'&&t.id!==tab)putaway.leave();setTab(t.id) }}
             >
               {t.label}
             </button>
@@ -468,68 +488,62 @@ export default function WmsExecutionPage() {
           </div>
         )}
 
+
         {/* 2. BIN PUTAWAY TASKS */}
         {tab === 'putaway' && (
-          <div>
-            <div className="filter-bar">
-              <div className="f-item" style={{ maxWidth: 340 }}>
-                <label>Chọn Phiếu Nhập kho đã duyệt để sinh tác vụ cất kệ</label>
-                <select value={selectedInDocId} onChange={e => setSelectedInDocId(e.target.value)}>
-                  {invInDocs.length === 0 && <option value="">-- Chưa có phiếu nhập đã duyệt --</option>}
-                  {invInDocs.map(d => (
-                    <option key={d.id} value={d.id}>{d.ifInvInNo || d.code} · {d.invCodeIn} ({fmtNum(d.totalQty)} SP)</option>
-                  ))}
-                </select>
+          <section className="wms-putaway" aria-label="Điều phối cất hàng">
+            {putawaySnapshot.phase !== 'ready' || !putawayReady ? (
+              <div className="wms-putaway-state" role={['error','held'].includes(putawaySnapshot.phase)?'alert':'status'}>
+                {putawaySnapshot.phase === 'held' ? <><strong>Phiên làm việc đã thay đổi</strong><span>Tải lại trang để xác minh phạm vi kho trước khi tiếp tục.</span></>
+                  : putawaySnapshot.phase === 'error' ? <><strong>Chưa đọc được tác vụ cất hàng</strong><span>Không hiển thị số liệu cũ hoặc tác vụ chưa xác minh.</span><button type="button" className="btn ghost" onClick={putaway.refresh}>Thử lại</button></>
+                    : <WmsPending compact announce={false} label="Đang đọc tác vụ và phiếu nhập đã ghi sổ…" />}
               </div>
-              <button type="button" className="btn sm" onClick={doGeneratePutaway}>+ Tạo tác vụ Cất hàng lên kệ</button>
-            </div>
-
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mã cất hàng</th>
-                    <th>Phiếu Nhập</th>
-                    <th>Kho</th>
-                    <th>Hàng hóa</th>
-                    <th>Lô / Serial</th>
-                    <th className="right">SL</th>
-                    <th>Vùng</th>
-                    <th>Kệ đề xuất</th>
-                    <th>Kệ thực tế</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {busy && <tr><td colSpan={11} className="wms-pending-cell"><WmsPending compact label="Đang đọc tác vụ cất hàng…" /></td></tr>}
-                  {!busy && pagedSlice(putaways).length === 0 && <tr><td colSpan={11} className="center muted" style={{ padding: 18 }}>Chưa có tác vụ cất hàng lên kệ.</td></tr>}
-                  {!busy && pagedSlice(putaways).map(t => (
-                    <tr key={t.id} className="clickable" title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setDetailRow({ title: `Tác vụ cất hàng ${t.taskNo}`, row: t })}>
-                      <td className="mono"><b>{t.taskNo}</b></td>
-                      <td className="mono">{t.docCode}</td>
-                      <td className="mono">{t.warehouseCode}</td>
-                      <td><span className="mono">{t.productCode}</span> · {t.productName}</td>
-                      <td className="mono">{t.productLotNo || t.serialNo || '—'}</td>
-                      <td className="right tnum"><b>{fmtNum(t.qty)}</b></td>
-                      <td><span className="pill">{t.zoneType}</span></td>
-                      <td className="mono"><b>{t.suggestedBinCode}</b></td>
-                      <td className="mono">{t.actualBinCode || '—'}</td>
-                      <td><StatusBadge value={t.status} /></td>
-                      <td>
-                        {t.status === 'PENDING' && (
-                          <button type="button" className="btn success xs" onClick={() => { setBinPrompt(t); setActualBin(t.suggestedBinCode) }}>
-                            Xác nhận cất Bin
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pager page={page} pageSize={pageSize} total={putaways.length} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
-          </div>
+            ) : (
+              <>
+                <header className="wms-putaway-summary">
+                  <div><small>TÁC VỤ CẤT HÀNG</small><strong data-private>{fmtNum(putaways.length)}</strong><span>Máy chủ trả về</span></div>
+                  <div className="wms-putaway-summary-pending"><small>CHỜ CẤT KỆ</small><strong data-private>{fmtNum(putawayCounts(putaways).pending)}</strong><span>Trạng thái PENDING</span></div>
+                  <div className="wms-putaway-summary-done"><small>ĐÃ HOÀN TẤT</small><strong data-private>{fmtNum(putawayCounts(putaways).completed)}</strong><span>Trạng thái COMPLETED</span></div>
+                </header>
+                <div className="wms-putaway-receipts">
+                  <label htmlFor="wms-putaway-doc"><strong>Phiếu nhập kho đã ghi sổ</strong><small>Đợt gần nhất: <span data-private>{invInDocs.length}/{putawaySnapshot.docTotal}</span> phiếu (tối đa 30). Chọn phiếu có kho đích.</small></label>
+                  <select id="wms-putaway-doc" value={selectedPutawayDoc(invInDocs,selectedInDocId)?selectedInDocId:''} disabled={!invInDocs.some(eligiblePutawayDoc)} onChange={e => {if(putaway.owns(putawaySnapshot))setSelectedInDocId(e.target.value)}}>
+                    <option value="">-- {invInDocs.length?'Chọn phiếu nhập':'Chưa có phiếu nhập đã ghi sổ'} --</option>
+                    {invInDocs.map(d => <option data-private key={d.id} value={d.id} disabled={!eligiblePutawayDoc(d)}>{d.ifInvInNo} · {d.invCodeIn || 'Chưa có kho đích'} ({fmtNum(d.totalQty)} SP)</option>)}
+                  </select>
+                  <button type="button" className="btn wms-putaway-generate" disabled={!selectedPutawayDoc(invInDocs,selectedInDocId)} onClick={() => {if(putaway.owns(putawaySnapshot)&&selectedPutawayDoc(invInDocs,selectedInDocId))doGeneratePutaway()}}>+ Tạo tác vụ cất hàng</button>
+                </div>
+                {putaways.length === 0 ? <div className="wms-putaway-state" role="status"><strong>Chưa có tác vụ cất hàng</strong><span>Máy chủ chưa trả về tác vụ nào.</span></div> :
+                  <>
+                    <div className="wms-putaway-table table-wrap">
+                      <table role="table" aria-label="Danh sách tác vụ cất hàng">
+                        <thead><tr>
+                          <th>Mã tác vụ / Phiếu nhập</th><th>Kho / Vùng</th><th>Hàng hóa / Lô &amp; serial</th><th className="right">Số lượng</th>
+                          <th>Kệ đề xuất / Thực tế</th><th>Trạng thái</th><th>Thao tác</th>
+                        </tr></thead>
+                        <tbody>{pagedSlice(putaways).map(t => (
+                          <tr key={t.id} data-no-row-detail="true" onDoubleClick={e=>{if(!e.target.closest("button")&&putaway.owns(putawaySnapshot)){putawayDetailTrigger.current=e.currentTarget.querySelector("[data-suite-action=read]");setPutawayDetail(t)}}}>
+                            <td data-label="Tác vụ / Phiếu"><span className="wms-putaway-value"><b className="mono">{t.taskNo}</b><small className="mono">{t.docCode}</small></span></td>
+                            <td data-label="Kho / Vùng"><span className="wms-putaway-value"><b>{t.warehouseCode || '—'}</b><small>{t.zoneType}</small></span></td>
+                            <td data-label="Hàng hóa"><span className="wms-putaway-value"><b>{t.productCode || '—'}</b><span>{t.productName || '—'}</span><small>Lô: {t.productLotNo || '—'}</small><small>Serial: {t.serialNo || '—'}</small></span></td>
+                            <td data-label="Số lượng" className="right tnum"><b>{fmtNum(t.qty)}</b></td>
+                            <td data-label="Vị trí kệ"><span className="wms-putaway-value"><small>Đề xuất</small><b className="mono">{t.suggestedBinCode}</b><small>Thực tế</small><span className="mono">{t.actualBinCode || 'Chưa ghi nhận'}</span></span></td>
+                            <td data-label="Trạng thái"><span className={`wms-putaway-status ${t.status==='PENDING'?'pending':'completed'}`}>{t.status==='PENDING'?'Chờ cất kệ':'Đã hoàn tất'}</span></td>
+                            <td data-label="Thao tác"><div className="wms-putaway-actions">
+                              <button type="button" className="btn ghost" data-suite-action="read" onClick={e=>{if(putaway.owns(putawaySnapshot)){putawayDetailTrigger.current=e.currentTarget;setPutawayDetail(t)}}}>Xem chi tiết</button>
+                              {t.status==='PENDING' && <button type="button" className="btn success" onClick={() => {if(putaway.owns(putawaySnapshot)){setBinPrompt(t);setActualBin(t.suggestedBinCode)}}}>Xác nhận cất Bin</button>}
+                            </div></td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                    <Pager page={page} pageSize={pageSize} total={putaways.length} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
+                  </>
+                }
+                <p className="wms-putaway-scope">Số lượng hiển thị theo từng hàng; không cộng gộp hàng khác đơn vị.</p>
+              </>
+            )}
+          </section>
         )}
 
         {/* 3. CYCLE-COUNT VARIANCE APPROVAL */}
@@ -793,14 +807,35 @@ export default function WmsExecutionPage() {
       </div>
 
       {/* Modal xác nhận Bin Putaway */}
-      {binPrompt && (
+
+      {activePutawayDetail && (
+        <Modal title="Chi tiết tác vụ cất hàng" size="wms-putaway-inspect" onClose={closePutawayDetail} footer={<button type="button" className="btn gray" onClick={closePutawayDetail}>Đóng</button>}>
+          <dl className="wms-putaway-detail-grid">
+            {[
+              ['Mã tác vụ',activePutawayDetail.taskNo],['Phiếu nhập',activePutawayDetail.docCode],
+              ['Kho',activePutawayDetail.warehouseCode],['Tên kho',activePutawayDetail.warehouseName],
+              ['Hàng hóa',activePutawayDetail.productCode],['Tên hàng',activePutawayDetail.productName],
+              ['Số lượng',fmtNum(activePutawayDetail.qty)],['Vùng',activePutawayDetail.zoneType],
+              ['Lô',activePutawayDetail.productLotNo],['Serial',activePutawayDetail.serialNo],
+              ['Kệ đề xuất',activePutawayDetail.suggestedBinCode],['Kệ thực tế',activePutawayDetail.actualBinCode],
+              ['Trạng thái',activePutawayDetail.status==='PENDING'?'Chờ cất kệ':'Đã hoàn tất'],
+              ['Phân công',activePutawayDetail.assignedTo],['Tạo lúc',fmtDateTime(activePutawayDetail.createdAt)],
+              ['Hoàn tất lúc',activePutawayDetail.completedAt?fmtDateTime(activePutawayDetail.completedAt):null],
+              ['Người hoàn tất',activePutawayDetail.completedBy],['Ghi chú',activePutawayDetail.remark]
+            ].map(([label,value])=><div key={label}><dt>{label}</dt><dd data-private>{value==null||value===''?'—':value}</dd></div>)}
+          </dl>
+        </Modal>
+      )}
+
+      {activeBinPrompt && (
         <Modal
           title={`Xác nhận Cất hàng lên kệ —${binPrompt.taskNo}`}
+          size="wms-putaway-confirm"
           onClose={() => setBinPrompt(null)}
           footer={
             <>
               <button type="button" className="btn gray" onClick={() => setBinPrompt(null)}>Hủy</button>
-              <button type="button" className="btn success" onClick={doConfirmPutaway}>Xác nhận Cất hàng lên kệ</button>
+              <button type="button" className="btn success" onClick={()=>{if(putaway.owns(putawaySnapshot)&&activeBinPrompt)doConfirmPutaway()}}>Xác nhận Cất hàng lên kệ</button>
             </>
           }
         >
